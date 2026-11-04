@@ -58,6 +58,33 @@ def q_idx(alpha):
     return TREE_Q.index(round(alpha / 2, 6)), TREE_Q.index(round(1 - alpha / 2, 6))
 
 
+def claim(path: Path) -> bool:
+    """Work sharing between parallel worker processes: atomically create <dir>/.locks/<name>.lock holding
+    our PID. A lock whose PID is no longer running (crash, Ctrl+C) is taken over."""
+    import psutil
+    lock = path.parent / ".locks" / (path.name + ".lock")
+    lock.parent.mkdir(exist_ok=True)
+    for _ in range(2):
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, str(os.getpid()).encode())
+            os.close(fd)
+            return True
+        except FileExistsError:
+            try:
+                pid = int(lock.read_text() or 0)
+            except (OSError, ValueError):
+                return False
+            if pid and psutil.pid_exists(pid):
+                return False
+            lock.unlink(missing_ok=True)  # stale lock
+    return False
+
+
+def release(path: Path):
+    (path.parent / ".locks" / (path.name + ".lock")).unlink(missing_ok=True)
+
+
 def save_atomic(path: Path, **arrays):
     tmp = path.parent / ".tmp" / path.name  # outside the folder's *.npz glob, same volume for os.replace
     tmp.parent.mkdir(exist_ok=True)
@@ -78,14 +105,34 @@ def unit_indices(unit, tr, groups, r, f, K, split_frac):
     return tr[k_of != k], tr[k_of == k]
 
 
+def fit_with_retry(make, fit_args, backend: str, tries: int = 3):
+    """Fit under the chosen joblib backend. With loky on Windows a worker pool occasionally breaks
+    (BrokenProcessPool / WinError 6, FIXES.md K4); the fit is deterministic, so it is simply retried."""
+    from joblib import parallel_config
+    from joblib.externals.loky import get_reusable_executor
+    from joblib.externals.loky.process_executor import BrokenProcessPool
+    for attempt in range(1, tries + 1):
+        model = make()
+        try:
+            with parallel_config(backend=backend):
+                model.fit(*fit_args)
+            return model, attempt
+        except (BrokenProcessPool, OSError) as e:
+            print(f"  worker pool failure on attempt {attempt}: {e!r}; retrying", flush=True)
+            get_reusable_executor().shutdown(wait=True, kill_workers=True)
+            if attempt == tries:
+                raise
+
+
 def run_unit(args, b, Y, groups, unit, r, f, tr, te, path, git):
     fit, cal = unit_indices(unit, tr, groups, r, f, args.inner_k, args.split_frac)
-    model = build(BASES[args.base], "prisma+s2", seed=args.seed + r, tune=args.tune, n_jobs=args.n_jobs,
-                  hs_trees=args.hs_trees, hs_rfe_trees=args.hs_rfe_trees)
+    make = lambda: build(BASES[args.base], "prisma+s2", seed=args.seed + r, tune=args.tune,  # noqa: E731
+                         n_jobs=args.n_jobs, hs_trees=args.hs_trees, hs_rfe_trees=args.hs_rfe_trees)
     t0 = time.time()
-    model.fit(b, fit, Y[fit], groups[fit])
+    model, attempts = fit_with_retry(make, (b, fit, Y[fit], groups[fit]), args.backend)
     t_fit = time.time() - t0
     arrs = dict(te=te, cal=cal, fit=fit, t_fit=t_fit, version=__version__, git=json.dumps(git),
+                backend=args.backend, fit_attempts=attempts,
                 info=json.dumps(getattr(model, "info", {})))
     o_te = C.base_outputs(model, b, te, tree_q=TREE_Q if unit == "full" else None)
     o_cal = C.base_outputs(model, b, cal) if len(cal) else None
@@ -304,6 +351,8 @@ def main():
     ap.add_argument("--fold-list", type=int, nargs="*", default=None, help="subset of outer folds to fit")
     ap.add_argument("--units", nargs="*", default=None, help="subset of units to fit (full split inner0..)")
     ap.add_argument("--no-assemble", action="store_true")
+    ap.add_argument("--claim", action="store_true",
+                    help="share units with other worker processes on the same --out via lock files")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--inner-k", type=int, default=5)
     ap.add_argument("--split-frac", type=float, default=0.2)
@@ -311,6 +360,8 @@ def main():
     ap.add_argument("--hs-trees", type=int, default=5000)
     ap.add_argument("--hs-rfe-trees", type=int, default=1000)
     ap.add_argument("--n-jobs", type=int, default=-1)
+    ap.add_argument("--backend", choices=["loky", "threading"], default="loky",
+                    help="joblib backend for the in-fit searches (loky = v0.2 behaviour; same results either way)")
     ap.add_argument("--check-folds", default=None, help="folds.csv of an earlier run; must match exactly")
     ap.add_argument("--ref-preds", nargs=2, default=None, metavar=("PREDICTIONS_CSV", "MODEL"),
                     help="earlier predictions.csv and model name, for a point-prediction reproduction check")
@@ -345,7 +396,7 @@ def main():
                         "inner_seed": "10000 + 100 r + f", "split_seed": "20000 + 100 r + f",
                         "group_sizes": {g: {k: int(v) for k, v in zip(*np.unique(l, return_counts=True))}
                                         for g, l in groups_lab.items()}}
-    (out / f"config_{time.strftime('%Y%m%d_%H%M%S')}.json").write_text(json.dumps(cfg, indent=2))
+    (out / f"config_{time.strftime('%Y%m%d_%H%M%S')}_pid{os.getpid()}.json").write_text(json.dumps(cfg, indent=2))
     env = {"python": sys.version, "platform": platform.platform(), "cpu_count": os.cpu_count()}
     for lib in ("numpy", "sklearn", "scipy", "pandas", "pyarrow"):
         env[lib] = __import__(lib).__version__
@@ -360,9 +411,15 @@ def main():
             tr = np.where(folds[r] != f)[0]
             for u in units:
                 path = out / "units" / f"{args.base}__r{r}f{f}__{u}.npz"
-                if path.exists():
+                if path.exists() or (args.claim and not claim(path)):
                     continue
-                t_fit, t_cqr = run_unit(args, b, Y, groups, u, r, f, tr, te, path, git)
+                try:
+                    if path.exists():  # finished by another worker between the check and the claim
+                        continue
+                    t_fit, t_cqr = run_unit(args, b, Y, groups, u, r, f, tr, te, path, git)
+                finally:
+                    if args.claim:
+                        release(path)
                 print(f"{args.base} r{r}f{f} {u:7s} fit {t_fit:7.1f}s  cqr {t_cqr:5.1f}s  "
                       f"(elapsed {(time.time() - t_all) / 3600:.2f} h)", flush=True)
     if not args.no_assemble:

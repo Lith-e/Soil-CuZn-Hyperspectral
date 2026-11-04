@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import sys
 import time
@@ -40,7 +41,7 @@ from hv2bench.metrics import element_metrics, flatten  # noqa: E402
 from hv2bench.registry import build  # noqa: E402
 from hv2bench.robustness import V04_TESTS  # noqa: E402
 from run_benchmark import collect, evaluate, visibility_subsets  # noqa: E402
-from run_conformal import git_info, save_atomic  # noqa: E402
+from run_conformal import claim, fit_with_retry, git_info, release, save_atomic  # noqa: E402
 from summarize import holm  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -251,6 +252,9 @@ def main():
     ap.add_argument("--repeat-list", type=int, nargs="*", default=None, help="subset of repeats to fit")
     ap.add_argument("--fold-list", type=int, nargs="*", default=None, help="subset of folds to fit")
     ap.add_argument("--analyse-only", action="store_true")
+    ap.add_argument("--no-analyse", action="store_true", help="worker mode: fit only")
+    ap.add_argument("--backend", choices=["loky", "threading"], default="loky")
+    ap.add_argument("--claim", action="store_true", help="share parts with other worker processes")
     args = ap.parse_args()
     out = Path(args.out)
     (out / "parts").mkdir(parents=True, exist_ok=True)
@@ -266,7 +270,7 @@ def main():
     cfg = vars(args) | {"hv2bench_version": __version__, **git, "variants": VARIANTS, "references": {
         k: [str(v[0].relative_to(ROOT)), v[1]] for k, v in REF.items()},
         "robustness": [(k, str(l)) for k, l, _ in V04_TESTS]}
-    (out / f"config_{time.strftime('%Y%m%d_%H%M%S')}.json").write_text(json.dumps(cfg, indent=2))
+    (out / f"config_{time.strftime('%Y%m%d_%H%M%S')}_pid{os.getpid()}.json").write_text(json.dumps(cfg, indent=2))
     env = {"python": sys.version, "platform": platform.platform()}
     for lib in ("numpy", "sklearn", "scipy", "pandas", "matplotlib"):
         env[lib] = __import__(lib).__version__
@@ -281,27 +285,36 @@ def main():
                 continue
             for f in (args.fold_list if args.fold_list is not None else range(args.folds)):
                 part = out / "parts" / f"{name}__prisma_s2__r{r}f{f}.npz"
-                if part.exists():
+                if part.exists() or (args.claim and not claim(part)):
                     continue
-                te, tr = np.where(folds[r] == f)[0], np.where(folds[r] != f)[0]
-                model = make_model(base, v, args.seed + r, args)
-                t0 = time.time()
-                model.fit(b, tr, Y[tr], groups[tr])
-                t_fit = time.time() - t0
-                P = model.predict(b, te)
-                keys = dict(model=name, inputs="prisma+s2", repeat=r, fold=f)
-                rows = evaluate(Y[te], P, Y[tr].mean(0), te, subsets, keys)
-                rob = []
-                if r == 0:
-                    for kind, level, fn in V04_TESTS:
-                        m = element_metrics(Y[te], model.predict(fn(b), te), Y[tr].mean(0))
-                        rob += flatten(m, perturbation=kind, level=str(level), **keys)
-                save_atomic(part, te=te, P=P, rows=json.dumps(rows), rob=json.dumps(rob), t_fit=t_fit,
-                            info=json.dumps(getattr(model, "info", {})), version=__version__)
+                try:
+                    if part.exists():
+                        continue
+                    te, tr = np.where(folds[r] == f)[0], np.where(folds[r] != f)[0]
+                    t0 = time.time()
+                    model, attempts = fit_with_retry(lambda: make_model(base, v, args.seed + r, args),
+                                                     (b, tr, Y[tr], groups[tr]), args.backend)
+                    t_fit = time.time() - t0
+                    P = model.predict(b, te)
+                    keys = dict(model=name, inputs="prisma+s2", repeat=r, fold=f)
+                    rows = evaluate(Y[te], P, Y[tr].mean(0), te, subsets, keys)
+                    rob = []
+                    if r == 0:
+                        for kind, level, fn in V04_TESTS:
+                            m = element_metrics(Y[te], model.predict(fn(b), te), Y[tr].mean(0))
+                            rob += flatten(m, perturbation=kind, level=str(level), **keys)
+                    save_atomic(part, te=te, P=P, rows=json.dumps(rows), rob=json.dumps(rob), t_fit=t_fit,
+                                info=json.dumps(getattr(model, "info", {})), version=__version__,
+                                backend=args.backend, fit_attempts=attempts, git=json.dumps(git))
+                finally:
+                    if args.claim:
+                        release(part)
                 sc = {x["target"]: x["nmse"] for x in rows if x["subset"] == "all"}
                 print(f"{name:20s} r{r}f{f}  score {sc['score']:.3f}  Cu {sc['Cu']:.3f}  Zn {sc['Zn']:.3f}  "
                       f"fit {t_fit:5.0f}s  (elapsed {(time.time() - t_all) / 3600:.2f} h)", flush=True)
-                del model
+    if args.no_analyse:
+        print("worker done", flush=True)
+        return
     analyse(out, b, b.n)
     print("collected", flush=True)
 
