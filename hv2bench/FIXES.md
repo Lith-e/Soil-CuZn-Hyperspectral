@@ -58,6 +58,12 @@ Untuned models unchanged by v0.3 (checked): rnn reproduces v0.2 exactly on all 5
 | C3 | tests/test_conformal.py (new) | Synthetic coverage, Mondrian, CV+ index and back-transform tests (ridge base). | Task 1 tests. |
 | W1 | scripts/run_hv2bench.py (project wrapper, not hv2bench) | `--results DIR` puts results outside the run folder; a `run_summary.txt` written by the script becomes the RUNS.md summary. | v0.4 outputs live in results/v0.4/. |
 
+| X1 | hv2bench/proxies.py (new) | The nine pre-registered proxies (item 5), audit water-band list, per-plot validity (finite, > 0), upper-hull band depth, plus S2 B12/B11 (extra, not pre-registered). | Task 2. |
+| X2 | scripts/check_proxies.py (new), tests/test_proxies.py (new) | Descriptive Spearman / partial Spearman with grouped bootstrap CIs; no model fitting. | Task 2. |
+| I1 | hv2bench/features_invariant.py (new) | snv / cr / sgd1 / clr per spectrum inside fit() and predict() (`Transformed` wrapper); audit-dropped PRISMA bands set to 0 after the transform; S2 transformed for snv and clr only. `SkModelProxies`, `HypeSpectralInFoldProxies`: the 9 proxies appended as features (winner: before RFE). | Task 3. |
+| I2 | hv2bench/robustness.py | Added `additive_offset` (PRISMA and S2, clipped at 0), `contiguous_dropout` (one seeded contiguous run of usable bands, interpolated) and `V04_TESTS` (offset ±0.01/±0.02, gain 0.9/0.95/1.05/1.1 via the existing PRISMA-only `brightness`, random and contiguous removal 10/30/50%). `DEFAULT_TESTS` unchanged. | Task 3. |
+| I3 | scripts/run_invariant.py (new) | Resumable runner; raw models refitted for repeat 0 only (robustness) and checked against v0.2 B1/B2 predictions; their 15-fold accuracy comes from v0.2. | Task 3. |
+
 Note: the brief says the target transforms are in data.py; they are in models_classical.py (`LOG_TARGETS`, `TargetTransform`). conformal.py imports `LOG_TARGETS` from there.
 
 ## Known issue K3 (no code change)

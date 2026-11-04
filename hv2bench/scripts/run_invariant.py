@@ -139,24 +139,29 @@ def figure(agg: pd.DataFrame, models, path: Path):
     fams = [("offset", "Additive offset (reflectance)"), ("gain", "Gain (PRISMA, factor)"),
             ("band_drop_random", "Random band removal (fraction)"),
             ("band_drop_contiguous", "Contiguous band removal (fraction)")]
-    # winner variants in blues, ExtraTrees variants in oranges; raw solid, transforms dashed / dotted
-    colors = {"winner": ["#1f4e79", "#4a90c8", "#9cc3e6"], "et_tuned": ["#9a4a00", "#e07b1f", "#f2b880"]}
-    styles = ["-", "--", ":"]
-    fig, axes = plt.subplots(1, 4, figsize=(15, 3.8), sharey=True)
+    # categorical slots 1-6 of the dataviz reference palette, fixed order by model (never by rank);
+    # line style is a second cue: winner solid, ExtraTrees dashed
+    slots = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"]
+    surface, ink, muted = "#fcfcfb", "#0b0b0b", "#52514e"
+    fig, axes = plt.subplots(1, 4, figsize=(15, 3.8), sharey=True, facecolor=surface)
     for ax, (fam, title) in zip(axes, fams):
-        for base in ("winner", "et_tuned"):
-            for i, m in enumerate([mm for mm in models if mm.startswith(base)]):
-                d = agg[(agg.model == m) & (agg.perturbation == fam) & (agg.target == "score")].copy()
-                d["x"] = d.level.astype(float)
-                d = d.sort_values("x")
-                ax.errorbar(d.x, d.delta_mean, yerr=d.delta_sd, color=colors[base][i], ls=styles[i], marker="o",
-                            ms=3.5, lw=1.6, capsize=2, label=m)
-        ax.axhline(0, color="#888888", lw=0.8)
-        ax.set_title(title, fontsize=10)
-        ax.set_xlabel("perturbation strength")
-        ax.grid(alpha=0.25)
-    axes[0].set_ylabel("Δ six-element score vs clean\n(mean ± SD over 5 folds, repeat 0)")
-    axes[-1].legend(fontsize=8, frameon=False, loc="upper left", bbox_to_anchor=(1.02, 1))
+        ax.set_facecolor(surface)
+        for i, m in enumerate(models):
+            d = agg[(agg.model == m) & (agg.perturbation == fam) & (agg.target == "score")].copy()
+            d["x"] = d.level.astype(float)
+            d = d.sort_values("x")
+            ax.errorbar(d.x, d.delta_mean, yerr=d.delta_sd, color=slots[i % len(slots)],
+                        ls="-" if m.startswith("winner") else "--", marker="o", ms=5, lw=2, capsize=2,
+                        elinewidth=1, label=m)
+        ax.axhline(0, color=muted, lw=0.8)
+        ax.set_title(title, fontsize=10, color=ink)
+        ax.set_xlabel("perturbation strength", color=muted)
+        ax.grid(alpha=0.2, lw=0.6)
+        for s in ("top", "right"):
+            ax.spines[s].set_visible(False)
+        ax.tick_params(colors=muted)
+    axes[0].set_ylabel("Δ six-element score vs clean\n(mean ± SD over 5 folds, repeat 0)", color=ink)
+    axes[-1].legend(fontsize=8, frameon=False, loc="upper left", bbox_to_anchor=(1.02, 1), labelcolor=ink)
     fig.tight_layout()
     fig.savefig(path, dpi=150, bbox_inches="tight")
     plt.close(fig)
