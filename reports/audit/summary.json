@@ -1,0 +1,676 @@
+{
+  "files": {
+    "train/hsi_airborne": {
+      "n_files": 1876,
+      "bands": [
+        430
+      ],
+      "dtype": [
+        "int16"
+      ],
+      "height": {
+        "0.0": 14.0,
+        "0.05": 14.0,
+        "0.25": 15.0,
+        "0.5": 17.0,
+        "0.75": 18.0,
+        "0.95": 19.0,
+        "1.0": 19.0
+      },
+      "width": {
+        "0.0": 14.0,
+        "0.05": 14.0,
+        "0.25": 15.0,
+        "0.5": 17.0,
+        "0.75": 18.0,
+        "0.95": 19.0,
+        "1.0": 19.0
+      },
+      "soil_pixels": {
+        "0.0": 145.0,
+        "0.05": 154.0,
+        "0.25": 156.0,
+        "0.5": 156.0,
+        "0.75": 157.0,
+        "0.95": 158.0,
+        "1.0": 160.0
+      },
+      "n_fully_masked": 0,
+      "n_with_le_4_soil_pixels": 0,
+      "mask_same_all_bands": false,
+      "all_finite": true,
+      "value_min": -249.0,
+      "value_max": 15000.0,
+      "total_mb": 305.11944300000005,
+      "index_min": 0,
+      "index_max": 1875,
+      "index_contiguous": true,
+      "bands_with_zeros_in_gt5pct_fields": {}
+    },
+    "train/hsi_satellite": {
+      "n_files": 1876,
+      "bands": [
+        230
+      ],
+      "dtype": [
+        "float32"
+      ],
+      "height": {
+        "0.0": 1.0,
+        "0.05": 2.0,
+        "0.25": 2.0,
+        "0.5": 2.0,
+        "0.75": 2.0,
+        "0.95": 3.0,
+        "1.0": 3.0
+      },
+      "width": {
+        "0.0": 1.0,
+        "0.05": 2.0,
+        "0.25": 2.0,
+        "0.5": 2.0,
+        "0.75": 2.0,
+        "0.95": 3.0,
+        "1.0": 3.0
+      },
+      "soil_pixels": {
+        "0.0": 0.0,
+        "0.05": 0.0,
+        "0.25": 0.0,
+        "0.5": 1.0,
+        "0.75": 1.0,
+        "0.95": 1.0,
+        "1.0": 2.0
+      },
+      "n_fully_masked": 578,
+      "n_with_le_4_soil_pixels": 1876,
+      "mask_same_all_bands": true,
+      "all_finite": true,
+      "value_min": 0.0,
+      "value_max": 0.583276093006134,
+      "total_mb": 6.831901,
+      "index_min": 0,
+      "index_max": 1875,
+      "index_contiguous": true,
+      "bands_with_zeros_in_gt5pct_fields": {
+        "100": {
+          "wavelength": 1360.8427,
+          "fields": 565
+        },
+        "101": {
+          "wavelength": 1372.719,
+          "fields": 743
+        },
+        "102": {
+          "wavelength": 1383.0083,
+          "fields": 670
+        },
+        "103": {
+          "wavelength": 1394.5247,
+          "fields": 259
+        },
+        "228": {
+          "wavelength": 2483.5906,
+          "fields": 282
+        },
+        "229": {
+          "wavelength": 2490.028,
+          "fields": 204
+        }
+      }
+    },
+    "train/msi_satellite": {
+      "n_files": 1876,
+      "bands": [
+        12
+      ],
+      "dtype": [
+        "float32"
+      ],
+      "height": {
+        "0.0": 2.0,
+        "0.05": 2.0,
+        "0.25": 5.0,
+        "0.5": 6.0,
+        "0.75": 6.0,
+        "0.95": 7.0,
+        "1.0": 7.0
+      },
+      "width": {
+        "0.0": 2.0,
+        "0.05": 2.0,
+        "0.25": 5.0,
+        "0.5": 5.0,
+        "0.75": 6.0,
+        "0.95": 7.0,
+        "1.0": 7.0
+      },
+      "soil_pixels": {
+        "0.0": 1.0,
+        "0.05": 1.0,
+        "0.25": 14.0,
+        "0.5": 15.0,
+        "0.75": 16.0,
+        "0.95": 17.0,
+        "1.0": 18.0
+      },
+      "n_fully_masked": 0,
+      "n_with_le_4_soil_pixels": 374,
+      "mask_same_all_bands": true,
+      "all_finite": true,
+      "value_min": 0.01850000023841858,
+      "value_max": 0.4765999913215637,
+      "total_mb": 4.082032,
+      "index_min": 0,
+      "index_max": 1875,
+      "index_contiguous": true,
+      "bands_with_zeros_in_gt5pct_fields": {}
+    },
+    "test/hsi_satellite": {
+      "n_files": 1888,
+      "bands": [
+        230
+      ],
+      "dtype": [
+        "float32"
+      ],
+      "height": {
+        "0.0": 1.0,
+        "0.05": 2.0,
+        "0.25": 2.0,
+        "0.5": 2.0,
+        "0.75": 2.0,
+        "0.95": 3.0,
+        "1.0": 3.0
+      },
+      "width": {
+        "0.0": 1.0,
+        "0.05": 2.0,
+        "0.25": 2.0,
+        "0.5": 2.0,
+        "0.75": 2.0,
+        "0.95": 3.0,
+        "1.0": 3.0
+      },
+      "soil_pixels": {
+        "0.0": 0.0,
+        "0.05": 0.0,
+        "0.25": 0.0,
+        "0.5": 1.0,
+        "0.75": 1.0,
+        "0.95": 1.0,
+        "1.0": 2.0
+      },
+      "n_fully_masked": 598,
+      "n_with_le_4_soil_pixels": 1888,
+      "mask_same_all_bands": true,
+      "all_finite": true,
+      "value_min": 0.0,
+      "value_max": 0.6033111810684204,
+      "total_mb": 6.922732,
+      "index_min": 0,
+      "index_max": 1887,
+      "index_contiguous": true,
+      "bands_with_zeros_in_gt5pct_fields": {
+        "100": {
+          "wavelength": 1360.8427,
+          "fields": 562
+        },
+        "101": {
+          "wavelength": 1372.719,
+          "fields": 744
+        },
+        "102": {
+          "wavelength": 1383.0083,
+          "fields": 669
+        },
+        "103": {
+          "wavelength": 1394.5247,
+          "fields": 259
+        },
+        "228": {
+          "wavelength": 2483.5906,
+          "fields": 297
+        },
+        "229": {
+          "wavelength": 2490.028,
+          "fields": 220
+        }
+      }
+    },
+    "test/msi_satellite": {
+      "n_files": 1888,
+      "bands": [
+        12
+      ],
+      "dtype": [
+        "float32"
+      ],
+      "height": {
+        "0.0": 2.0,
+        "0.05": 2.0,
+        "0.25": 5.0,
+        "0.5": 5.0,
+        "0.75": 6.0,
+        "0.95": 7.0,
+        "1.0": 7.0
+      },
+      "width": {
+        "0.0": 2.0,
+        "0.05": 2.0,
+        "0.25": 5.0,
+        "0.5": 5.0,
+        "0.75": 6.0,
+        "0.95": 7.0,
+        "1.0": 7.0
+      },
+      "soil_pixels": {
+        "0.0": 1.0,
+        "0.05": 1.0,
+        "0.25": 13.0,
+        "0.5": 15.0,
+        "0.75": 16.0,
+        "0.95": 17.0,
+        "1.0": 18.0
+      },
+      "n_fully_masked": 0,
+      "n_with_le_4_soil_pixels": 381,
+      "mask_same_all_bands": true,
+      "all_finite": true,
+      "value_min": 0.012799999676644802,
+      "value_max": 0.47450000047683716,
+      "total_mb": 4.088656,
+      "index_min": 0,
+      "index_max": 1887,
+      "index_contiguous": true,
+      "bands_with_zeros_in_gt5pct_fields": {}
+    }
+  },
+  "wavelength_counts": {
+    "hsi_airborne": 430,
+    "hsi_satellite": 230,
+    "msi_satellite": 12
+  },
+  "index_alignment": {
+    "train_fields_in_all_modalities_and_gt": 1876,
+    "train_gt_rows": 1876,
+    "test_fields_in_all_modalities": 1888,
+    "test_indices_overlap_train_indices": 1876
+  },
+  "plot_size_estimate": {
+    "s2_area_m2_median": 1500.0,
+    "s2_area_m2_p5_p95": [
+      100.0,
+      1700.0
+    ],
+    "implied_airborne_pixel_m_median": 3.1008683647302115,
+    "note": "estimate only: S2 masks are coarse, so per-field areas are noisy"
+  },
+  "download_complete": true,
+  "targets": {
+    "B": {
+      "mean": 0.8538,
+      "std": 0.2345,
+      "min": 0.3,
+      "max": 1.9,
+      "cv": 0.2747,
+      "skew": 0.2678,
+      "skew_log": -0.4698,
+      "n_unique": 16.0,
+      "smallest_step": 0.1,
+      "lag1_autocorr_by_index": 0.0057
+    },
+    "Cu": {
+      "mean": 2.5871,
+      "std": 0.4543,
+      "min": 1.6,
+      "max": 4.3,
+      "cv": 0.1756,
+      "skew": 0.8067,
+      "skew_log": 0.2532,
+      "n_unique": 28.0,
+      "smallest_step": 0.1,
+      "lag1_autocorr_by_index": 0.0046
+    },
+    "Zn": {
+      "mean": 4.8491,
+      "std": 2.0315,
+      "min": 1.5,
+      "max": 14.4,
+      "cv": 0.4189,
+      "skew": 1.1734,
+      "skew_log": -0.0395,
+      "n_unique": 111.0,
+      "smallest_step": 0.1,
+      "lag1_autocorr_by_index": 0.031
+    },
+    "Fe": {
+      "mean": 216.309,
+      "std": 59.2837,
+      "min": 97.3,
+      "max": 481.7,
+      "cv": 0.2741,
+      "skew": 1.5744,
+      "skew_log": 0.5824,
+      "n_unique": 1152.0,
+      "smallest_step": 0.1,
+      "lag1_autocorr_by_index": -0.0173
+    },
+    "S": {
+      "mean": 26.4734,
+      "std": 12.9029,
+      "min": 6.7134,
+      "max": 96.8093,
+      "cv": 0.4874,
+      "skew": 1.3381,
+      "skew_log": -0.1041,
+      "n_unique": 1867.0,
+      "smallest_step": 0.0,
+      "lag1_autocorr_by_index": -0.0344
+    },
+    "Mn": {
+      "mean": 89.3946,
+      "std": 21.7089,
+      "min": 21.3,
+      "max": 167.6,
+      "cv": 0.2428,
+      "skew": 0.4549,
+      "skew_log": -0.4215,
+      "n_unique": 746.0,
+      "smallest_step": 0.1,
+      "lag1_autocorr_by_index": 0.024
+    }
+  },
+  "target_spearman": {
+    "B": {
+      "B": 1.0,
+      "Cu": 0.188,
+      "Zn": 0.376,
+      "Fe": -0.298,
+      "S": -0.12,
+      "Mn": 0.119
+    },
+    "Cu": {
+      "B": 0.188,
+      "Cu": 1.0,
+      "Zn": 0.348,
+      "Fe": 0.317,
+      "S": 0.264,
+      "Mn": 0.196
+    },
+    "Zn": {
+      "B": 0.376,
+      "Cu": 0.348,
+      "Zn": 1.0,
+      "Fe": 0.305,
+      "S": -0.207,
+      "Mn": -0.055
+    },
+    "Fe": {
+      "B": -0.298,
+      "Cu": 0.317,
+      "Zn": 0.305,
+      "Fe": 1.0,
+      "S": 0.103,
+      "Mn": -0.036
+    },
+    "S": {
+      "B": -0.12,
+      "Cu": 0.264,
+      "Zn": -0.207,
+      "Fe": 0.103,
+      "S": 1.0,
+      "Mn": 0.3
+    },
+    "Mn": {
+      "B": 0.119,
+      "Cu": 0.196,
+      "Zn": -0.055,
+      "Fe": -0.036,
+      "S": 0.3,
+      "Mn": 1.0
+    }
+  },
+  "n_train_fields_with_duplicate_label_vector": 18,
+  "duplicate_spectra": {
+    "hsi_satellite": {
+      "train_fields_sharing_spectrum": 0,
+      "train_dup_groups": 0,
+      "groups_with_identical_labels": 0,
+      "test_fields_with_spectrum_seen_in_train": 1
+    },
+    "msi_satellite": {
+      "train_fields_sharing_spectrum": 0,
+      "train_dup_groups": 0,
+      "groups_with_identical_labels": 0,
+      "test_fields_with_spectrum_seen_in_train": 0
+    }
+  },
+  "adversarial_auc_train_vs_test": 0.4175,
+  "quick_baselines": [
+    {
+      "features": "S2",
+      "model": "Ridge",
+      "cv": "random 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.69,
+      "B": 0.6187,
+      "Cu": 0.7941,
+      "Zn": 0.7275,
+      "Fe": 0.7057,
+      "S": 0.6268,
+      "Mn": 0.6671
+    },
+    {
+      "features": "S2",
+      "model": "Ridge",
+      "cv": "index-block 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.6887,
+      "B": 0.6181,
+      "Cu": 0.7925,
+      "Zn": 0.7251,
+      "Fe": 0.705,
+      "S": 0.6242,
+      "Mn": 0.6672
+    },
+    {
+      "features": "S2",
+      "model": "RandomForest",
+      "cv": "random 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.5438,
+      "B": 0.4262,
+      "Cu": 0.6694,
+      "Zn": 0.5487,
+      "Fe": 0.5087,
+      "S": 0.5856,
+      "Mn": 0.5245
+    },
+    {
+      "features": "S2",
+      "model": "RandomForest",
+      "cv": "index-block 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.5449,
+      "B": 0.4283,
+      "Cu": 0.6652,
+      "Zn": 0.5479,
+      "Fe": 0.51,
+      "S": 0.5895,
+      "Mn": 0.5282
+    },
+    {
+      "features": "PRISMA",
+      "model": "Ridge",
+      "cv": "random 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.5848,
+      "B": 0.4776,
+      "Cu": 0.7081,
+      "Zn": 0.6261,
+      "Fe": 0.5252,
+      "S": 0.6317,
+      "Mn": 0.5401
+    },
+    {
+      "features": "PRISMA",
+      "model": "Ridge",
+      "cv": "index-block 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.5869,
+      "B": 0.4847,
+      "Cu": 0.7043,
+      "Zn": 0.6386,
+      "Fe": 0.515,
+      "S": 0.6286,
+      "Mn": 0.5501
+    },
+    {
+      "features": "PRISMA",
+      "model": "RandomForest",
+      "cv": "random 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.57,
+      "B": 0.4871,
+      "Cu": 0.7219,
+      "Zn": 0.6094,
+      "Fe": 0.4765,
+      "S": 0.6139,
+      "Mn": 0.5113
+    },
+    {
+      "features": "PRISMA",
+      "model": "RandomForest",
+      "cv": "index-block 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.5671,
+      "B": 0.4878,
+      "Cu": 0.714,
+      "Zn": 0.6029,
+      "Fe": 0.4726,
+      "S": 0.6141,
+      "Mn": 0.511
+    },
+    {
+      "features": "PRISMA+S2",
+      "model": "Ridge",
+      "cv": "random 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.5723,
+      "B": 0.4721,
+      "Cu": 0.6869,
+      "Zn": 0.5971,
+      "Fe": 0.5159,
+      "S": 0.6241,
+      "Mn": 0.5376
+    },
+    {
+      "features": "PRISMA+S2",
+      "model": "Ridge",
+      "cv": "index-block 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.574,
+      "B": 0.4814,
+      "Cu": 0.6849,
+      "Zn": 0.6133,
+      "Fe": 0.5,
+      "S": 0.6154,
+      "Mn": 0.5493
+    },
+    {
+      "features": "PRISMA+S2",
+      "model": "RandomForest",
+      "cv": "random 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.5493,
+      "B": 0.4629,
+      "Cu": 0.6988,
+      "Zn": 0.5937,
+      "Fe": 0.4527,
+      "S": 0.5968,
+      "Mn": 0.4909
+    },
+    {
+      "features": "PRISMA+S2",
+      "model": "RandomForest",
+      "cv": "index-block 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.5453,
+      "B": 0.463,
+      "Cu": 0.6907,
+      "Zn": 0.587,
+      "Fe": 0.4482,
+      "S": 0.5938,
+      "Mn": 0.4893
+    },
+    {
+      "features": "Airborne (train-only)",
+      "model": "Ridge",
+      "cv": "random 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.5247,
+      "B": 0.4412,
+      "Cu": 0.6648,
+      "Zn": 0.5508,
+      "Fe": 0.4244,
+      "S": 0.5733,
+      "Mn": 0.4935
+    },
+    {
+      "features": "Airborne (train-only)",
+      "model": "Ridge",
+      "cv": "index-block 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.523,
+      "B": 0.447,
+      "Cu": 0.6675,
+      "Zn": 0.5463,
+      "Fe": 0.4144,
+      "S": 0.5751,
+      "Mn": 0.4875
+    },
+    {
+      "features": "Airborne (train-only)",
+      "model": "RandomForest",
+      "cv": "random 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.5416,
+      "B": 0.4263,
+      "Cu": 0.6821,
+      "Zn": 0.5484,
+      "Fe": 0.4849,
+      "S": 0.5752,
+      "Mn": 0.5327
+    },
+    {
+      "features": "Airborne (train-only)",
+      "model": "RandomForest",
+      "cv": "index-block 5-fold",
+      "n_fields": 1876,
+      "seed": 0,
+      "score": 0.5387,
+      "B": 0.4341,
+      "Cu": 0.6793,
+      "Zn": 0.5453,
+      "Fe": 0.4837,
+      "S": 0.5695,
+      "Mn": 0.5201
+    }
+  ]
+}

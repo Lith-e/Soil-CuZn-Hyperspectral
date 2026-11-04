@@ -1,0 +1,34 @@
+# Research-gap queries. "|" separates phrases that must all match on arXiv;
+# Crossref and DBLP receive all words as one query.
+# --- A. task / data (Zn, Cu, satellite hyperspectral)
+HYPERVIEW | soil
+PRISMA | soil
+soil heavy metal | hyperspectral | deep learning
+soil copper | hyperspectral
+soil zinc | hyperspectral
+EnMAP | soil
+GF-5 | soil heavy metal
+mixed pixel | soil heavy metal
+# --- B. mechanism (why Zn/Cu are visible at all)
+heavy metals | reflectance spectroscopy | iron oxides
+heavy metal | soil organic matter | spectral mechanism
+# --- C. bilinear decomposition / unmixing
+generalized bilinear model | unmixing
+multivariate curve resolution | soil
+deep unfolding | unmixing
+spectral unmixing | soil property
+# --- D. regression methodology
+physics-informed | hyperspectral | regression
+soil spectroscopy | convolutional neural network
+transformer | soil spectra
+multi-task | soil property | deep learning
+deep evidential regression
+deep imbalanced regression
+contrastive | regression | representation
+hypernetwork | hyperspectral
+continuum removal | deep learning
+set transformer | remote sensing
+Kolmogorov-Arnold | spectroscopy
+mixture of experts | hyperspectral
+self-supervised | hyperspectral | regression
+TabPFN | regression

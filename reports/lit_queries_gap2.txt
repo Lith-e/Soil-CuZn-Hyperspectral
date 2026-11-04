@@ -1,0 +1,13 @@
+# Second gap pass: the most important novelty claims
+HYPERVIEW2
+PRISMA | copper
+PRISMA | zinc
+multiple instance regression | remote sensing
+multiple instance learning | hyperspectral | regression
+unmixing | soil organic carbon
+endmember | soil properties | regression
+task-driven | unmixing
+change of support | soil | remote sensing
+mixed pixels | soil properties | satellite hyperspectral
+uncertainty | soil properties | hyperspectral deep learning
+Contrastive Learning for Regression on Hyperspectral Data

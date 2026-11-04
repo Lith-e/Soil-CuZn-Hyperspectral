@@ -1,0 +1,34 @@
+{
+  "_comment": "Inputs for scripts/build_phase0_final.py. Every path is a run folder (or file) under runs/. Edit here, not in the script.",
+  "grouped": [
+    "runs/20261028_170503_hv2_phase0_classical/results",
+    "runs/20261028_165720_hv2_phase0_deep/results",
+    "runs/20261028_174227_hv2_phase0_deep_gmamba_reduced/results",
+    "runs/20261028_183743_hv2_phase0_deep_s2mamba_reduced/results",
+    "runs/20261029_115244_hv2v2_B4_deep_clipped/results",
+    "runs/20261029_115244_hv2v2_B4_linear_clipped/results",
+    "runs/20261029_115536_hv2v2_lgbm_untuned_clipped/results",
+    "runs/20261029_120422_hv2v2_B2_hs_infold/results",
+    "runs/20261029_194006_hv2v2_B1_tuned/results",
+    "runs/20261030_115916_hv2v2_B5_mamba_fast/results",
+    "runs/20261031_093912_hv2v3_T12_deep_tuned/results",
+    "runs/20261030_175217_hv2v3_T_mamba_tuned/results"
+  ],
+  "random20": "runs/20261029_142648_hv2v2_B3_random20/results",
+  "random5": "runs/20261029_100215_hv2_phase0_random/results",
+  "repro": "runs/20261028_165720_hv2_repro/results/hypespectral_reproduction.json",
+  "subset": "runs/20261030_122947_subset_analysis",
+  "regression": {
+    "v03": "runs/20261030_174922_hv2v3_regression_untuned/results",
+    "v02": "runs/20261029_115244_hv2v2_B4_deep_clipped/results"
+  },
+  "smoke": ["runs/20261030_174922_hv2v3_smoke_win", "runs/20261030_175005_hv2v3_smoke_wsl"],
+  "scan_test": "runs/20261030_115835_hv2v2_A3_scan_equivalence",
+  "fixes": "hv2bench/FIXES.md",
+  "requirements": ["requirements.txt", "requirements-wsl.txt"],
+  "wsl_runs": ["hv2v2_B5_mamba_fast", "hv2v2_A3_scan_equivalence", "hv2v3_smoke_wsl", "hv2v3_T_mamba_tuned"],
+  "significance_alpha": 0.05,
+  "deep_tune_primary": 12,
+  "_deep_tune_primary": "Deep tuning budget used for the final rows (user decision 2026-10-31, after the corrected timing estimate). Other deep budgets in 'grouped' would be reported as a supplementary check only.",
+  "equivalence_check": "runs/20261030_180102_v03_untuned_equivalence"
+}

@@ -1,0 +1,22 @@
+# Exact-title verification of references used in the reports (rule 1/2)
+Estimate of heavy metal contamination in soils after a mining accident using reflectance spectroscopy
+Delving into Deep Imbalanced Regression
+Nonlinear unmixing of hyperspectral images using a generalized bilinear model
+Deep Evidential Regression
+Rank-N-Contrast: Learning Continuous Representations for Regression
+Algorithm Unrolling: Interpretable, Efficient Deep Learning for Signal and Image Processing
+Set Transformer: A Framework for Attention-based Permutation-Invariant Neural Networks
+FiLM: Visual Reasoning with a General Conditioning Layer
+Concept Bottleneck Models
+Multivariate curve resolution applied to second order data
+Supervised nonlinear spectral unmixing using a postnonlinear mixing model for hyperspectral imagery
+Spectral mixture model inspired network architectures for hyperspectral unmixing
+Hyperspectral unmixing using a neural network autoencoder
+Simultaneous prediction of soil properties from VNIR-SWIR spectra using a localized multi-channel 1-D convolutional neural network
+Using deep learning to predict soil properties from regional spectral data
+Accurate predictions on small data with a tabular foundation model
+A Hybrid Framework for Soil Property Estimation from Hyperspectral Imaging
+SpecBPP: A Self-Supervised Learning Approach for Hyperspectral Representation and Soil Organic Carbon Estimation
+Soil heavy metal prediction using GF-5 hyperspectral image and environmental covariates with data augmentation
+Physics-Informed Spectral Modeling for Hyperspectral Imaging
+What Uncertainties Do We Need in Bayesian Deep Learning for Computer Vision
