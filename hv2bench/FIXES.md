@@ -66,6 +66,16 @@ Untuned models unchanged by v0.3 (checked): rnn reproduces v0.2 exactly on all 5
 
 Note: the brief says the target transforms are in data.py; they are in models_classical.py (`LOG_TARGETS`, `TargetTransform`). conformal.py imports `LOG_TARGETS` from there.
 
+### v0.4.0: run settings and known issues (2026-11-04)
+
+| # | Item | Detail |
+|---|---|---|
+| R1 | Timing (stop rule b) | One in-fold winner fit (r0f0, whole outer training set) took 1,290 s (runs/20261104_153955_v04_conformal_time_winner), vs 500–660 s in v0.2 B2 with the same package versions. Windows was updated in between (build 22631 → 26300); cause not established. The fit used ~1.7 of 24 cores on average (2,184 CPU-s / 1,290 s), so fits are run side by side. |
+| R2 | Parallel workers | User-approved 2026-11-04: Task 1 runs as 3 identical worker processes sharing units through lock files (`--claim`); Task 3 starts with 1 worker, a 2nd after the Task 1 debug run ends, 3rd and 4th after the Task 1 fits end. Every fit is deterministic (fixed random_state), so the split of work across processes does not change any number. |
+| R3 | `--backend threading` | Added but NOT used: a threading-backend winner fit averaged ~0.6 cores (no speed-up), so the runs keep joblib's default loky backend, as in v0.2. |
+| K4 | loky worker pool on Windows | Two Task 3 smoke fits of `winner_proxies` died with `BrokenProcessPool` (worker: `OSError: [WinError 6] The handle is invalid` in the call-queue semaphore). The same fit succeeded when rerun directly, so it is intermittent. Action: `fit_with_retry` shuts the pool down and refits (up to 3 tries; deterministic, so results are unaffected); the number of attempts is saved per unit (`fit_attempts`). |
+| N1 | Zero reflectance | PRISMA cached means contain values ≤ 0 only in audit-dropped bands (495 patch / 1,611 soil-pixel values); retained bands are ≥ 0.0072. The −0.02 offset perturbation (clipped at 0) can create zeros in retained bands; `clr` then uses the floor 1e-6, so clr rows under −0.02 offset should be read with that in mind. |
+
 ## Known issue K3 (no code change)
 
 | # | Where | Issue | Effect | Action |
