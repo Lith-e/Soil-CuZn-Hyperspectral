@@ -248,6 +248,8 @@ def main():
     ap.add_argument("--hs-rfe-trees", type=int, default=1000)
     ap.add_argument("--n-jobs", type=int, default=-1)
     ap.add_argument("--only", nargs="*", default=None, help="restrict to these model names (e.g. et_tuned_snv)")
+    ap.add_argument("--repeat-list", type=int, nargs="*", default=None, help="subset of repeats to fit")
+    ap.add_argument("--fold-list", type=int, nargs="*", default=None, help="subset of folds to fit")
     ap.add_argument("--analyse-only", action="store_true")
     args = ap.parse_args()
     out = Path(args.out)
@@ -275,9 +277,9 @@ def main():
     if not args.analyse_only:
         for base, v, r in configs(range(args.repeats)):
             name = f"{base}_{v}"
-            if args.only and name not in args.only:
+            if (args.only and name not in args.only) or (args.repeat_list is not None and r not in args.repeat_list):
                 continue
-            for f in range(args.folds):
+            for f in (args.fold_list if args.fold_list is not None else range(args.folds)):
                 part = out / "parts" / f"{name}__prisma_s2__r{r}f{f}.npz"
                 if part.exists():
                     continue
