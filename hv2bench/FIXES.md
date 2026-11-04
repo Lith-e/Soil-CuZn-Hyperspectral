@@ -47,6 +47,19 @@ Within-fold caveat (T2): the target transform and input standardisation are fitt
 
 Untuned models unchanged by v0.3 (checked): rnn reproduces v0.2 exactly on all 5 folds of repeat 0 (runs/20261030_174922_hv2v3_regression_untuned). sformer differed in the third decimal on folds 1–3 of that run; runs/20261030_180102_v03_untuned_equivalence trained sformer r0f1 once with the v0.2 fit() (copied verbatim) and twice with the v0.3 fit(): scores 0.5428 (v0.2), 0.5406 and 0.5595 (v0.3, two identical calls). The two v0.3 calls disagree with each other, so the difference is GPU run-to-run non-determinism, not the code change. Both checks ran while another job shared the GPU; in v0.1 → v0.2 (GPU not shared) sformer was bit-identical.
 
+### v0.4.0 (week 1 of the approved plan, 2026-11-04; folds, metric, spectrum averaging, band removal, clipping, model definitions and seeds unchanged; no v0.3 result file touched; new outputs in results/v0.4/)
+
+| # | File | What changed | Why |
+|---|---|---|---|
+| P0 | PREREGISTRATION.md (project root) | Pre-registration committed and tagged `prereg-v1` (commit aeca577) before any v0.4 analysis. The project folder became a git repository on 2026-11-04 (Git for Windows 2.56; baseline commit b45bc5d = v0.3.0 code). Code and docs are tracked; data/, runs/, results/ and binaries are not (.gitignore). | Task 0. |
+| V1 | hv2bench/__init__.py | `__version__` 0.3.0 → 0.4.0 | Version tag for every v0.4 row. |
+| C1 | hv2bench/conformal.py (new) | Target-space helpers (log for LOG_TARGETS in models_classical.py, raw for B and Mn), exact order-statistic indices (rational arithmetic), interval methods none / split / cqr / cvplus / cvplus_norm / mondrian, merge rule (< 150 calibration plots), Clopper-Pearson, Winkler score, AUSE, and adapters that read per-tree predictions from ExtraTrees `estimators_` (HypeSpectral / HypeSpectralInFold / SkModel). No existing model is changed: the winner still trains on raw mg/kg; target space = log of its output (PREREGISTRATION.md item 3). | Task 1. |
+| C2 | scripts/run_conformal.py (new) | Resumable runner: 7 cached fits per outer fold (full, split 80/20, 5 CV+ inner refits of the whole pipeline); intervals and metrics computed from the cache. Inner CV+ folds: `repeated_folds(groups_tr, 5, 1, seed=10000 + 100 r + f)`; split: `inner_split(groups_tr, 0.2, seed=20000 + 100 r + f)`. Checks the outer folds against an earlier folds.csv and the point predictions against an earlier predictions.csv. | Task 1. |
+| C3 | tests/test_conformal.py (new) | Synthetic coverage, Mondrian, CV+ index and back-transform tests (ridge base). | Task 1 tests. |
+| W1 | scripts/run_hv2bench.py (project wrapper, not hv2bench) | `--results DIR` puts results outside the run folder; a `run_summary.txt` written by the script becomes the RUNS.md summary. | v0.4 outputs live in results/v0.4/. |
+
+Note: the brief says the target transforms are in data.py; they are in models_classical.py (`LOG_TARGETS`, `TargetTransform`). conformal.py imports `LOG_TARGETS` from there.
+
 ## Known issue K3 (no code change)
 
 | # | Where | Issue | Effect | Action |

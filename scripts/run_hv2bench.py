@@ -46,6 +46,9 @@ def main():
     ap.add_argument("--name", required=True)
     ap.add_argument("--purpose", default="")
     ap.add_argument("--resume", default=None, help="existing results folder to continue")
+    ap.add_argument("--results", default=None,
+                    help="v0.4: results folder outside the run folder (e.g. results/v0.4/conformal); "
+                         "resumable scripts skip work already saved there")
     ap.add_argument("cmd", nargs=argparse.REMAINDER, help="-- <script.py> <args>; '{out}' is replaced")
     a = ap.parse_args()
     cmd = a.cmd[1:] if a.cmd and a.cmd[0] == "--" else a.cmd
@@ -53,7 +56,8 @@ def main():
         ap.error("no command given")
 
     with Run(a.name, config={"wrapper_args": vars(a)}, purpose=a.purpose) as run:
-        results = Path(a.resume).resolve() if a.resume else run.dir / "results"
+        results = Path(a.results or a.resume).resolve() if (a.results or a.resume) else run.dir / "results"
+        results.mkdir(parents=True, exist_ok=True)
         full = [sys.executable, "-u"] + [c.replace("{out}", str(results)) for c in cmd]
         run.config["resolved_command"] = full
         run.save_json("config.json", {"command": sys.argv, "purpose": a.purpose, "resolved_command": full,
@@ -79,6 +83,8 @@ def main():
             metrics["reproduction"] = json.loads(rep.read_text())
             o = metrics["reproduction"]["ours"]
             run.summary = f"score {o['score']:.4f} (reported 0.3959); Cu {o['Cu']:.4f}, Zn {o['Zn']:.4f}"
+        elif (results / "run_summary.txt").exists():  # v0.4 scripts write their own one-line summary
+            run.summary = (results / "run_summary.txt").read_text(encoding="utf-8").strip()
         elif lb:
             b = lb[0]
             run.summary = (f"{len(lb)} configs; best {b['model']}/{b['inputs']} score "
