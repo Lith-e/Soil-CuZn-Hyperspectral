@@ -15,7 +15,11 @@ $py = ".venv\Scripts\python.exe"
 $log = "results\v0.4\orchestrate_log.txt"
 function Note($m) { "$(Get-Date -Format s)  $m" | Out-File -Append -Encoding utf8 $log }
 function Running($pattern) { [bool](Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Object { $_.CommandLine -like $pattern }) }
-$common = @("--data-dir", "data/HYPERVIEW2", "--cache-dir", "data/features/hv2bench", "--out", "{out}", "--n-jobs", "6")
+# --backend threading: with several jobs at once the loky process pool broke repeatedly inside the
+# winner's GridSearchCV (BrokenProcessPool / WinError 6, also with n_jobs 6 and 12 GB free; FIXES.md K4).
+# Threads give the same numbers (fixed seeds); checked by the equivalence re-fit below.
+$common = @("--data-dir", "data/HYPERVIEW2", "--cache-dir", "data/features/hv2bench", "--out", "{out}", "--n-jobs", "6",
+            "--backend", "threading")
 
 function Start-Conformal($i) {
     Start-Process -WindowStyle Hidden -FilePath $py -RedirectStandardOutput "results\v0.4\conformal_w$i.out.txt" `
@@ -34,6 +38,14 @@ function Start-Invariant($i) {
 }
 
 Note "orchestrator started (pid $PID)"
+# equivalence check: refit the saved loky unit r0f0/full with threads into a separate folder
+Start-Process -WindowStyle Hidden -FilePath $py -RedirectStandardOutput "results\v0.4\equiv_threading.out.txt" `
+    -RedirectStandardError "results\v0.4\equiv_threading.err.txt" -ArgumentList (@("scripts\run_hv2bench.py",
+    "--name", "v04_equiv_threading", "--purpose", "`"v0.4: winner r0f0 full unit refitted with --backend threading; must equal the loky unit`"",
+    "--results", "results/v0.4/equiv_threading", "--", "hv2bench/scripts/run_conformal.py", "--base", "winner",
+    "--repeat-list", "0", "--fold-list", "0", "--units", "full", "--no-assemble") + $common)
+Note "started threading equivalence fit"
+Start-Sleep 60
 foreach ($i in 1..3) { Start-Conformal $i; Start-Sleep 60 }
 
 while (Running "*--base et_tuned*") { Start-Sleep 120 }
