@@ -59,7 +59,8 @@ def q_idx(alpha):
 
 
 def save_atomic(path: Path, **arrays):
-    tmp = path.with_suffix(".tmp.npz")
+    tmp = path.parent / ".tmp" / path.name  # outside the folder's *.npz glob, same volume for os.replace
+    tmp.parent.mkdir(exist_ok=True)
     np.savez(tmp, **arrays)
     os.replace(tmp, path)
 

@@ -53,6 +53,37 @@ def brightness(b: Bundle, factor: float) -> Bundle:
     return _apply(b, lambda X: X * factor)
 
 
+def additive_offset(b: Bundle, c: float) -> Bundle:
+    """v0.4: add c reflectance to PRISMA AND S2 (soil-pixel and patch means), clipped at 0."""
+    nb = b.copy_with()
+    for store in (nb.masked, nb.patch):
+        for s in ("prisma", "s2"):
+            if s in store:
+                store[s] = np.maximum(store[s] + c, 0.0)
+    return nb
+
+
+def contiguous_dropout(b: Bundle, frac: float, seed: int, drop="audit") -> Bundle:
+    """v0.4: remove one contiguous run of the usable PRISMA bands (frac of them, same run for all plots),
+    at a seeded random position that keeps both end bands; re-filled by interpolation over wavelength."""
+    rng = np.random.default_rng(seed)
+    wl = b.wl["prisma"]
+    usable = np.where(prisma_keep(len(wl), drop))[0]
+    k = int(round(frac * len(usable)))
+    start = int(rng.integers(1, len(usable) - 1 - k + 1))  # block = usable[start : start + k], inside [1, n-2]
+    missing = np.zeros(len(wl), bool)
+    missing[usable[start:start + k]] = True
+    return _apply(b, lambda X: _interp_rows(X, wl, missing))
+
+
+# v0.4 Task 3 robustness set (perturb test inputs only). Gain = existing brightness() (PRISMA only).
+V04_TESTS = (
+    [("offset", c, lambda b, c=c: additive_offset(b, c)) for c in (-0.02, -0.01, 0.01, 0.02)]
+    + [("gain", f, lambda b, f=f: brightness(b, f)) for f in (0.9, 0.95, 1.05, 1.1)]
+    + [("band_drop_random", f, lambda b, f=f: band_dropout(b, f, 0)) for f in (0.1, 0.3, 0.5)]
+    + [("band_drop_contiguous", f, lambda b, f=f: contiguous_dropout(b, f, 0)) for f in (0.1, 0.3, 0.5)]
+)
+
 DEFAULT_TESTS = (
     [("band_drop", f, lambda b, f=f, s=0: band_dropout(b, f, s)) for f in (0.1, 0.2, 0.3, 0.5)]
     + [("block_drop", "SWIR1_1550-1750nm", lambda b: block_dropout(b, 1550, 1750)),
