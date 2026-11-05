@@ -4,8 +4,8 @@
 # Every job uses --n-jobs 6: a process with n_jobs=-1 starts 24 loky workers, and five such processes
 # exhausted memory (FIXES.md K4). n_jobs does not change any result (all estimators have fixed seeds).
 # Work is shared through lock files (--claim), so jobs can be stopped and restarted at any time.
-#   1. now:                         Task 1 winner workers w1-w3
-#   2. when the Task 1 debug run (et_tuned) ends:   Task 3 workers w1-w2
+#   1. now:                         Task 1 winner workers w1-w3, Task 3 workers w1-w2
+#   2. (v0.4.1: the debug-run wait was removed; the debug run finished 2026-11-04 20:34)
 #   3. when all Task 1 workers end: Task 3 workers w3-w4, then assemble Task 1 (fits any missing unit)
 #   4. when all Task 3 workers end: Task 3 analysis (tables, statistics, figure)
 $ErrorActionPreference = "Continue"
@@ -38,18 +38,8 @@ function Start-Invariant($i) {
 }
 
 Note "orchestrator started (pid $PID)"
-# equivalence check: refit the saved loky unit r0f0/full with threads into a separate folder
-Start-Process -WindowStyle Hidden -FilePath $py -RedirectStandardOutput "results\v0.4\equiv_threading.out.txt" `
-    -RedirectStandardError "results\v0.4\equiv_threading.err.txt" -ArgumentList (@("scripts\run_hv2bench.py",
-    "--name", "v04_equiv_threading", "--purpose", "`"v0.4: winner r0f0 full unit refitted with --backend threading; must equal the loky unit`"",
-    "--results", "results/v0.4/equiv_threading", "--", "hv2bench/scripts/run_conformal.py", "--base", "winner",
-    "--repeat-list", "0", "--fold-list", "0", "--units", "full", "--no-assemble") + $common)
-Note "started threading equivalence fit"
-Start-Sleep 60
+# v0.4.1 restart (2026-11-05, seeded PCA): the Task 1 debug run is finished, so all five workers start now.
 foreach ($i in 1..3) { Start-Conformal $i; Start-Sleep 60 }
-
-while (Running "*--base et_tuned*") { Start-Sleep 120 }
-Note "Task 1 debug run ended"
 foreach ($i in 1..2) { Start-Invariant $i; Start-Sleep 60 }
 
 Start-Sleep 300
@@ -58,7 +48,7 @@ Note "Task 1 workers ended"
 foreach ($i in 3..4) { Start-Invariant $i; Start-Sleep 60 }
 & $py scripts\run_hv2bench.py --name v04_conformal_winner_assemble --purpose "v0.4 Task 1d: assemble intervals, metrics and tables (in-fold winner)" `
     --results results/v0.4/conformal -- hv2bench/scripts/run_conformal.py --base winner --data-dir data/HYPERVIEW2 `
-    --cache-dir data/features/hv2bench --out "{out}" --n-jobs 6 `
+    --cache-dir data/features/hv2bench --out "{out}" --n-jobs 6 --backend threading `
     --check-folds runs/20261029_120422_hv2v2_B2_hs_infold/results/folds.csv `
     --ref-preds runs/20261029_120422_hv2v2_B2_hs_infold/results/predictions.csv hypespectral_infold *> results\v0.4\conformal_assemble_log.txt
 Note "Task 1 assembled (exit $LASTEXITCODE)"

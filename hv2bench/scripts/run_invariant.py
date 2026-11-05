@@ -7,13 +7,13 @@
 
 Configurations (model names in the outputs):
   et_tuned_{snv,cr,sgd1,clr,proxies}, winner_{snv,cr,sgd1,clr,proxies}   5-fold x 3 repeats
-  et_tuned_raw, winner_raw                                                 repeat 0 only (robustness; their
-      15-fold accuracy is taken from v0.2: runs/20261029_194006_hv2v2_B1_tuned (et, RS-20) and
-      runs/20261029_120422_hv2v2_B2_hs_infold (hypespectral_infold), same code, folds and seeds; the
-      repeat-0 refits are checked against them)
+  et_tuned_raw, winner_raw                                                 repeat 0 only (robustness). 15-fold
+      references: winner = v0.4.1 Task 1 full-fold fits (results/v0.4/conformal, seeded PCA); et_tuned =
+      v0.2 runs/20261029_194006_hv2v2_B1_tuned (reproduced to 1e-13 mg/kg in the Task 1 debug run); the
+      repeat-0 refits are checked against both.
 et_tuned = ExtraTrees with the v0.2 RS-20 inner grouped random search; winner = hypespectral_infold.
 Robustness: robustness.V04_TESTS on repeat 0, test inputs only, for every configuration.
-Statistics vs the in-fold winner (v0.2 B2 fold metrics): Wilcoxon signed-rank and Nadeau-Bengio
+Statistics vs the in-fold winner (v0.4.1 Task 1 full-fold fits): Wilcoxon signed-rank and Nadeau-Bengio
 (n_test/n_train = 0.25), Holm within endpoint; non-inferiority bound (PREREGISTRATION.md item 2).
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ from run_conformal import claim, fit_with_retry, git_info, release, save_atomic 
 from summarize import holm  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-REF = {"winner": (ROOT / "runs/20261029_120422_hv2v2_B2_hs_infold/results", "hypespectral_infold"),
+REF = {"winner": (ROOT / "results/v0.4/conformal", "winner"),  # v0.4.1: seeded-PCA Task 1 full-fold fits
        "et_tuned": (ROOT / "runs/20261029_194006_hv2v2_B1_tuned/results", "et")}
 VARIANTS = list(TRANSFORMS) + ["proxies"]
 NI_MARGIN = 0.02
@@ -81,12 +81,29 @@ def nb_test(d, ratio=NB_RATIO):
     return p, d.mean() + stats.t.ppf(0.95, df=k - 1) * se
 
 
-def accuracy_tables(fm_new: pd.DataFrame):
-    ref_rows = []
-    for base, (d, name) in REF.items():
+def load_ref(base):
+    """Reference fold metrics (15 folds, subset 'all' and groups) and predictions for <base>_raw.
+    winner: v0.4.1 Task 1 full-fold fits (seeded PCA, results/v0.4/conformal); et_tuned: v0.2 B1 run."""
+    d, name = REF[base]
+    if base == "winner":
+        f = pd.read_csv(d / "accuracy.csv").assign(model=f"{base}_raw", inputs="prisma+s2")
+        rows = []
+        for p in sorted((d / "units").glob("winner__r*f*__full.npz")):
+            z = np.load(p)
+            r, fo = (int(x) for x in p.name.split("__")[1][1:].split("f"))
+            rows.append(pd.DataFrame({"repeat": r, "fold": fo, "sample_index": z["te"],
+                                      **{t: z[f"{t}__raw_te"] for t in TARGETS}}))
+        P = pd.concat(rows, ignore_index=True)
+    else:
         f = pd.read_csv(d / "fold_metrics.csv")
-        f = f[(f.model == name) & (f.inputs == "prisma+s2")].assign(model=f"{base}_raw", source=str(d.relative_to(ROOT)))
-        ref_rows.append(f)
+        f = f[(f.model == name) & (f.inputs == "prisma+s2")].assign(model=f"{base}_raw")
+        P = pd.read_csv(d / "predictions.csv")
+        P = P[(P.model == name) & (P.inputs == "prisma+s2")]
+    return f.assign(source=str(d.relative_to(ROOT))), P
+
+
+def accuracy_tables(fm_new: pd.DataFrame):
+    ref_rows = [load_ref(base)[0] for base in REF]
     allf = pd.concat([fm_new[fm_new.model.str.endswith("_raw") == False].assign(source="v0.4"),  # noqa: E712
                       *ref_rows], ignore_index=True)
     allf = allf[allf.subset == "all"]
@@ -170,7 +187,7 @@ def figure(agg: pd.DataFrame, models, path: Path):
 
 def write_table(out, acc, agg, best, repro):
     L = ["# Simple-fix transforms and proxies-as-features (v0.4 Task 3)", "",
-         f"hv2bench {__version__}. Reference = in-fold Hype-Spectral (winner_raw, 15 folds from v0.2 B2). "
+         f"hv2bench {__version__}. Reference = in-fold Hype-Spectral (winner_raw, 15 folds from the v0.4.1 Task 1 full-fold fits, seeded PCA). "
          "nMSE mean ± SD over 15 folds (grouped 5-fold × 3 repeats). Δ = candidate − winner (> 0 is worse). "
          f"NI = non-inferior: one-sided 95% Nadeau–Bengio upper bound of Δ < {NI_MARGIN} (PREREGISTRATION.md item 2). "
          "Holm adjustment within each endpoint across the listed candidates.", ""]
@@ -210,9 +227,9 @@ def analyse(out: Path, b, n_plots):
     acc.to_csv(out / "accuracy.csv", index=False)
     repro = {}
     preds = pd.read_csv(out / "predictions.csv")
-    for base, (d, name) in REF.items():
-        ref = pd.read_csv(d / "predictions.csv")
-        ref = ref[(ref.model == name) & (ref.inputs == "prisma+s2") & (ref.repeat == 0)]
+    for base in REF:
+        ref = load_ref(base)[1]
+        ref = ref[ref.repeat == 0]
         mine = preds[preds.model == f"{base}_raw"]
         mm = mine.merge(ref, on=["repeat", "fold", "sample_index"], suffixes=("", "_ref"))
         repro[f"{base}_raw"] = {"n": int(len(mm)), **{t: float(np.max(np.abs(mm[t] - mm[f"{t}_ref"]))) if len(mm) else None

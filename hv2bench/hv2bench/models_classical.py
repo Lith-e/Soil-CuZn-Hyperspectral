@@ -221,8 +221,10 @@ class HypeSpectral:
         self.keep = keep
         self.msi_scaler = StandardScaler().fit(msi)
         self.pca_msi = PCA(n_components=min(12, msi.shape[1])).fit(self.msi_scaler.transform(msi))
-        self.pca_hsi = PCA(n_components=20).fit(hsi)
-        self.pca_hsi_f = PCA(n_components=20).fit(hsi[:, keep])
+        # v0.4.1 (K5): exact solver. With the default "auto", scikit-learn picks the randomized solver for
+        # these shapes (1,500 x 230) with no seed, so every run gave different components.
+        self.pca_hsi = PCA(n_components=20, svd_solver="full").fit(hsi)
+        self.pca_hsi_f = PCA(n_components=20, svd_solver="full").fit(hsi[:, keep])
 
     def design(self, hsi, msi, wi):
         m = self.pca_msi.transform(self.msi_scaler.transform(msi))

@@ -31,6 +31,8 @@ def leaderboard(results: Path) -> list[dict]:
     if not fm.exists() or fm.stat().st_size == 0:
         return []
     d = pd.read_csv(fm)
+    if not {"model", "inputs", "target", "subset", "nmse"} <= set(d.columns):
+        return []  # v0.4 conformal fold_metrics.csv has another layout; its script writes run_summary.txt
     d = d[(d.subset == "all") & d.target.isin(["score", "Cu", "Zn"])]
     g = d.groupby(["model", "inputs", "target"]).nmse.agg(["mean", "std", "count"]).unstack("target")
     rows = []

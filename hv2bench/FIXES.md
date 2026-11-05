@@ -76,6 +76,18 @@ Note: the brief says the target transforms are in data.py; they are in models_cl
 | K4 | loky worker pool on Windows | `BrokenProcessPool` (worker: `OSError: [WinError 6] The handle is invalid` in the call-queue semaphore) inside the winner's GridSearchCV: twice in Task 3 smoke fits, then repeatedly when 3–4 winner jobs ran side by side, also with n_jobs 6 and 12 GB free (so not memory; a first round with n_jobs −1 also had a worker killed). Retrying in the same process failed again. The tuned-ET debug run (searches back to back) never failed. Not root-caused. Action: threading backend (R3); `fit_with_retry` kept as a safety net; attempts saved per unit (`fit_attempts`). |
 | N1 | Zero reflectance | PRISMA cached means contain values ≤ 0 only in audit-dropped bands (495 patch / 1,611 soil-pixel values); retained bands are ≥ 0.0072. The −0.02 offset perturbation (clipped at 0) can create zeros in retained bands; `clr` then uses the floor 1e-6, so clr rows under −0.02 offset should be read with that in mind. |
 
+### v0.4.1 (2026-11-05): deterministic Hype-Spectral PCA (user decision: fix and restart)
+
+| # | File | What changed | Why |
+|---|---|---|---|
+| K5 | hv2bench/models_classical.py `HypeSpectral.fit_transformers` | Both PRISMA PCAs use `svd_solver="full"` (exact SVD). The S2 PCA is unchanged (scikit-learn already picks the deterministic `covariance_eigh` solver for 12 bands). | With the default `"auto"`, scikit-learn 1.9 picks the randomized solver for a 1,500 × 230 matrix, without a seed: two fits differed by up to 2e-3 in the components, which changed the in-fold band ranking, k and grid-search choices. Fold 0 of repeat 0, three runs of identical code: Cu nMSE 0.5744 (v0.2), 0.5707, 0.5769; Zn 0.3266, 0.3232, 0.3290. Present since v0.1 (affects `hypespectral` and `hypespectral_infold`); v0.2/v0.3 winner rows carry this run-to-run noise (15-fold means were unaffected to 3 decimals: the unseeded v0.4.0 run gave Cu 0.537, Zn 0.375, score 0.422 vs v0.2 0.536, 0.375, 0.422). Test: tests/test_pca_determinism.py. |
+| V2 | hv2bench/__init__.py | 0.4.0 → 0.4.1 | Rows made with the seeded PCA are tagged 0.4.1. |
+| A1 | results/v0.4/_unseeded_pca/ | All v0.4.0 winner outputs (Task 1: 105 units; Task 3: 24 parts; threading equivalence fit; worker logs) moved here, not deleted. Not used for final tables. | Keep v0.4.0 and v0.4.1 outputs apart. |
+| I4 | scripts/run_invariant.py | Winner reference for the Task 3 statistics = v0.4.1 Task 1 full-fold fits (`load_ref`); ExtraTrees reference stays v0.2 B1 (the Task 1 debug run reproduced its predictions to 1e-13 mg/kg). | The v0.2 winner rows are not reproducible (K5). |
+| W2 | scripts/run_hv2bench.py | `leaderboard()` returns nothing for a fold_metrics.csv without model/inputs/target columns. | The wrapper crashed after the conformal script had written all its outputs (debug run and v0.4.0 assembly). |
+
+The threading-vs-loky comparison of 2026-11-04 is void: its difference came from K5. With the seeded PCA every fit is deterministic; run-to-run identity is checked by comparing the Task 3 `winner_raw` repeat-0 refits with the Task 1 full-fold fits (reproduction_check.json).
+
 ## Known issue K3 (no code change)
 
 | # | Where | Issue | Effect | Action |
