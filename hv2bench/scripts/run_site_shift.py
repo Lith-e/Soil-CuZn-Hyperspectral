@@ -13,7 +13,7 @@ Stages (all resumable; fitted units are cached in <out>/units/ and never refitte
 Intervals (target space: log for Cu, Zn, Fe, S; back-transformed to mg/kg), alpha = 0.2 and 0.1:
   cvplus, cvplus_norm          CV+ (Barber et al. 2021) on the source plots, plain / normalised scores
                                (PREREGISTRATION.md item 11: beta = 0.1 x median out-of-sample sigma-hat)
-  wcvplus, wcvplus_norm        weighted CV+: the CV+ bounds with the calibration points weighted by
+  wcvplus, wcvplus_norm        [NOT COMPUTED, PREREGISTRATION.md A1.9: out-of-fold AUC 1.000] weighted CV+: the CV+ bounds with the calibration points weighted by
                                w(x) = p/(1-p) and the test point's own weight placed at +-infinity
                                (Tibshirani et al. 2019, arXiv:1904.06019, weighted quantile). Carried over
                                to K-fold CV+ by analogy with JAW, the weighted jackknife+ of Prinster, Liu,
@@ -143,7 +143,69 @@ def shift_classifier(F, src, tgt, groups):
                                          map(float, np.quantile(w_src, [0, .05, .5, .95, 1])))),
                 w_tgt_quantiles=dict(zip(["min", "5%", "50%", "95%", "max"],
                                          map(float, np.quantile(w[tgt], [0, .05, .5, .95, 1])))))
-    return w, info
+    return w, info, clf
+
+
+WEIGHTED_NA = "not applicable: no covariate overlap (out-of-fold AUC 1.000, weights unbounded)"
+BLOCKS = {"PRISMA PCA20, all bands (pca_hsi)": slice(0, 20),
+          "PRISMA PCA20, winner-filtered bands (pca_hsi_f)": slice(20, 40),
+          "S2 PCA12 (pca_msi)": slice(40, 52)}
+FEATURE_NAMES = ([f"pca_hsi_PC{i + 1}" for i in range(20)] + [f"pca_hsi_f_PC{i + 1}" for i in range(20)]
+                 + [f"pca_msi_PC{i + 1}" for i in range(12)])
+
+
+def descriptive_check(b, F, src, tgt, groups, w_saved, out):
+    """Descriptive shift check (no fitting beyond the classifier): out-of-fold AUC per feature block (C chosen
+    as for the main classifier), the 3 largest standardised coefficients of the main classifier, and the
+    mean +- 1 SD PRISMA and S2 spectra of source vs target (figure)."""
+    w, info, clf = shift_classifier(F, src, tgt, groups)
+    if not np.allclose(w, w_saved, rtol=1e-9, atol=0):
+        raise AssertionError("refitted classifier weights differ from the classifier stage")
+    coef = clf[-1].coef_.ravel()  # StandardScaler comes first, so these are standardised coefficients
+    top = np.argsort(-np.abs(coef))[:3]
+    blocks = {}
+    for name, sl in BLOCKS.items():
+        _, bi, _ = shift_classifier(F[:, sl], src, tgt, groups)
+        blocks[name] = dict(C=bi["C"], auc_oof=bi["auc_oof_bestC"])
+    chk = dict(auc_oof_all=info["auc_oof_bestC"], blocks=blocks,
+               top_coefficients=[dict(feature=FEATURE_NAMES[i], coef=float(coef[i])) for i in top],
+               intercept=float(clf[-1].intercept_[0]))
+    (out / "shift_check.json").write_text(json.dumps(chk, indent=2))
+    spectra_figure(b, src, tgt, out / "fig_site_shift_spectra.png")
+    return chk
+
+
+def spectra_figure(b, src, tgt, path):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from hv2bench.data import prisma_keep
+    slots = {"source": "#2a78d6", "target": "#eb6834"}  # dataviz reference slots 1-2, fixed order
+    lab = {"source": f"source: S2 full-mask (n = {len(src)})", "target": f"target: S2 one-pixel (n = {len(tgt)})"}
+    surface, ink, muted = "#fcfcfb", "#0b0b0b", "#52514e"
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4), facecolor=surface)
+    keep = prisma_keep(len(b.wl["prisma"]), "audit")
+    panels = (("PRISMA, whole-patch mean (winner input)", b.wl["prisma"], b.patch["prisma"], keep),
+              ("Sentinel-2, soil-masked mean (winner input)", b.wl["s2"], b.masked["s2"],
+               np.ones(len(b.wl["s2"]), bool)))
+    for ax, (title, wl, X, kp) in zip(axes, panels):
+        ax.set_facecolor(surface)
+        for g, idx in (("source", src), ("target", tgt)):
+            m, sd = X[idx].mean(0), X[idx].std(0)
+            m, sd = np.where(kp, m, np.nan), np.where(kp, sd, np.nan)  # audit water bands shown as gaps
+            ax.fill_between(wl, m - sd, m + sd, color=slots[g], alpha=0.18, lw=0)
+            ax.plot(wl, m, color=slots[g], lw=2, marker="o" if len(wl) < 20 else None, ms=4, label=lab[g])
+        ax.set_title(title, fontsize=10, color=ink)
+        ax.set_xlabel("wavelength (nm)", color=muted)
+        ax.grid(alpha=0.2, lw=0.6)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+        ax.tick_params(colors=muted)
+    axes[0].set_ylabel("reflectance (mean ± 1 SD over plots)", color=ink)
+    axes[-1].legend(fontsize=8, frameon=False, loc="upper left", bbox_to_anchor=(1.02, 1), labelcolor=ink)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
 
 
 # ----------------------------------------------------------------------------- fitting
@@ -215,11 +277,12 @@ def assemble(args, out, Y, src, tgt, k_of, w, clf_info):
         mu_f, sd_f = full[f"{t}__mu_te"], full[f"{t}__sd_te"]
         for a in C.ALPHAS:
             iv = {"cvplus": C.cvplus_interval(mu_k, k_cal, R, a),
-                  "cvplus_norm": C.cvplus_interval(mu_k, k_cal, Rn, a, scale_k),
-                  "wcvplus": weighted_cvplus(mu_k, k_cal, R, a, w_cal, w_te),
-                  "wcvplus_norm": weighted_cvplus(mu_k, k_cal, Rn, a, w_cal, w_te, scale_k)}
+                  "cvplus_norm": C.cvplus_interval(mu_k, k_cal, Rn, a, scale_k)}
             for meth, (lo, hi) in iv.items():
                 rows.append(interval_row(meth, t, a, lo, hi, z_te, dict(beta=beta)))
+            for meth in ("wcvplus", "wcvplus_norm"):  # PREREGISTRATION.md A1.9: not computed
+                rows.append(dict(kind="interval", method=meth, element=t, alpha=a, nominal=1 - a, n=len(tgt),
+                                 status=WEIGHTED_NA))
             # local recalibration on n target plots
             for n in NS:
                 kq = C.k_upper(n, a)
@@ -284,7 +347,7 @@ def figure(loc, path):
     plt.close(fig)
 
 
-def table_md(M, loc, clf, shared, git, n_src, n_tgt):
+def table_md(M, loc, clf, shared, git, n_src, n_tgt, chk):
     L = ["# Site-shift test (PREREGISTRATION.md item 10)", "",
          f"hv2bench {__version__}, git {git['git_hash']}. Source: {n_src} S2 full-mask plots (train + calibrate); "
          f"target: {n_tgt} S2 one-pixel plots (test). One split. Winner = hypespectral_infold (seeded PCA). "
@@ -294,16 +357,25 @@ def table_md(M, loc, clf, shared, git, n_src, n_tgt):
     for t in TARGETS:
         r = M[(M.kind == "point") & (M.element == t)].iloc[0]
         L.append(f"| {t} | {r.nmse_vs_source_mean:.3f} | {r.nmse_vs_target_mean:.3f} | {r.rmse:.3f} | {r.r2:.3f} |")
-    L += ["", "## Shift classifier (weighted CV+)", "",
+    L += ["", "## Shift classifier and weighted CV+", "",
           f"Logistic regression on {clf['n_features']} winner PCA features; C = {clf['C']:g} (5-fold stratified grouped CV, "
           f"log loss). Out-of-fold AUC {clf['auc_oof_bestC']:.3f} (in-sample {clf['auc_insample']:.3f}). "
-          f"Effective sample size of the {clf['n_calibration']} calibration plots: {clf['ess_calibration']:.1f}.", "",
-          "## Global and weighted intervals on the target plots", "",
+          f"Effective sample size of the {clf['n_calibration']} calibration plots: {clf['ess_calibration']:.1f}. "
+          f"Weights w = p/(1-p): source median {clf['w_src_quantiles']['50%']:.2e}, target median "
+          f"{clf['w_tgt_quantiles']['50%']:.2e}.", "",
+          f"**Weighted CV+: {WEIGHTED_NA}** (PREREGISTRATION.md A1.9). Not computed.", "",
+          "Descriptive check (shift_check.json, fig_site_shift_spectra.png). Out-of-fold AUC per feature block "
+          "(C chosen the same way):", "", "| Feature block | C | Out-of-fold AUC |", "|---|---|---|"]
+    for name, v in chk["blocks"].items():
+        L.append(f"| {name} | {v['C']:g} | {v['auc_oof']:.3f} |")
+    L += ["", "Largest standardised coefficients of the 52-feature classifier (positive = towards target): "
+          + "; ".join(f"{c['feature']} {c['coef']:+.2f}" for c in chk["top_coefficients"]) + ".", "",
+          "## Global intervals on the target plots (CV+ calibrated on the source plots)", "",
           "| Element | Method | 80%: coverage [95% CI] | 80%: width mg/kg | 90%: coverage [95% CI] | 90%: width mg/kg |",
           "|---|---|---|---|---|---|"]
     I = M[M.kind == "interval"]
     for t in FOCUS:
-        for meth in ("cvplus", "cvplus_norm", "wcvplus", "wcvplus_norm"):
+        for meth in ("cvplus", "cvplus_norm"):
             cells = []
             for a in (0.2, 0.1):
                 q = I[(I.element == t) & (I.method == meth) & np.isclose(I.alpha, a)].iloc[0]
@@ -357,7 +429,7 @@ def main():
     print(f"source {len(src)}, target {len(tgt)}, shared groups {len(shared)}; git {git}", flush=True)
 
     if args.stage == "classifier":
-        w, info = shift_classifier(pca_features(b, src), src, tgt, groups)
+        w, info, _ = shift_classifier(pca_features(b, src), src, tgt, groups)
         (out / "classifier.json").write_text(json.dumps(info, indent=2))
         np.save(out / "weights.npy", w)
         stop = info["ess_calibration"] < 30
@@ -388,13 +460,15 @@ def main():
         if dmax > 1e-8:
             raise AssertionError(f"classifier PCA features differ from the winner's full fit (max {dmax})")
         M, loc = assemble(args, out, Y, src, tgt, k_of, w, info)
+        chk = descriptive_check(b, F_check, src, tgt, groups, w, out)
         (out / "classifier.json").write_text(json.dumps(info, indent=2))
-        (out / "table_site_shift.md").write_text(table_md(M, loc, info, shared, git, len(src), len(tgt)), encoding="utf-8")
+        (out / "table_site_shift.md").write_text(table_md(M, loc, info, shared, git, len(src), len(tgt), chk),
+                                                 encoding="utf-8")
         I = M[(M.kind == "interval") & np.isclose(M.alpha, 0.1)]
         pt = M[M.kind == "point"].set_index("element")
         s = "; ".join(f"{t}: nMSE(src mean) {pt.loc[t, 'nmse_vs_source_mean']:.3f}, 90% cov CV+ "
-                      f"{I[(I.element == t) & (I.method == 'cvplus')].coverage.iloc[0]:.3f}, wCV+ "
-                      f"{I[(I.element == t) & (I.method == 'wcvplus')].coverage.iloc[0]:.3f}" for t in FOCUS)
+                      f"{I[(I.element == t) & (I.method == 'cvplus')].coverage.iloc[0]:.3f}, wCV+ n/a (AUC 1.0)"
+                      for t in FOCUS)
         (out / "run_summary.txt").write_text(s, encoding="utf-8")
         print((out / "table_site_shift.md").read_text(encoding="utf-8"))
     print(f"done in {time.time() - t0:.0f}s", flush=True)
