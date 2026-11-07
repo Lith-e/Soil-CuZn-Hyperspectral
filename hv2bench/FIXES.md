@@ -88,6 +88,13 @@ Note: the brief says the target transforms are in data.py; they are in models_cl
 
 The threading-vs-loky comparison of 2026-11-04 is void: its difference came from K5. With the seeded PCA every fit is deterministic; run-to-run identity is checked by comparing the Task 3 `winner_raw` repeat-0 refits with the Task 1 full-fold fits (reproduction_check.json).
 
+### v0.5.0 (week 2 of the approved plan, from 2026-11-07; folds, metric, spectrum averaging, band removal, clipping, model definitions and seeds unchanged; no v0.4 output touched; new outputs in results/v0.5/)
+
+| # | File | What changed | Why |
+|---|---|---|---|
+| V1 | hv2bench/__init__.py | `__version__` 0.4.1 → 0.5.0 | Version tag for every v0.5 row. |
+| B1 | scripts/run_budget.py (new) | Sampling-budget curves (remaining MSE after lab-testing the top-k% plots) and AUSE from results/v0.4/conformal/intervals.parquet; reuses `conformal.sparsification` / `conformal.ause`. No fitting. | Task 5. |
+
 ## Known issue K3 (no code change)
 
 | # | Where | Issue | Effect | Action |
