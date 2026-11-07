@@ -93,6 +93,8 @@ The threading-vs-loky comparison of 2026-11-04 is void: its difference came from
 | # | File | What changed | Why |
 |---|---|---|---|
 | V1 | hv2bench/__init__.py | `__version__` 0.4.1 → 0.5.0 | Version tag for every v0.5 row. |
+| S1 | scripts/run_site_shift.py (new) | Site-shift test: winner fitted on the 1,502 S2 full-mask plots (unit `full`) plus 5 CV+ refits (`inner0-4`, folds `repeated_folds(groups[source], 5, 1, seed=40000)`), cached and resumable with lock-file workers (R2/R3 settings); CV+, normalised CV+, weighted CV+ (`weighted_cvplus`), local recalibration on n target plots (200 draws, seed 50000); shift classifier (logistic regression on the winner's 52 PCA features, C by 5-fold stratified grouped CV, seed 60000). Weighted CV+ = Tibshirani et al. 2019 weighted quantile applied to the CV+ bounds, by analogy with JAW (Prinster et al. 2022, arXiv:2207.10716, proved for jackknife+ only). | Task 4. |
+| S2 | tests/test_site_shift.py (new) | Weighted CV+ with equal weights equals CV+ exactly; under a known Gaussian shift, oracle weights restore coverage. | Task 4 tests. |
 | B1 | scripts/run_budget.py (new) | Sampling-budget curves (remaining MSE after lab-testing the top-k% plots) and AUSE from results/v0.4/conformal/intervals.parquet; reuses `conformal.sparsification` / `conformal.ause`. No fitting. | Task 5. |
 
 ## Known issue K3 (no code change)
