@@ -543,7 +543,7 @@ def figure_d4(P, tr_stats, path):
     ax.set_xlim(-0.3, len(lv) - 0.2)
     ax.set_xlabel("MARMIT moisture level (Task 7, PRISMA + S2)", color=muted)
     ax.set_ylabel("OM_vis of test plots\n(training-fold mean = 0, units of training SD)", color=ink)
-    ax.set_title("OM_vis moves outside the training range as moisture increases (repeat 0, 1,876 plots)",
+    ax.set_title("OM_vis rises with moisture; only the upper tail leaves the training range (repeat 0, 1,876 plots)",
                  fontsize=10, color=ink)
     ax.axhline(0, color=muted, lw=0.8)
     ax.grid(alpha=0.2, lw=0.6)
