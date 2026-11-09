@@ -39,7 +39,7 @@ from diagnostics_v051 import md_table  # noqa: E402
 PREP = ROOT / "results/v0.6/prep"
 V053_ROOT = ROOT / "results/v0.5.3"
 CHECKS = {"A1": "A1_group_mean_baseline", "A2": "A2_between_within", "A3": "A3_cuzn_error_bars",
-          "TESTS": "C_tests", "TIMING": "C_timing"}
+          "TESTS": "C_tests", "TIMING": "C_timing", "PILOT": "C_pilot_estimate"}
 COMPARE = {"A1": ["a1_folds.csv"], "A2": ["a2_folds.csv"], "A3": ["a3_folds.csv", "robustness_cuzn.csv"]}
 TESTS = ["test_epo.py", "test_pca_determinism.py", "test_simulate.py", "test_clip.py", "test_conformal.py",
          "test_proxies.py", "test_site_shift.py"]  # test_scan_equivalence.py is a deep-model run (needs --out)
@@ -292,9 +292,45 @@ def check_timing(args, out):
             "energy": energy, "totals_h": tot.round(2).to_dict()}
 
 
+# ============================================================================ PILOT (re-estimate, no new timing)
+def check_pilot(args, out):
+    """Pilot time with the baseline refits required (draft A2.4-A2.5 after the 2026-11-09 decisions), from the
+    numbers measured by the newest TIMING run. Ablations are not in the pilot."""
+    run = newest(PREP / CHECKS["TIMING"])
+    r = json.loads((run / "meta.json").read_text(encoding="utf-8"))["result"]
+    t_w, r_aug = r["t_winner"], r["r_aug"]
+    c_cand = r_aug * t_w + r["select_seconds"] + r["feature_seconds"]
+    rows = [("EPO + augmentation, in-fold k (candidate)", 5, c_cand, "required"),
+            ("winner without zero bands (comparator)", 5, t_w, "required; 0 if reused from the zero-band ablation"),
+            ("winner + CLR (refit, Lobell & Asner predictions; GO condition)", 5, t_w, "required"),
+            ("winner + SG first derivative (refit)", 5, t_w, "required"),
+            ("winner with zero bands (refit)", 5, t_w, "required")]
+    P = pd.DataFrame(rows, columns=["model", "fits", "seconds_per_fit", "status"])
+    P["single_stream_h"] = P.fits * P.seconds_per_fit / 3600
+    P[f"wall_h_{args.workers}_workers"] = P.single_stream_h / args.workers
+    P.to_csv(out / "pilot_estimate.csv", index=False)
+    tot = P[["single_stream_h", f"wall_h_{args.workers}_workers"]].sum()
+    reuse = P.iloc[1][["single_stream_h", f"wall_h_{args.workers}_workers"]]
+    fmt = P.copy()
+    fmt["seconds_per_fit"] = fmt.seconds_per_fit.round(0).astype(int)
+    for c in ("single_stream_h", f"wall_h_{args.workers}_workers"):
+        fmt[c] = fmt[c].map(lambda v: f"{v:.1f}")
+    L = ["## C. Pilot time, re-estimated with the required baseline refits", "",
+         f"From the TIMING run {run.relative_to(ROOT).as_posix()} (no new timing): in-fold winner fit {t_w:.0f} s; "
+         f"augmentation ratio {r_aug:.2f}; in-fold k selection {r['select_seconds']:.0f} s; feature construction "
+         f"{r['feature_seconds']:.1f} s. Repeat 0, 5 folds; ablations run in the full run, not in the pilot. Wall "
+         f"clock assumes {args.workers} claiming workers at n_jobs 6. Predictions under the moisture test models add "
+         "seconds per unit (not counted).", "", md_table(fmt), "",
+         f"Total: {tot.iloc[0]:.1f} h single stream, {tot.iloc[1]:.1f} h wall clock; after the zero-band ablation "
+         f"(comparator reused): {tot.iloc[0] - reuse.iloc[0]:.1f} h / {tot.iloc[1] - reuse.iloc[1]:.1f} h.", ""]
+    (out / "table.md").write_text("\n".join(L), encoding="utf-8")
+    return {"total_h": float(tot.iloc[0]), "wall_h": float(tot.iloc[1]),
+            "wall_h_after_ablation": float(tot.iloc[1] - reuse.iloc[1]), "timing_run": run.name}
+
+
 # ============================================================================ summary
 def summary(args):
-    order = ["A1", "A2", "A3", "TESTS", "TIMING"]
+    order = ["A1", "A2", "A3", "TESTS", "TIMING", "PILOT"]
     git = V053.git_info()
     L = ["# hv2bench v0.6 preparation: results", "",
          f"hv2bench {__version__}, git {git['git_hash']}. No regression model was fitted on the real training "
@@ -329,7 +365,7 @@ def main():
     t0 = time.time()
     git = V053.git_info()
     fn = {"A1": check_a("A1"), "A2": check_a("A2"), "A3": check_a("A3"), "TESTS": check_tests,
-          "TIMING": check_timing}[args.check]
+          "TIMING": check_timing, "PILOT": check_pilot}[args.check]
     res = fn(args, out)
     (out / "meta.json").write_text(json.dumps({"args": vars(args), "version": __version__, **git,
                                                "seconds": round(time.time() - t0, 1), "result": res}, indent=2,
