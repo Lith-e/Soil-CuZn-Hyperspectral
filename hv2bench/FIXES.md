@@ -125,9 +125,9 @@ The threading-vs-loky comparison of 2026-11-04 is void: its difference came from
 | ID | File | Change | Reason |
 |---|---|---|---|
 | V3 | hv2bench/__init__.py | `__version__` 0.5.1 → 0.5.2. | User request (v0.5.2 checks). |
-| W1 | scripts/checks_v052.py (new), scripts/v052_check.sh (new) | Checks C1–C6 and checks_summary.md. Refuses an existing non-empty output folder; the launcher gives every run a new timestamped folder. Reuses the D1 mask statistics (diagnostics_v051) and caches test-set mask statistics and per-band PRISMA zero flags in data/features/hv2bench_v052/. Only model fitted: the D1 / Task 4 logistic shift classifier in C2 (training plots only), applied to test inputs. | User request 2026-11-09. |
-| W2 | hv2bench/fig_v05.py | New function `figure_v2` (paper legend names, clean point in offset and gain panels, markers only in the window panel, optional Cu + Zn metric). The existing `figure` is unchanged. | C6. |
-| W3 | scripts/checks_v052.py | C4: per-element table of zero-band picks added; C4 re-run into a new folder, first C4 run marked SUPERSEDED. | The source-level summary mixed elements. |
+| Y1 | scripts/checks_v052.py (new), scripts/v052_check.sh (new) | Checks C1–C6 and checks_summary.md. Refuses an existing non-empty output folder; the launcher gives every run a new timestamped folder. Reuses the D1 mask statistics (diagnostics_v051) and caches test-set mask statistics and per-band PRISMA zero flags in data/features/hv2bench_v052/. Only model fitted: the D1 / Task 4 logistic shift classifier in C2 (training plots only), applied to test inputs. | User request 2026-11-09. |
+| Y2 | hv2bench/fig_v05.py | New function `figure_v2` (paper legend names, clean point in offset and gain panels, markers only in the window panel, optional Cu + Zn metric). The existing `figure` is unchanged. | C6. |
+| Y3 | scripts/checks_v052.py | C4: per-element table of zero-band picks added; C4 re-run into a new folder, first C4 run marked SUPERSEDED. | The source-level summary mixed elements. |
 
 ## Known issue K3 (no code change)
 
