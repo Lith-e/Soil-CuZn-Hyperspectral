@@ -120,6 +120,15 @@ The threading-vs-loky comparison of 2026-11-04 is void: its difference came from
 | Q2 | scripts/diagnostics_v051.py | Formatting fixes during the session: `\|` escaped in markdown cells (pandas 3 string dtype), D5 "at" column, D4 figure title ("only the upper tail leaves the training range"). D4 and D5 were re-run into the same folders; the superseded runs' full tables stay in their runs/*/log.txt. | Table rendering; title must match the result. |
 | Q3 | (text correction, no code) | Week-2 summary sentences on OM_vis robustness corrected (D5, results/v0.5.1/diagnostics/D5_reconcile_rho/table.md). "Median \|ρ\| ≥ 0.60 everywhere" was wrong (lowest median 0.596, 80 % green cover on m4 soil, SNR 100); "≥ 0.70 when wet" was moisture alone on bare soil (one ρ per level, lowest 0.703 at m4, not at the wettest level m7 = 0.719). Correct sentence: "In the Task 2 simulation, \|ρ\| between OM_vis and organic carbon stayed ≥ 0.70 under moisture alone (lowest 0.703, at m4); the median across endmember spectra stayed ≥ 0.69 under green cover alone and ≥ 0.73 under residue alone, and fell to 0.596 for 80 % green cover on moist soil (m4, SNR 100). No condition's median fell below 0.5, but one green-vegetation spectrum (record 20930, blue-spruce needles) did: 0.42 at 80 % cover, 0.22 with moisture." The published Task 2 output is unchanged. | D5. |
 
+### v0.5.2 (2026-11-09): checks C1–C6 (no regression model refitted; no published output edited; new outputs in results/v0.5.2/checks/, one timestamped folder per run)
+
+| ID | File | Change | Reason |
+|---|---|---|---|
+| V3 | hv2bench/__init__.py | `__version__` 0.5.1 → 0.5.2. | User request (v0.5.2 checks). |
+| W1 | scripts/checks_v052.py (new), scripts/v052_check.sh (new) | Checks C1–C6 and checks_summary.md. Refuses an existing non-empty output folder; the launcher gives every run a new timestamped folder. Reuses the D1 mask statistics (diagnostics_v051) and caches test-set mask statistics and per-band PRISMA zero flags in data/features/hv2bench_v052/. Only model fitted: the D1 / Task 4 logistic shift classifier in C2 (training plots only), applied to test inputs. | User request 2026-11-09. |
+| W2 | hv2bench/fig_v05.py | New function `figure_v2` (paper legend names, clean point in offset and gain panels, markers only in the window panel, optional Cu + Zn metric). The existing `figure` is unchanged. | C6. |
+| W3 | scripts/checks_v052.py | C4: per-element table of zero-band picks added; C4 re-run into a new folder, first C4 run marked SUPERSEDED. | The source-level summary mixed elements. |
+
 ## Known issue K3 (no code change)
 
 | # | Where | Issue | Effect | Action |
