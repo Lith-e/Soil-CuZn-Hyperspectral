@@ -43,6 +43,7 @@ from hv2bench.metrics import element_metrics  # noqa: E402
 from hv2bench.proxies import WINDOWS  # noqa: E402
 from hv2bench.registry import build  # noqa: E402
 from hv2bench.robustness import V04_TESTS, block_dropout  # noqa: E402
+from hv2bench.fig_v05 import figure  # noqa: E402  (plotting only; also used by redraw_robustness_v05.py)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from run_bottleneck import csts, inner_k, upath  # noqa: E402
@@ -175,38 +176,6 @@ def hypotheses(R, kappas):
             rows.append(dict(kappa=kap, hypothesis=label, simple_fix="", D=np.nan, observed="",
                              verdict="not tested in Task 7" + (" (week 3)" if "multispectral" in label else "")))
     return pd.DataFrame(rows)
-
-
-def figure(agg, models, path):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    fams = [("offset", "Additive offset"), ("gain", "Gain (PRISMA)"), ("moisture", "Moisture (MARMIT, PRISMA + S2)"),
-            ("window_removal", "Window removal (one window)")]
-    slots = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"]  # v0.4 figure slots, fixed order
-    surface, ink, muted = "#fcfcfb", "#0b0b0b", "#52514e"
-    fig, axes = plt.subplots(1, 4, figsize=(17, 4), sharey=True, facecolor=surface)
-    for ax, (fam, title) in zip(axes, fams):
-        ax.set_facecolor(surface)
-        for i, m in enumerate(models):
-            d = agg[(agg.model == m) & (agg.family == fam)].reset_index(drop=True)
-            x = np.arange(len(d)) if fam in ("moisture", "window_removal") else d.level.astype(float).values
-            ax.errorbar(x, d.d_score_mean, yerr=d.d_score_std, color=slots[i % len(slots)],
-                        ls="-" if m.startswith("bottleneck") else "--", marker="o", ms=4, lw=2, capsize=2,
-                        elinewidth=1, label=m)
-            if fam in ("moisture", "window_removal") and i == 0:
-                ax.set_xticks(np.arange(len(d)), [str(v).split("_")[0] for v in d.level], rotation=60, fontsize=7)
-        ax.axhline(0, color=muted, lw=0.8)
-        ax.set_title(title, fontsize=10, color=ink)
-        ax.grid(alpha=0.2, lw=0.6)
-        for s in ("top", "right"):
-            ax.spines[s].set_visible(False)
-        ax.tick_params(colors=muted)
-    axes[0].set_ylabel("Δ six-element score vs clean\n(mean ± SD over 5 folds, repeat 0)", color=ink)
-    axes[-1].legend(fontsize=8, frameon=False, loc="upper left", bbox_to_anchor=(1.02, 1), labelcolor=ink)
-    fig.tight_layout()
-    fig.savefig(path, dpi=150, bbox_inches="tight")
-    plt.close(fig)
 
 
 def main():
