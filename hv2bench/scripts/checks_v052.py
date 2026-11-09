@@ -345,6 +345,14 @@ def check_c4(args, out):
                                              elements=("element", lambda v: ", ".join(sorted(set(v))))))
             .fillna({"picks_of_zero_bands": 0, "zero_bands_picked": "–", "elements": "–"}).reset_index())
     summ["picks_of_zero_bands"] = summ.picks_of_zero_bands.astype(int)
+    nunits = P.groupby(["source", "element"]).unit.nunique()
+    per_el = (hits.groupby(["source", "element"])
+              .apply(lambda d: pd.Series({"units with a zero-band pick": d.unit.nunique(),
+                                          "zero bands picked (band: picks)": ", ".join(
+                                              f"{k}: {v}" for k, v in d.band.value_counts().sort_index().items())}),
+                     include_groups=False).reset_index())
+    per_el.insert(3, "units", [int(nunits.loc[(s, e)]) for s, e in zip(per_el.source, per_el.element)])
+    per_el.to_csv(out / "zero_band_picks_by_element.csv", index=False)
     Zt.to_csv(out / "zero_bands.csv", index=False)
     summ.to_csv(out / "picks_summary.csv", index=False)
     L = ["## C4. PRISMA exact zeros", "",
@@ -355,7 +363,11 @@ def check_c4(args, out):
          "winner-set kept bands otherwise (models_classical.py:322), plus band "
          f"{HS_DOMAIN_BAND} always.", "", md_table(Zt, ".0f"), "",
          "Raw bands picked into the design in every saved winner-type unit (`info.bands`; in-fold "
-         "hypespectral_infold and the Task 6 residual model):", "", md_table(summ), "",
+         "hypespectral_infold and the Task 6 residual model; results/v0.4/_unseeded_pca, the pre-v0.4.1 run, "
+         "is not included):", "", md_table(summ), "", "By element (only elements with a zero-band pick):", "",
+         md_table(per_el), "",
+         "Bands 100–103 and 149–156 can only be picked for B and Mn (all bands are candidates); for the other "
+         "elements only 227–229 (kept by the winner set) can be.", "",
          "RFE: the units save the picked bands and the chosen k but not which design columns RFE kept, so whether "
          "RFE selected a picked zero band cannot be read from saved outputs; it would need a refit (not done). "
          "A band that is never picked cannot be selected as a raw column; it still enters through the PCA "
