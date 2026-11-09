@@ -3,4 +3,4 @@
 TARGETS = ["B", "Cu", "Zn", "Fe", "S", "Mn"]
 FOCUS = ["Cu", "Zn"]
 
-__version__ = "0.5.3"
+__version__ = "0.6.0.dev0"

@@ -298,28 +298,61 @@ def pick_bands(X, y, cand_full_idx, n_pick=7, min_gap=6):
 
 class HypeSpectralInFold(HypeSpectral):
     """Identical to HypeSpectral, but the raw bands, the number of RFE features k and the ExtraTrees
-    hyperparameters are all chosen on the training fold (inner grouped 3-fold CV where a choice is tuned)."""
+    hyperparameters are all chosen on the training fold (inner grouped 3-fold CV where a choice is tuned).
+
+    v0.6 options (defaults = the v0.4.1 winner, same code path):
+      drop_bands   PRISMA band indices (full 230-band numbering) removed from EVERY PRISMA input: both PCA
+                   blocks and the raw-band candidates (e.g. epo.ZERO_BANDS for the zero-band sensitivity run).
+      filter_all   True: B and Mn also use the winner water-band set (one 183-band PRISMA input for all
+                   elements, as in the MARMIT-EPO model); False: B and Mn keep all (non-dropped) bands.
+    """
 
     def __init__(self, n_estimators=5000, rfe_trees=1000, seed=1, n_jobs=-1, k_trees=300, grid_trees=500,
-                 inner_folds=3, min_gap=6):
+                 inner_folds=3, min_gap=6, drop_bands=(), filter_all=False):
         super().__init__(n_estimators=n_estimators, rfe_trees=rfe_trees, seed=seed, n_jobs=n_jobs)
         self.k_trees, self.grid_trees, self.inner_folds, self.min_gap = k_trees, grid_trees, inner_folds, min_gap
+        self.drop_bands, self.filter_all = tuple(int(v) for v in drop_bands), bool(filter_all)
+        self.keep_all = None  # None = all PRISMA bands for B and Mn (v0.4.1)
+
+    def fit_transformers(self, hsi, msi):
+        if not self.drop_bands and not self.filter_all:
+            self.keep_all = None
+            return super().fit_transformers(hsi, msi)  # v0.4.1 path, unchanged
+        keep_all = np.ones(hsi.shape[1], bool)
+        keep_all[list(self.drop_bands)] = False
+        keep = keep_all.copy()
+        keep[PRISMA_DROP_WINNER] = False
+        self.keep, self.keep_all = keep, (keep.copy() if self.filter_all else keep_all)
+        self.msi_scaler = StandardScaler().fit(msi)
+        self.pca_msi = PCA(n_components=min(12, msi.shape[1])).fit(self.msi_scaler.transform(msi))
+        self.pca_hsi = PCA(n_components=20, svd_solver="full").fit(hsi[:, self.keep_all])
+        self.pca_hsi_f = PCA(n_components=20, svd_solver="full").fit(hsi[:, keep])
+
+    def _all(self, hsi):
+        return hsi if self.keep_all is None else hsi[:, self.keep_all]
 
     def design(self, hsi, msi, wi):
         m = self.pca_msi.transform(self.msi_scaler.transform(msi))
-        h = self.pca_hsi.transform(hsi) if wi in HS_NO_FILTER else self.pca_hsi_f.transform(hsi[:, self.keep])
+        h = self.pca_hsi.transform(self._all(hsi)) if wi in HS_NO_FILTER else self.pca_hsi_f.transform(hsi[:, self.keep])
         return np.hstack([h, m, hsi[:, self.bands[wi]]])  # raw bands by FULL index (same values as winner's)
 
     def fit(self, b: Bundle, idx, Y, groups=None):
         hsi, msi = self._raw(b, idx)
         if groups is None:
             raise ValueError("hypespectral_infold needs training-fold groups for its inner CV")
+        return self.fit_infold(hsi, msi, Y, groups)
+
+    def fit_infold(self, hsi, msi, Y, groups):
+        """The in-fold winner on arrays (PRISMA patch mean, S2 masked mean); Y in TARGETS order."""
         cv = list(GroupKFold(n_splits=self.inner_folds).split(hsi, groups=groups))
         self.fit_transformers(hsi, msi)
         self.bands, self.sel, self.models, self.info = {}, {}, {}, {}
         for wi, t in enumerate(HS_ORDER):
             y = Y[:, TARGETS.index(t)]
-            cand = np.arange(hsi.shape[1]) if wi in HS_NO_FILTER else np.where(self.keep)[0]
+            if wi in HS_NO_FILTER:
+                cand = np.arange(hsi.shape[1]) if self.keep_all is None else np.where(self.keep_all)[0]
+            else:
+                cand = np.where(self.keep)[0]
             picks = pick_bands(hsi[:, cand], y, cand, 7, self.min_gap)
             self.bands[wi] = picks + ([HS_DOMAIN_BAND] if HS_DOMAIN_BAND not in picks else [])
             X = self.design(hsi, msi, wi)

@@ -15,8 +15,9 @@ def build(name: str, inputs: str, seed: int, tune: int = 0, n_jobs: int = -1, **
     if name in HS_MODELS:
         if inputs != "prisma+s2":
             raise ValueError(f"{name} is defined on prisma+s2 only")
+        extra = {k: kw[k] for k in ("drop_bands", "filter_all") if k in kw and name == "hypespectral_infold"}  # v0.6
         return HS_MODELS[name](n_estimators=kw.get("hs_trees", 5000), rfe_trees=kw.get("hs_rfe_trees", 1000),
-                               n_jobs=n_jobs)
+                               n_jobs=n_jobs, **extra)
     if name in SPECS:
         return SkModel(name, inputs=inputs, tune=tune, n_jobs=n_jobs, seed=seed)
     if name in DEEP:
