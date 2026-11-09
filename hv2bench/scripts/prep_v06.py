@@ -294,15 +294,23 @@ def check_timing(args, out):
 
 # ============================================================================ PILOT (re-estimate, no new timing)
 def check_pilot(args, out):
-    """Pilot time with the baseline refits required (draft A2.4-A2.5 after the 2026-11-09 decisions), from the
-    numbers measured by the newest TIMING run. Ablations are not in the pilot."""
+    """Pilot time from the numbers measured by the newest TIMING run (no new timing). --pilot-plan v1: candidate +
+    comparator + 3 baseline refits (run 20261109_161842); v2 (default, selection rule of draft A2.5): the three
+    E4 variant-2 fits (EPO + augmentation, EPO only, augmentation only) + comparator + 3 baseline refits."""
     run = newest(PREP / CHECKS["TIMING"])
     r = json.loads((run / "meta.json").read_text(encoding="utf-8"))["result"]
     t_w, r_aug = r["t_winner"], r["r_aug"]
     c_cand = r_aug * t_w + r["select_seconds"] + r["feature_seconds"]
-    rows = [("EPO + augmentation, in-fold k (candidate)", 5, c_cand, "required"),
+    c_epo = t_w + r["select_seconds"] + r["feature_seconds"]
+    c_aug = r_aug * t_w + r["feature_seconds"]
+    variants = [("EPO + augmentation, in-fold k (candidate)", 5, c_cand, "required")]
+    if args.pilot_plan == "v2":
+        variants = [("variant: EPO + augmentation, in-fold k", 5, c_cand, "required"),
+                    ("variant: EPO only, in-fold k", 5, c_epo, "required"),
+                    ("variant: augmentation only", 5, c_aug, "required")]
+    rows = variants + [
             ("winner without zero bands (comparator)", 5, t_w, "required; 0 if reused from the zero-band ablation"),
-            ("winner + CLR (refit, Lobell & Asner predictions; GO condition)", 5, t_w, "required"),
+            ("winner + CLR (refit; held-out moisture predictions; claim wording)", 5, t_w, "required"),
             ("winner + SG first derivative (refit)", 5, t_w, "required"),
             ("winner with zero bands (refit)", 5, t_w, "required")]
     P = pd.DataFrame(rows, columns=["model", "fits", "seconds_per_fit", "status"])
@@ -310,21 +318,22 @@ def check_pilot(args, out):
     P[f"wall_h_{args.workers}_workers"] = P.single_stream_h / args.workers
     P.to_csv(out / "pilot_estimate.csv", index=False)
     tot = P[["single_stream_h", f"wall_h_{args.workers}_workers"]].sum()
-    reuse = P.iloc[1][["single_stream_h", f"wall_h_{args.workers}_workers"]]
+    reuse = P[P.model.str.contains("comparator")].iloc[0][["single_stream_h", f"wall_h_{args.workers}_workers"]]
     fmt = P.copy()
     fmt["seconds_per_fit"] = fmt.seconds_per_fit.round(0).astype(int)
     for c in ("single_stream_h", f"wall_h_{args.workers}_workers"):
         fmt[c] = fmt[c].map(lambda v: f"{v:.1f}")
-    L = ["## C. Pilot time, re-estimated with the required baseline refits", "",
+    L = [f"## C. Pilot time (plan {args.pilot_plan}), with the required baseline refits", "",
          f"From the TIMING run {run.relative_to(ROOT).as_posix()} (no new timing): in-fold winner fit {t_w:.0f} s; "
          f"augmentation ratio {r_aug:.2f}; in-fold k selection {r['select_seconds']:.0f} s; feature construction "
-         f"{r['feature_seconds']:.1f} s. Repeat 0, 5 folds; ablations run in the full run, not in the pilot. Wall "
+         f"{r['feature_seconds']:.1f} s. Repeat 0, 5 folds" + ("; ablations run in the full run" if args.pilot_plan == "v1"
+         else "; all three E4 variant-2 fits") + f". Wall "
          f"clock assumes {args.workers} claiming workers at n_jobs 6. Predictions under the moisture test models add "
          "seconds per unit (not counted).", "", md_table(fmt), "",
          f"Total: {tot.iloc[0]:.1f} h single stream, {tot.iloc[1]:.1f} h wall clock; after the zero-band ablation "
          f"(comparator reused): {tot.iloc[0] - reuse.iloc[0]:.1f} h / {tot.iloc[1] - reuse.iloc[1]:.1f} h.", ""]
     (out / "table.md").write_text("\n".join(L), encoding="utf-8")
-    return {"total_h": float(tot.iloc[0]), "wall_h": float(tot.iloc[1]),
+    return {"plan": args.pilot_plan, "total_h": float(tot.iloc[0]), "wall_h": float(tot.iloc[1]),
             "wall_h_after_ablation": float(tot.iloc[1] - reuse.iloc[1]), "timing_run": run.name}
 
 
@@ -355,6 +364,7 @@ def main():
     ap.add_argument("--reps", type=int, default=5)
     ap.add_argument("--n-jobs", type=int, default=6)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--pilot-plan", choices=["v1", "v2"], default="v2")
     args = ap.parse_args()
     if args.check == "summary":
         return summary(args)
