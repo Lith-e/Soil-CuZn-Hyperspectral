@@ -79,6 +79,8 @@ def figure_v2(agg, models, path, metric="score"):
             d = agg[(agg.model == m) & (agg.family == fam)].reset_index(drop=True)
             if metric == "score":
                 y, e = d.d_score_mean.to_numpy(float), d.d_score_std.to_numpy(float)
+            elif "d_cuzn_mean" in d:  # v0.5.3 A3: fold-level Cu + Zn deltas recomputed from the Task 7 units
+                y, e = d.d_cuzn_mean.to_numpy(float), d.d_cuzn_std.to_numpy(float)
             else:
                 y, e = ((d.d_Cu_mean + d.d_Zn_mean) / 2).to_numpy(float), None
             if fam in CLEAN_X:
@@ -112,6 +114,7 @@ def figure_v2(agg, models, path, metric="score"):
             ax.spines[s].set_visible(False)
         ax.tick_params(colors=MUTED)
     ylab = ("Δ six-element score vs clean\n(mean ± SD over 5 folds, repeat 0)" if metric == "score"
+            else "Δ mean nMSE of Cu and Zn vs clean\n(mean ± SD over 5 folds, repeat 0)" if "d_cuzn_std" in agg
             else "Δ mean nMSE of Cu and Zn vs clean\n(mean over 5 folds, repeat 0)")
     axes[0].set_ylabel(ylab, color=INK)
     axes[-1].legend(fontsize=8, frameon=False, loc="upper left", bbox_to_anchor=(1.02, 1), labelcolor=INK)
