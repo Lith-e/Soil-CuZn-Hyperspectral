@@ -100,6 +100,59 @@ def marmit(Rd, wl_nm, L_mm, eps, theta_deg=THETA_DEG, water_dir=None):
     return eps * Rw + (1 - eps) * Rd
 
 
+# ------------------------------------------------------------------------------------------------------------
+# v0.6 (draft amendment prereg-v1-a2, A2.4 held-out moisture test (b)): Kubelka-Munk wet-soil model of
+# Sadeghi, Jones & Philpot 2015 (Remote Sens. Environ. 164:66-76, doi:10.1016/j.rse.2015.04.007), equations as
+# given in the MARMIT thesis (Bablet 2018, pp. 37-40, eqs. 2.21-2.44):
+#   r = (1 - R)^2 / (2 R)                      (eq. 2.30, semi-infinite medium)
+#   k = k_d + k_w theta,  s = s_d + s_w theta   (eqs. 2.33-2.34)
+#   sigma = s_d / s_s ~ 1 (water scattering negligible, the paper's approximation, eq. 2.44), so
+#   r_wet = r_d + alpha_w(lambda) * w,  w = theta / s_d  [cm]
+#   R = 1 + r - sqrt(r^2 + 2 r) = 1 / (1 + r + sqrt(r^2 + 2 r))   (eq. 2.29; second form avoids cancellation)
+# alpha_w: the same pure-water tables as MARMIT (water_at; Buiteveld 1994 / Kou 1993 / Wieliczka 1989).
+# w is a severity parameter; its levels are set elsewhere (KM_LEVELS). Water enters the soil VOLUME here
+# (MARMIT: a surface film with Fresnel terms), and there is no visible darkening where alpha_w ~ 0.
+# ------------------------------------------------------------------------------------------------------------
+KM_R_MIN, KM_R_MAX = 1e-6, 1 - 1e-6  # the K-M function needs 0 < R < 1
+
+
+def km_r(R):
+    """Kubelka-Munk remission function r = k/s of a semi-infinite layer."""
+    R = np.clip(np.asarray(R, float), KM_R_MIN, KM_R_MAX)
+    return (1 - R) ** 2 / (2 * R)
+
+
+def km_R(r):
+    """Inverse of km_r."""
+    r = np.asarray(r, float)
+    return 1.0 / (1.0 + r + np.sqrt(r * r + 2 * r))
+
+
+def km_wet(Rd, wl_nm, w_cm, alpha=None, water_dir=None):
+    """Wet-soil reflectance for dry reflectance Rd (..., n_wl) at water-path parameter w (cm, scalar or
+    broadcastable). alpha (1/cm) overrides the water tables (tests). w = 0 returns Rd unchanged."""
+    Rd = np.asarray(Rd, float)
+    if alpha is None:
+        _, alpha = water_at(wl_nm, water_dir)
+    dr = np.asarray(alpha, float) * np.asarray(w_cm, float)  # added remission k_w theta / s_d
+    if np.all(dr == 0):
+        return Rd.copy()
+    return np.where(dr == 0, Rd, km_R(km_r(Rd) + dr))  # no added absorption -> exactly unchanged
+
+
+
+def km_solve_w(R, wl_nm, band, target, hi=100.0, iters=200):
+    """w (cm) such that the median over rows of the relative drop 1 - R_wet/R_dry at column `band` equals
+    `target` (bisection; the drop rises monotonically with w)."""
+    R = np.asarray(R, float)
+    Rb, wb = R[:, [band]], np.asarray(wl_nm, float)[[band]]
+    f = lambda w: float(np.median(1 - km_wet(Rb, wb, w)[:, 0] / Rb[:, 0])) - target  # noqa: E731
+    lo = 0.0
+    for _ in range(iters):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if f(mid) < 0 else (lo, mid)
+    return 0.5 * (lo + hi)
+
 def cover_mix(R_soil, R_end, c):
     return (1 - c) * np.asarray(R_soil, float) + c * np.asarray(R_end, float)[None, :]
 

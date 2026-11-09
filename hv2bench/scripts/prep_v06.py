@@ -39,9 +39,10 @@ from diagnostics_v051 import md_table  # noqa: E402
 PREP = ROOT / "results/v0.6/prep"
 V053_ROOT = ROOT / "results/v0.5.3"
 CHECKS = {"A1": "A1_group_mean_baseline", "A2": "A2_between_within", "A3": "A3_cuzn_error_bars",
-          "TESTS": "C_tests", "TIMING": "C_timing", "PILOT": "C_pilot_estimate"}
+          "TESTS": "C_tests", "TIMING": "C_timing", "PILOT": "C_pilot_estimate",
+          "KM": "C_km_levels"}
 COMPARE = {"A1": ["a1_folds.csv"], "A2": ["a2_folds.csv"], "A3": ["a3_folds.csv", "robustness_cuzn.csv"]}
-TESTS = ["test_epo.py", "test_pca_determinism.py", "test_simulate.py", "test_clip.py", "test_conformal.py",
+TESTS = ["test_epo.py", "test_km.py", "test_pca_determinism.py", "test_simulate.py", "test_clip.py", "test_conformal.py",
          "test_proxies.py", "test_site_shift.py"]  # test_scan_equivalence.py is a deep-model run (needs --out)
 
 
@@ -337,9 +338,60 @@ def check_pilot(args, out):
             "wall_h_after_ablation": float(tot.iloc[1] - reuse.iloc[1]), "timing_run": run.name}
 
 
+# ============================================================================ KM (held-out moisture test (b) levels)
+def check_km(args, out):
+    """Sadeghi et al. 2015 Kubelka-Munk model (simulate.km_wet): four w levels such that the median relative drop
+    at the PRISMA band nearest 2200 nm over the training plots equals MARMIT m1-m4 (same code path as Task 7 / C3).
+    Inputs only (cached plot means; train_gt.csv never opened)."""
+    from hv2bench import simulate as S
+    from hv2bench.data import load_wavelengths
+    with LabelGuard() as guard:
+        with np.load(ROOT / "data/features/hv2bench/train_features.npz") as z:
+            P, M = z["patch_prisma"].astype(float), z["masked_s2"].astype(float)
+        wl = load_wavelengths(ROOT / "data/HYPERVIEW2")
+    assert not guard.seen
+    wp, ws = wl["prisma"], wl["s2"]
+    Pc, Mc = np.clip(P, 0, None), np.clip(M, 0, None)
+    near = lambda w, x: int(np.argmin(np.abs(w - x)))  # noqa: E731
+    bp = {x: near(wp, x) for x in (550, 1650, 2200)}
+    bs = {x: near(ws, x) for x in (560, 1610, 2190)}
+    ref = bp[2200]
+    ok = Pc[:, ref] > 0
+    drop = lambda W, D, j, m: float(np.median(1 - W[m, j] / D[m, j]))  # noqa: E731
+    rows, levels = [], {}
+    for name, L, e in S.MOISTURE_LEVELS[1:5]:
+        Wm_p, Wm_s = S.marmit(Pc, wp, L, e), S.marmit(Mc, ws, L, e)
+        target = drop(Wm_p, Pc, ref, ok)
+        w = S.km_solve_w(Pc[ok], wp, ref, target)
+        Wk_p, Wk_s = S.km_wet(Pc, wp, w), S.km_wet(Mc, ws, w)
+        levels[name] = w
+        rec = {"level": name, "MARMIT (L mm, ε)": f"({L}, {e})", "w (cm)": f"{w:.6f}"}
+        for x, j in bp.items():
+            rec[f"PRISMA {wp[j]:.1f} nm: KM"] = f"{100 * drop(Wk_p, Pc, j, Pc[:, j] > 0):.1f} %"
+            rec[f"PRISMA {wp[j]:.1f} nm: MARMIT"] = f"{100 * drop(Wm_p, Pc, j, Pc[:, j] > 0):.1f} %"
+        for x, j in bs.items():
+            rec[f"S2 {ws[j]:.0f} nm: KM"] = f"{100 * drop(Wk_s, Mc, j, Mc[:, j] > 0):.1f} %"
+            rec[f"S2 {ws[j]:.0f} nm: MARMIT"] = f"{100 * drop(Wm_s, Mc, j, Mc[:, j] > 0):.1f} %"
+        rec["check |KM − target| at 2200"] = f"{abs(drop(Wk_p, Pc, ref, ok) - target):.1e}"
+        rows.append(rec)
+    T = pd.DataFrame(rows)
+    T.to_csv(out / "km_levels.csv", index=False)
+    (out / "km_levels.json").write_text(json.dumps({"w_cm": levels, "ref_band": ref, "ref_nm": float(wp[ref]),
+                                                    "n_plots": int(ok.sum())}, indent=2), encoding="utf-8")
+    L_ = ["## C. Held-out moisture test (b): Kubelka–Munk levels", "",
+          f"Sadeghi et al. (2015) Kubelka–Munk model, σ ≈ 1 form (simulate.km_wet): r_wet = r_d + α_w(λ)·w. w chosen "
+          f"so that the median relative drop 1 − R_wet/R_dry at PRISMA {wp[ref]:.1f} nm over the {int(ok.sum())} "
+          "training plots (whole-patch PRISMA mean) equals MARMIT m1–m4 through the Task 7 code path. MARMIT sets "
+          "only this severity; the spectral shape comes from the Kubelka–Munk model and α_w. Inputs only "
+          "(cached plot means; train_gt.csv never opened). Medians over plots; S2 = soil-pixel mean.", "",
+          md_table(T, floatfmt=".5f"), ""]
+    (out / "table.md").write_text("\n".join(L_), encoding="utf-8")
+    return {"w_cm": levels}
+
+
 # ============================================================================ summary
 def summary(args):
-    order = ["A1", "A2", "A3", "TESTS", "TIMING", "PILOT"]
+    order = ["A1", "A2", "A3", "TESTS", "TIMING", "PILOT", "KM"]
     git = V053.git_info()
     L = ["# hv2bench v0.6 preparation: results", "",
          f"hv2bench {__version__}, git {git['git_hash']}. No regression model was fitted on the real training "
@@ -375,7 +427,7 @@ def main():
     t0 = time.time()
     git = V053.git_info()
     fn = {"A1": check_a("A1"), "A2": check_a("A2"), "A3": check_a("A3"), "TESTS": check_tests,
-          "TIMING": check_timing, "PILOT": check_pilot}[args.check]
+          "TIMING": check_timing, "PILOT": check_pilot, "KM": check_km}[args.check]
     res = fn(args, out)
     (out / "meta.json").write_text(json.dumps({"args": vars(args), "version": __version__, **git,
                                                "seconds": round(time.time() - t0, 1), "result": res}, indent=2,

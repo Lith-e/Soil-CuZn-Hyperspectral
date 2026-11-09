@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # v0.6 preparation: run one check into a NEW timestamped results folder under the run logger.
-# usage: bash scripts/v06_prep.sh A1 "purpose text"     (checks: A1 A2 A3 TESTS TIMING PILOT; then: summary)
+# usage: bash scripts/v06_prep.sh A1 "purpose text"     (checks: A1 A2 A3 TESTS TIMING PILOT KM; then: summary)
 cd "$(dirname "$0")/.."
-declare -A F=([A1]=A1_group_mean_baseline [A2]=A2_between_within [A3]=A3_cuzn_error_bars [TESTS]=C_tests [TIMING]=C_timing [PILOT]=C_pilot_estimate)
+declare -A F=([A1]=A1_group_mean_baseline [A2]=A2_between_within [A3]=A3_cuzn_error_bars [TESTS]=C_tests [TIMING]=C_timing [PILOT]=C_pilot_estimate [KM]=C_km_levels)
 PY=.venv/Scripts/python.exe
 export PYTHONIOENCODING=utf-8
 if [ "$1" = summary ]; then
