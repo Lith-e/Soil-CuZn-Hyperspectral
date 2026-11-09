@@ -59,7 +59,7 @@ def md_table(df: pd.DataFrame, floatfmt=".3f") -> str:
     d = df.copy()
     d.columns = [esc(c) for c in d.columns]
     for c in d.columns:
-        if d[c].dtype == object:
+        if d[c].dtype == object or pd.api.types.is_string_dtype(d[c]):  # pandas 3: text columns are "str"
             d[c] = d[c].map(esc)
     return d.to_markdown(index=False, floatfmt=floatfmt)
 
