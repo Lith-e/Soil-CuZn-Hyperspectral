@@ -129,6 +129,14 @@ The threading-vs-loky comparison of 2026-11-04 is void: its difference came from
 | Y2 | hv2bench/fig_v05.py | New function `figure_v2` (paper legend names, clean point in offset and gain panels, markers only in the window panel, optional Cu + Zn metric). The existing `figure` is unchanged. | C6. |
 | Y3 | scripts/checks_v052.py | C4: per-element table of zero-band picks added; C4 re-run into a new folder, first C4 run marked SUPERSEDED. | The source-level summary mixed elements. |
 
+### v0.5.3 (2026-11-09): Part A checks A1–A3 (no model refitted; saved predictions only; outputs in results/v0.5.3/, one timestamped folder per run)
+
+| ID | File | Change | Reason |
+|---|---|---|---|
+| V4 | hv2bench/__init__.py | `__version__` 0.5.2 → 0.5.3. | User request (v0.5.3). |
+| Z1 | scripts/checks_v053.py (new), scripts/v053_check.sh (new) | A1 group-mean baseline, A2 between/within-group decomposition (v0.4.1 winner units; v0.2 B1 tuned ExtraTrees predictions, folds asserted equal to the benchmark folds), A3 fold-level Cu + Zn deltas from the Task 7 units (asserted equal to robustness_folds.csv), checks_summary.md. Refuses an existing non-empty output folder. | User request 2026-11-09. |
+| Z2 | hv2bench/fig_v05.py | `figure_v2`, metric "cuzn": uses d_cuzn_mean / d_cuzn_std (± SD) when the table has them; otherwise unchanged (no error bars). | A3. |
+
 ## Known issue K3 (no code change)
 
 | # | Where | Issue | Effect | Action |
