@@ -114,6 +114,9 @@ def marmit(Rd, wl_nm, L_mm, eps, theta_deg=THETA_DEG, water_dir=None):
 # (MARMIT: a surface film with Fresnel terms), and there is no visible darkening where alpha_w ~ 0.
 # ------------------------------------------------------------------------------------------------------------
 KM_R_MIN, KM_R_MAX = 1e-6, 1 - 1e-6  # the K-M function needs 0 < R < 1
+# Held-out test (b) levels: w (cm) matched so that the median relative drop at PRISMA 2198.9 nm over the 1,876
+# training plots equals MARMIT m1-m4 (inputs only; results/v0.6/prep/C_km_levels/20261109_172003/km_levels.json).
+KM_LEVELS = [("k1", 0.019292737950756714), ("k2", 0.03828675813750916), ("k3", 0.055465409801345206), ("k4", 0.0710250342670414)]
 
 
 def km_r(R):
