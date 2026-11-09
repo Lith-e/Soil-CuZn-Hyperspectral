@@ -55,7 +55,13 @@ def setup(args):
 
 
 def md_table(df: pd.DataFrame, floatfmt=".3f") -> str:
-    return df.to_markdown(index=False, floatfmt=floatfmt)
+    esc = lambda v: v.replace("|", "\\|") if isinstance(v, str) else v  # noqa: E731  (|ρ| inside cells)
+    d = df.copy()
+    d.columns = [esc(c) for c in d.columns]
+    for c in d.columns:
+        if d[c].dtype == object:
+            d[c] = d[c].map(esc)
+    return d.to_markdown(index=False, floatfmt=floatfmt)
 
 
 # ============================================================================ D1
@@ -560,7 +566,7 @@ def check_d5(args, out):
         assert mo.record.nunique() == 1  # moisture alone: one ρ per level over the OSSL soils (no endmember)
         r = mo.loc[mo.abs_rho.idxmin()]
         rows.append(dict(snr=snr, condition="moisture alone (m1–m7, bare soil)", statistic="min over levels of |ρ| (one value per level)",
-                         value=r.abs_rho, at=f"{r.level} {r.moisture}".replace("nan", "").strip(),
+                         value=r.abs_rho, at=str(r.moisture),
                          wettest_m7=float(mo[mo.moisture == "m7"].abs_rho.iloc[0]) if "m7" in set(mo.moisture) else np.nan))
         for fac, lab in (("vegetation", "green cover alone (0.1–0.8)"), ("residue", "dry residue alone (0.1–0.8)"),
                          ("vegetation_x_moisture", "green cover × moisture")):
@@ -576,7 +582,21 @@ def check_d5(args, out):
     L = ["## D5. Reconcile 0.60 vs 0.70", "",
          "Source: results/v0.5/mixing/mixing.csv (Task 2, OM_vis vs organic carbon, OSSL CC-BY spectra). "
          "The week-2 summary said “OM_vis holds (median |ρ| ≥ 0.60 everywhere)” (task table) and “the ranking held "
-         "up when wet (median |ρ| ≥ 0.70)” (Task 7 text).", "", md_table(D, ".3f"), ""]
+         "up when wet (median |ρ| ≥ 0.70)” (Task 7 text).", "", md_table(D, ".3f"), "",
+         "Where each number comes from:", "",
+         "- **0.70** = moisture alone on bare soil: the lowest |ρ| over m1–m7 is 0.703 (SNR 100) / 0.704 (SNR 200), "
+         "at m4, not at the wettest level (m7: 0.719). There is one ρ per level (all OSSL soils, no endmember), "
+         "so it is not a median across spectra.",
+         "- **0.60** = green cover × moisture: the lowest median |ρ| across the 12 green-vegetation spectra is "
+         "0.596 (SNR 100) / 0.598 (SNR 200), at 80 % cover on m4 soil. It is just below 0.60, so “≥ 0.60 "
+         "everywhere” was wrong.",
+         "- Neither statistic is a minimum over spectra: single spectra go lower (0.415 for record 20930 at 80 % "
+         "cover; 0.219 with moisture).", "",
+         "Proposed sentence: “In the Task 2 simulation, |ρ| between OM_vis and organic carbon stayed ≥ 0.70 "
+         "under moisture alone (lowest 0.703, at m4); the median across endmember spectra stayed ≥ 0.69 under "
+         "green cover alone and ≥ 0.73 under residue alone, and fell to 0.596 for 80 % green cover on moist "
+         "soil (m4, SNR 100). No condition's median fell below 0.5, but one green-vegetation spectrum (record "
+         "20930, blue-spruce needles) did: 0.42 at 80 % cover, 0.22 with moisture.”", ""]
     (out / "table.md").write_text("\n".join(L), encoding="utf-8")
     return {"rows": len(D)}
 
