@@ -43,6 +43,7 @@ from diagnostics_v051 import md_table  # noqa: E402
 from prep_v06 import LabelGuard, newest  # noqa: E402
 
 PREP = ROOT / "results/v0.6/prep"
+HV2_METHOD = "Mehlich-3 (organisers, pers. comm.)"
 CHECKS = {"OSSL": "D_inventory_ossl", "DS801": "D_inventory_ds801", "PLOT": "D_distributions",
           "EST": "C_estimate_a28_a29"}
 OSSL_RAW = ROOT / "data/OSSL/raw"
@@ -322,7 +323,7 @@ def check_plot(args, out):
     u = newest(PREP / CHECKS["DS801"])
     D = pd.concat([pd.read_csv(o / "ossl_cuzn_quantiles.csv"), pd.read_csv(u / "ds801_cuzn_quantiles.csv")])
     D = pd.concat([pd.DataFrame([{"source": "HYPERVIEW2 (train, published quantiles)", "element": el,
-                                  "method": "not stated in the README", "has_visnir": True, **hv[el]}
+                                  "method": HV2_METHOD, "has_visnir": True, **hv[el]}
                                  for el in ("Cu", "Zn")]), D], ignore_index=True)
     D.to_csv(out / "distributions.csv", index=False)
     fam = lambda s: "HYPERVIEW2" if s.startswith("HYPERVIEW2") else ("OSSL" if s.startswith("OSSL") else "USGS DS 801")  # noqa: E731
@@ -375,9 +376,10 @@ def check_plot(args, out):
     L = ["## Cu and Zn distributions next to HYPERVIEW2", "",
          "HYPERVIEW2: published quantiles of the 1,876 training plots (runs/20261021_180828_zn_cu_prisma_analysis/"
          "analysis.json:38-70; min / max from reports/audit/summary.json:310-383); train_gt.csv not opened. The "
-         "extraction method of the HYPERVIEW2 labels is not stated in data/HYPERVIEW2/README.md (line 28 says only "
-         "'laboratory extracted'). OSSL values are Mehlich-3; DS 801 values are near-total. Values from different "
-         "extractions are not on a common scale; the plot shows ranges only. Log axis: quantiles below "
+         "HYPERVIEW2 labels are Mehlich-3 (organisers, personal communication, J. Nalepa, 10 Nov 2026; "
+         "data/HYPERVIEW2/README.md line 28 says only 'laboratory extracted'), the same extraction as the OSSL "
+         "values. DS 801 values are near-total and are not on the same scale; the plot shows ranges only. Log "
+         "axis: quantiles below "
          f"{FLOOR} mg/kg (exact zeros in KSSL, the 0.001 value in AfSIS-1 Cu) are drawn at {FLOOR} and marked ◂; the "
          "table gives the true values.", "",
          f"Inputs: {o.relative_to(ROOT).as_posix()}, {u.relative_to(ROOT).as_posix()}.", "",
@@ -543,6 +545,16 @@ def summary(args):
             L += [f"## {c}: no run found", ""]
             continue
         txt = (run / "table.md").read_text(encoding="utf-8").rstrip()
+        if c == "DS801":
+            txt += ("
+
+**Status (decision 2026-11-10):** recorded as a candidate for a later satellite test; not "
+                    "part of amendment A2.")
+        if c == "OSSL":
+            txt += ("
+
+**Decision 2026-11-10:** the OSSL Mehlich-3 samples are not used (no VisNIR spectra); A2.9 "
+                    "uses LUCAS VisNIR + LUCAS Heavy Metals (aqua regia) once the file is provided.")
         txt = txt.replace("](cuzn_distributions.png)", f"]({CHECKS[c]}/{run.name}/cuzn_distributions.png)")
         L += [txt, "", f"Output: {CHECKS[c]}/{run.name}/.", ""]
     (PREP / "inventory_summary.md").write_text("\n".join(L), encoding="utf-8")
