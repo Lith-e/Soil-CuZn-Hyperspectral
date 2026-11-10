@@ -546,14 +546,10 @@ def summary(args):
             continue
         txt = (run / "table.md").read_text(encoding="utf-8").rstrip()
         if c == "DS801":
-            txt += ("
-
-**Status (decision 2026-11-10):** recorded as a candidate for a later satellite test; not "
+            txt += ("\n\n**Status (decision 2026-11-10):** recorded as a candidate for a later satellite test; not "
                     "part of amendment A2.")
         if c == "OSSL":
-            txt += ("
-
-**Decision 2026-11-10:** the OSSL Mehlich-3 samples are not used (no VisNIR spectra); A2.9 "
+            txt += ("\n\n**Decision 2026-11-10:** the OSSL Mehlich-3 samples are not used (no VisNIR spectra); A2.9 "
                     "uses LUCAS VisNIR + LUCAS Heavy Metals (aqua regia) once the file is provided.")
         txt = txt.replace("](cuzn_distributions.png)", f"]({CHECKS[c]}/{run.name}/cuzn_distributions.png)")
         L += [txt, "", f"Output: {CHECKS[c]}/{run.name}/.", ""]
