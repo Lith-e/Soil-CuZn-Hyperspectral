@@ -210,7 +210,7 @@ def check_ossl(args, out):
 
 # ============================================================================ 4b DS 801
 STRICT_CROP = {"row crops", "small grains", "fallow"}  # NLCD 1992 cultivated classes (matched ignoring case)
-BROAD_EXTRA = {"pasture/hay", "orchards/vineyards/other"}
+BROAD_EXTRA = {"pasture/hay"}
 
 
 def _num(s):
@@ -248,7 +248,8 @@ def check_ds801(args, out):
     l2 = lc2.str.lower()
     pc = lc1 == "Planted/Cultivated"
     strict = pc & l2.isin(STRICT_CROP)
-    broad = l2.isin(STRICT_CROP | BROAD_EXTRA)  # orchards sit under Non-Natural Woody in the file
+    broad = pc & l2.isin(STRICT_CROP | BROAD_EXTRA)
+    orch = l2.str.startswith("orchards", na=False)
     med_lat = float(lat.median())
     res_lat_m = 1e-4 * 111_320
     res_lon_m = 1e-4 * 111_320 * np.cos(np.radians(med_lat))
@@ -277,8 +278,10 @@ def check_ds801(args, out):
         ("LandCover2 filled", int(lc2.notna().sum()), ""),
         ("likely cropland, strict (Planted/Cultivated + Row Crops / Small Grains / Fallow)", int(strict.sum()),
          f"with Cu and Zn: {int((strict & both).sum())}"),
-        ("likely cropland, broad (strict + Pasture/Hay + Orchards/Vineyards/Other, any LandCover1)", int(broad.sum()),
+        ("likely cropland, broad (strict + Pasture/Hay)", int(broad.sum()),
          f"with Cu and Zn: {int((broad & both).sum())}"),
+        ("orchards / vineyards / tree farms (Non-Natural Woody; not counted above)", int(orch.sum()),
+         f"with Cu and Zn: {int((orch & both).sum())}"),
     ], columns=["item", "value", "note"])
     T.to_csv(out / "ds801_summary.csv", index=False)
     LC1 = lc1.fillna("(empty)").value_counts().rename_axis("LandCover1").reset_index(name="sites")
@@ -302,6 +305,7 @@ def check_ds801(args, out):
     (out / "table.md").write_text("\n".join(L), encoding="utf-8")
     return {"rows": n, "cu_zn_sites": int(both.sum()), "strict_cropland": int(strict.sum()),
             "strict_cropland_cuzn": int((strict & both).sum()), "broad_cropland": int(broad.sum()),
+            "orchards": int(orch.sum()),
             "dates": [f"{date.min():%Y-%m-%d}", f"{date.max():%Y-%m-%d}"]}
 
 
