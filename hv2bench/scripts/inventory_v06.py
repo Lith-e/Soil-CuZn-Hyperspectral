@@ -209,8 +209,8 @@ def check_ossl(args, out):
 
 
 # ============================================================================ 4b DS 801
-STRICT_CROP = {"Row Crops", "Small Grains", "Fallow"}
-BROAD_EXTRA = {"Pasture/Hay", "Orchards/Vineyards/Other"}
+STRICT_CROP = {"row crops", "small grains", "fallow"}  # NLCD 1992 cultivated classes (matched ignoring case)
+BROAD_EXTRA = {"pasture/hay", "orchards/vineyards/other"}
 
 
 def _num(s):
@@ -245,9 +245,10 @@ def check_ds801(args, out):
     date = pd.to_datetime(d.CollDate.str.strip(), format="%m/%d/%y", errors="coerce")
     date4 = pd.to_datetime(d.CollDate.str.strip(), format="%m/%d/%Y", errors="coerce")
     lc1, lc2 = d.LandCover1.str.strip().replace("", np.nan), d.LandCover2.str.strip().replace("", np.nan)
+    l2 = lc2.str.lower()
     pc = lc1 == "Planted/Cultivated"
-    strict = pc & lc2.isin(STRICT_CROP)
-    broad = pc & lc2.isin(STRICT_CROP | BROAD_EXTRA)
+    strict = pc & l2.isin(STRICT_CROP)
+    broad = l2.isin(STRICT_CROP | BROAD_EXTRA)  # orchards sit under Non-Natural Woody in the file
     med_lat = float(lat.median())
     res_lat_m = 1e-4 * 111_320
     res_lon_m = 1e-4 * 111_320 * np.cos(np.radians(med_lat))
@@ -262,7 +263,8 @@ def check_ds801(args, out):
         ("Zn numeric / below detection / missing", f"{int(zn.notna().sum())} / {int(zn_c.sum())} / {int(zn_m.sum())}",
          f"unit {unit['Top5_Zn']}"),
         ("sites with 0–5 cm Cu and Zn (both numeric)", int(both.sum()), ""),
-        ("latitude decimals (count)", "; ".join(f"{k}: {v}" for k, v in dl.value_counts().sort_index().items()), ""),
+        ("latitude decimals (count)", "; ".join(f"{k}: {v}" for k, v in dl.value_counts().sort_index().items()),
+         "trailing zeros are not written, so fewer decimals need not mean lower precision"),
         ("longitude decimals (count)", "; ".join(f"{k}: {v}" for k, v in dn.value_counts().sort_index().items()), ""),
         ("coordinate resolution", f"0.0001° ≈ {res_lat_m:.1f} m N–S, {res_lon_m:.1f} m E–W at the median latitude "
                                   f"{med_lat:.1f}°", "GPS, WGS-84 (metadata); GPS accuracy not stated"),
@@ -275,13 +277,14 @@ def check_ds801(args, out):
         ("LandCover2 filled", int(lc2.notna().sum()), ""),
         ("likely cropland, strict (Planted/Cultivated + Row Crops / Small Grains / Fallow)", int(strict.sum()),
          f"with Cu and Zn: {int((strict & both).sum())}"),
-        ("likely cropland, broad (strict + Pasture/Hay + Orchards/Vineyards/Other)", int(broad.sum()),
+        ("likely cropland, broad (strict + Pasture/Hay + Orchards/Vineyards/Other, any LandCover1)", int(broad.sum()),
          f"with Cu and Zn: {int((broad & both).sum())}"),
     ], columns=["item", "value", "note"])
     T.to_csv(out / "ds801_summary.csv", index=False)
     LC1 = lc1.fillna("(empty)").value_counts().rename_axis("LandCover1").reset_index(name="sites")
-    LC2 = (lc2[pc].fillna("(empty)").value_counts().rename_axis("LandCover2 (within Planted/Cultivated)")
-           .reset_index(name="sites"))
+    LC2 = (pd.DataFrame({"LandCover1": lc1.fillna("(empty)"), "LandCover2": lc2.fillna("(empty)")})
+           .value_counts().rename("sites").reset_index())
+    LC2 = LC2[LC2.LandCover1.isin(["Planted/Cultivated", "Non-Natural Woody"])]
     LC1.to_csv(out / "ds801_landcover1.csv", index=False)
     LC2.to_csv(out / "ds801_landcover2_cultivated.csv", index=False)
     D = []
