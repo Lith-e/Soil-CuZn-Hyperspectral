@@ -64,12 +64,20 @@ def sha256(p: Path):
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--files", nargs="+", default=FILES,
+                    help="file names from the official list (default: the two v0.4 files)")
+    ap.add_argument("--purpose", default="v0.4 Task 4: OSSL v1.2 VisNIR L0 spectra + soil-lab L1 table")
+    a = ap.parse_args()
+    files = a.files
     OUT.mkdir(parents=True, exist_ok=True)
-    with Run("download_ossl", config={"files": FILES, "base": BASE, "out": str(OUT),
+    with Run("download_ossl", config={"files": files, "base": BASE, "out": str(OUT),
                                       "source_page": "https://docs.soilspectroscopy.org/db-access.html"},
-             purpose="v0.4 Task 4: OSSL v1.2 VisNIR L0 spectra + soil-lab L1 table") as run:
-        rec = {}
-        for i, name in enumerate(FILES):
+             purpose=a.purpose) as run:
+        man = OUT / "MANIFEST.json"
+        rec = json.loads(man.read_text()) if man.exists() else {}  # keep entries of files not fetched now
+        for i, name in enumerate(files):
             if i:
                 time.sleep(3)
             url, dest = BASE + name, OUT / name
@@ -83,7 +91,7 @@ def main():
             rec[name] = {"url": url, "bytes": size, "sha256": sha256(dest)}
         (OUT / "MANIFEST.json").write_text(json.dumps(rec, indent=1))
         run.save_json("metrics.json", rec)
-        run.summary = ", ".join(f"{k} {v['bytes'] / 1e6:.1f} MB" for k, v in rec.items())
+        run.summary = ", ".join(f"{k} {rec[k]['bytes'] / 1e6:.1f} MB" for k in files)
 
 
 if __name__ == "__main__":
