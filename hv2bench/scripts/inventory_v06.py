@@ -531,7 +531,13 @@ def summary(args):
          "data/HYPERVIEW2/train_gt.csv was not opened (HYPERVIEW2 distributions are published quantiles). Each "
          "check folder holds one sub-folder per run; the newest is used. Draft amendment: "
          "reports/prereg-v1-a2_DRAFT_v0.6.md (A2.8, A2.9).", ""]
-    for c in ("OSSL", "DS801", "PLOT", "EST"):
+    for c in ("OSSL", "DS801", "4c", "PLOT", "EST"):
+        if c == "4c":
+            L += ["## 4c. LUCAS heavy metals", "",
+                  "Skipped by instruction: waiting for ESDAC approval. Prepared: OSSL LUCAS.SSL layer ids have the "
+                  "form `<year>.<point id>` (see 4a), so the heavy-metals file can be joined by point id once it "
+                  "arrives; LUCAS use also needs the A1.2 licence confirmation.", ""]
+            continue
         run = newest(PREP / CHECKS[c])
         if run is None:
             L += [f"## {c}: no run found", ""]
