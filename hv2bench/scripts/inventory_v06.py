@@ -310,6 +310,7 @@ def check_ds801(args, out):
 
 
 # ============================================================================ distribution plot
+FLOOR = 0.01  # mg/kg; lowest value drawn on the log axis
 def check_plot(args, out):
     import matplotlib
     matplotlib.use("Agg")
@@ -338,10 +339,13 @@ def check_plot(args, out):
             c = col[fam(s)]
             if r.n == 0:
                 continue
-            ax.plot([r.q1, r.q99], [y, y], color=c, lw=1.2, solid_capstyle="round")
-            ax.plot([r.q5, r.q95], [y, y], color=c, lw=3, solid_capstyle="round")
-            ax.add_patch(plt.Rectangle((r.q25, y - 0.22), r.q75 - r.q25, 0.44, facecolor=c, edgecolor=surf, lw=2,
-                                       alpha=0.9))
+            fl = lambda v: max(v, FLOOR)  # noqa: E731  log axis: values below FLOOR drawn at FLOOR
+            ax.plot([fl(r.q1), r.q99], [y, y], color=c, lw=1.2, solid_capstyle="round")
+            ax.plot([fl(r.q5), r.q95], [y, y], color=c, lw=3, solid_capstyle="round")
+            if r.q1 < FLOOR:
+                ax.plot([FLOOR], [y], marker="<", ms=8, color=c, mec=surf, mew=1.5)
+            ax.add_patch(plt.Rectangle((fl(r.q25), y - 0.22), r.q75 - fl(r.q25), 0.44, facecolor=c, edgecolor=surf,
+                                       lw=2, alpha=0.9))
             ax.plot([r.q50, r.q50], [y - 0.3, y + 0.3], color=ink, lw=2)
             ax.text(r.q99 * 1.08, y, f"n={int(r.n):,}", va="center", fontsize=8, color=ink2)
         ax.set_xscale("log")
@@ -352,7 +356,7 @@ def check_plot(args, out):
             ax.spines[sp].set_visible(False)
         ax.spines["bottom"].set_color(ink2)
         ax.tick_params(colors=ink2, labelsize=9, left=False)
-        lo = D[D.element == el].q1.min()
+        lo = max(D[D.element == el].q1.min(), FLOOR)
         hi = D[D.element == el].q99.max()
         ax.set_xlim(lo / 1.6, hi * 2.2)
     axes[0].set_yticks(range(len(sources)))
@@ -365,7 +369,7 @@ def check_plot(args, out):
     fig.legend(handles=handles, loc="lower center", ncol=6, frameon=False, fontsize=8.5, labelcolor=ink)
     fig.suptitle("Cu and Zn concentrations: HYPERVIEW2 vs candidate external sources (extraction methods differ)",
                  x=0.01, ha="left", fontsize=11.5, color=ink)
-    fig.tight_layout(rect=(0, 0.06, 1, 0.95))
+    fig.tight_layout(rect=(0, 0.06, 1, 0.97))
     fig.savefig(out / "cuzn_distributions.png", dpi=160, facecolor=surf)
     T = D[["source", "element", "method", "n", "min", "q1", "q5", "q25", "q50", "q75", "q95", "q99", "max"]]
     L = ["## Cu and Zn distributions next to HYPERVIEW2", "",
@@ -373,7 +377,9 @@ def check_plot(args, out):
          "analysis.json:38-70; min / max from reports/audit/summary.json:310-383); train_gt.csv not opened. The "
          "extraction method of the HYPERVIEW2 labels is not stated in data/HYPERVIEW2/README.md (line 28 says only "
          "'laboratory extracted'). OSSL values are Mehlich-3; DS 801 values are near-total. Values from different "
-         "extractions are not on a common scale; the plot shows ranges only.", "",
+         "extractions are not on a common scale; the plot shows ranges only. Log axis: quantiles below "
+         f"{FLOOR} mg/kg (exact zeros in KSSL, the 0.001 value in AfSIS-1 Cu) are drawn at {FLOOR} and marked ◂; the "
+         "table gives the true values.", "",
          f"Inputs: {o.relative_to(ROOT).as_posix()}, {u.relative_to(ROOT).as_posix()}.", "",
          "![Cu and Zn distributions](cuzn_distributions.png)", "", md_table(T, floatfmt=".3g"), ""]
     (out / "table.md").write_text("\n".join(L), encoding="utf-8")
