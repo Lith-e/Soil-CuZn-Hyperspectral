@@ -673,3 +673,49 @@ and S2 bands? This is an upper reference for HYPERVIEW2.
   (A2.9; *unsourced until then*)
 - Lobell, Asner (2002), *SSSAJ*, https://doi.org/10.2136/sssaj2002.7220: already listed. The model form is
   taken from the MARMIT thesis (eq. 2.5, p. 31), not from the paper itself.
+
+### A2 outcome (note added 2026-11-11, after the A2 runs; additions only, nothing above is changed)
+
+Source of every number: results/v0.6/a2/analysis/20261110_232124/summary.md and pilot_summary.csv (run
+runs/20261110_232116_v06_a2_analyse; fits in runs/20261110_1632*_v06_a2_fit_w1 to w4; code commit 4055cdc).
+
+**Pilot (A2.5): NOT SUCCESS.** Repeat 0, 5 folds, means only. Δ = clean nMSE minus the comparator's. Loss = the
+held-out moisture loss of A2.4: the mean of part (a), MARMIT m5–m6, and part (b), Kubelka–Munk k1–k4.
+
+| Model | Δ Cu | Δ Zn | Loss (a) MARMIT | Loss (b) Kubelka–Munk | Loss | Reduction | D vs winner + CLR |
+|---|---|---|---|---|---|---|---|
+| winner without zero bands (comparator) | 0 | 0 | 0.532 | 0.439 | 0.486 | 0 | −0.017 |
+| EPO + augmentation | +0.029 | +0.022 | 0.408 | 0.410 | 0.409 | 15.8% | −0.094 |
+| EPO only | +0.034 | +0.029 | 0.503 | 0.456 | 0.480 | 1.2% | −0.023 |
+| augmentation only | +0.020 | +0.015 | 0.374 | 0.391 | 0.383 | 21.2% | −0.120 |
+| winner with zero bands (v0.4.1) | +0.007 | −0.005 | 0.524 | 0.461 | 0.493 | −1.4% | −0.010 |
+| winner + CLR | +0.047 | +0.045 | 0.626 | 0.379 | 0.503 | −3.5% | 0 |
+| winner + SG derivative | +0.020 | +0.014 | 0.540 | 0.425 | 0.482 | 0.7% | −0.020 |
+
+- Selection (A2.5): step 2. Only "augmentation only" was eligible (Δ Cu +0.0198, Δ Zn +0.0148, both ≤ +0.02), so
+  it was the proposed model. EPO + augmentation and EPO only were not eligible (Δ Cu +0.029 and +0.034).
+- Success criterion: (a) accuracy met; (b) reduction 21.2%, below the 40% required, **not met**; (c) D = −0.120,
+  below −0.02, met.
+- Description under A2.5: "more robust than winner + CLR, but below the 40% reduction set for a clear improvement".
+  This is a descriptive finding, not a claim for a proposed model.
+- Consequence (A2.1, A2.5): the supervisor's alternative direction applies (the plan's fallback). A2.6 was not
+  run. The title does not change.
+
+Two points on how to read these numbers:
+
+- (a) **Comparator.** As registered in A2.3 and A2.5, the pilot's comparator was the winner **without** the 15
+  zero-affected bands: held-out moisture loss 0.486. The main results of the paper keep the v0.4.1 winner
+  **with** these bands (A2.3 decision below); its held-out moisture loss in the same pilot was 0.493.
+- (b) **The two held-out moisture models rank the methods differently.** On part (a), MARMIT m5–m6, augmentation
+  only (0.374) is far below winner + CLR (0.626). On part (b), Kubelka–Munk k1–k4, winner + CLR (0.379) is below
+  augmentation only (0.391), so the simple log-ratio transform is the more robust of the two there. The D of
+  −0.120 comes from part (a) alone.
+
+**A2.3 zero-band sensitivity: supplement.** Mean fold difference (without bands − winner), 15 folds: Cu −0.0043
+(one-sided 95% Nadeau–Bengio upper bound +0.0085), Zn +0.0026 (+0.0085), score −0.0022. Neither Cu nor Zn is above
+0.02, so the main results keep the v0.4.1 winner and this analysis goes in the supplement.
+
+**A2.8 learning curve: flattened.** nMSE(f = 0.8) − nMSE(f = 1.0), mean ± fold SD over 5 folds: Cu +0.017 ± 0.013,
+Zn +0.010 ± 0.012. Both are inside the 0.02 tie band.
+
+**Not run:** A2.6 (only on SUCCESS) and A2.9 (waiting for the LUCAS Heavy Metals file).
