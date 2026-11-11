@@ -1,0 +1,228 @@
+#!/usr/bin/env python
+"""Preparation for draft amendment A3 (label-free; nothing is fitted, no label is read, no Lobell or LUCAS file opened).
+
+    python prep_a3.py --check NSMI --out <new folder>   band check for the moisture index (NSMI: R1800, R2119)
+    python prep_a3.py --check EST  --out <new folder>   wall-clock estimates for the A3 runs, from saved unit times
+
+NSMI = (R1800 - R2119) / (R1800 + R2119) (Haubrock et al. 2008, doi:10.1080/01431160701294695). On PRISMA the nearest
+band centres are band 143 (1803.4 nm) and band 179 (2119.0 nm) (data/HYPERVIEW2/wavelengths.json). Band 143 is the
+last band before the winner's removed window (bands 144-169, hv2bench/hv2bench/data.py:25) and lies inside the
+benchmark's audit list (bands 142-158, data.py:23). The check uses the PRISMA patch means and the S2 soil-masked
+means of the 1,876 training plots (inputs only):
+  share of plots with a non-finite or <= 0 value; median reflectance; roughness = median over plots of
+  |R_b - (R_{b-1} + R_{b+1}) / 2| / ((R_{b-1} + R_{b+1}) / 2)  (relative second difference along the spectrum).
+Rule, fixed before the numbers were looked at: a band is usable if no plot has a non-finite or <= 0 value AND its
+roughness is <= 2 x the median roughness of the reference bands (SWIR-1 plateau 1600-1750 nm for the short band,
+2100-2300 nm for the long band). Fallback short band: the nearest usable band below band 143 that is outside the audit
+list.
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import re
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from hv2bench import __version__  # noqa: E402
+from hv2bench.data import PRISMA_DROP_AUDIT, PRISMA_DROP_WINNER, load_wavelengths  # noqa: E402
+from hv2bench.epo import ZERO_BANDS  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from run_conformal import git_info as _git  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+SHORT, LONG = 143, 179                     # 1803.4 nm, 2119.0 nm
+REF_SHORT, REF_LONG = (1600.0, 1750.0), (2100.0, 2300.0)
+ROUGH_FACTOR = 2.0
+
+
+def md(df, fmt=".4f"):
+    return df.to_markdown(index=False, floatfmt=fmt)
+
+
+def rel(p):
+    return str(Path(p).resolve().relative_to(ROOT)).replace("\\", "/")
+
+
+# ============================================================================ NSMI band check
+def check_nsmi(args, out):
+    # Read the cached inputs directly: load_bundle(..., "train") would also read train_gt.csv (data.py:126-130).
+    with np.load(Path(args.cache_dir) / "train_features.npz") as z:
+        R, S2, n_soil_s2 = z["patch_prisma"], z["masked_s2"], z["nsoil_s2"]   # the winner's inputs (data.py:215-216)
+    W = load_wavelengths(Path(args.data_dir))
+    wl, wl_s = W["prisma"], W["s2"]
+    one_px = n_soil_s2 <= 2                              # Bundle.s2_single_pixel (data.py:88-89)
+    n = len(R)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        mid = 0.5 * (R[:, :-2] + R[:, 2:])
+        rough = np.full(R.shape, np.nan)
+        rough[:, 1:-1] = np.abs(R[:, 1:-1] - mid) / mid
+    rough_med = np.nanmedian(np.where(np.isfinite(rough), rough, np.nan), axis=0)
+    bad = (~np.isfinite(R)) | (R <= 0)
+    rows = []
+    for i in range(R.shape[1]):
+        rows.append({"band": i, "wl_nm": round(float(wl[i]), 1), "in_audit_list": i in PRISMA_DROP_AUDIT,
+                     "removed_by_winner": i in PRISMA_DROP_WINNER, "zero_band": i in ZERO_BANDS,
+                     "share_bad": float(bad[:, i].mean()), "median_R": float(np.median(R[:, i])),
+                     "median_R_full_mask": float(np.median(R[~one_px, i])),
+                     "median_R_one_pixel": float(np.median(R[one_px, i])), "roughness": float(rough_med[i])})
+    B = pd.DataFrame(rows)
+    B.to_csv(out / "bands.csv", index=False)
+
+    def ref(lo, hi):
+        m = (B.wl_nm >= lo) & (B.wl_nm <= hi) & ~B.in_audit_list & ~B.removed_by_winner
+        return float(B[m].roughness.median()), int(m.sum())
+    ref_s, n_s = ref(*REF_SHORT)
+    ref_l, n_l = ref(*REF_LONG)
+    B["usable_short"] = (B.share_bad == 0) & (B.roughness <= ROUGH_FACTOR * ref_s)
+    B["usable_long"] = (B.share_bad == 0) & (B.roughness <= ROUGH_FACTOR * ref_l)
+    short_ok, long_ok = bool(B.usable_short[SHORT]), bool(B.usable_long[LONG])
+    cand = B[(B.band < SHORT) & ~B.in_audit_list & ~B.removed_by_winner & B.usable_short]
+    fb = int(cand.band.max())
+
+    def nsmi(a, c):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return (R[:, a] - R[:, c]) / (R[:, a] + R[:, c])
+    i11, i12 = int(np.argmin(np.abs(wl_s - 1610))), int(np.argmin(np.abs(wl_s - 2190)))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        s2i = (S2[:, i11] - S2[:, i12]) / (S2[:, i11] + S2[:, i12])
+    idx = {f"PRISMA NSMI, bands {SHORT}/{LONG} ({wl[SHORT]:.0f}/{wl[LONG]:.0f} nm)": nsmi(SHORT, LONG),
+           f"PRISMA fallback, bands {fb}/{LONG} ({wl[fb]:.0f}/{wl[LONG]:.0f} nm)": nsmi(fb, LONG),
+           f"S2 (B11 − B12)/(B11 + B12) ({wl_s[i11]:.0f}/{wl_s[i12]:.0f} nm)": s2i}
+    I = []
+    for name, v in idx.items():
+        f = np.isfinite(v)
+        q = np.percentile(v[f], [5, 50, 95])
+        I.append({"index": name, "plots": n, "non-finite": int((~f).sum()), "5th pct": q[0], "median": q[1],
+                  "95th pct": q[2], "median, S2 full-mask": float(np.median(v[f & ~one_px])),
+                  "median, S2 one-pixel": float(np.median(v[f & one_px]))})
+    I = pd.DataFrame(I)
+    I.to_csv(out / "index_as_observed.csv", index=False)
+    names = list(idx)
+    rho = pd.DataFrame([{"pair": f"{names[a]} vs {names[c]}",
+                         "Spearman rho (as-observed plots)": float(pd.Series(idx[names[a]]).corr(pd.Series(idx[names[c]]), method="spearman"))}
+                        for a, c in ((0, 1), (0, 2), (1, 2))])
+    rho.to_csv(out / "index_rank_agreement.csv", index=False)
+    show = B[((B.band >= 133) & (B.band <= 146)) | ((B.band >= 175) & (B.band <= 183))].copy()
+    T = show[["band", "wl_nm", "in_audit_list", "removed_by_winner", "share_bad", "median_R", "median_R_full_mask",
+              "median_R_one_pixel", "roughness", "usable_short", "usable_long"]]
+    L = ["# A3 preparation: band check for the moisture index (label-free; inputs of the 1,876 training plots)", "",
+         f"hv2bench {__version__}, git {_git(ROOT)['git_hash']}. PRISMA patch means and S2 soil-masked means "
+         "(data/features/hv2bench cache of data/HYPERVIEW2; train_gt.csv is not opened). NSMI = (R1800 − R2119)/(R1800 + R2119) "
+         "(Haubrock et al. 2008, doi:10.1080/01431160701294695); nearest PRISMA centres: band "
+         f"{SHORT} ({wl[SHORT]:.1f} nm) and band {LONG} ({wl[LONG]:.1f} nm).", "",
+         "Roughness = median over plots of |R_b − (R_b−1 + R_b+1)/2| / ((R_b−1 + R_b+1)/2). Rule (fixed before the "
+         f"numbers were looked at): usable = no plot with a non-finite or ≤ 0 value, and roughness ≤ {ROUGH_FACTOR:g} × "
+         f"the median roughness of the reference bands. Reference, short band: {n_s} bands in "
+         f"{REF_SHORT[0]:.0f}–{REF_SHORT[1]:.0f} nm, median roughness {ref_s:.4f} (limit {ROUGH_FACTOR * ref_s:.4f}). "
+         f"Reference, long band: {n_l} bands in {REF_LONG[0]:.0f}–{REF_LONG[1]:.0f} nm, median roughness {ref_l:.4f} "
+         f"(limit {ROUGH_FACTOR * ref_l:.4f}).", "", md(T), "",
+         f"- Band {SHORT} ({wl[SHORT]:.1f} nm): roughness {B.roughness[SHORT]:.4f} "
+         f"({B.roughness[SHORT] / ref_s:.1f} × reference), share of plots non-finite or ≤ 0: {B.share_bad[SHORT]:.4f} → "
+         f"**{'usable' if short_ok else 'NOT usable'}** by the rule.",
+         f"- Band {LONG} ({wl[LONG]:.1f} nm): roughness {B.roughness[LONG]:.4f} ({B.roughness[LONG] / ref_l:.1f} × "
+         f"reference), share bad {B.share_bad[LONG]:.4f} → **{'usable' if long_ok else 'NOT usable'}**.",
+         f"- Fallback short band (nearest usable band below {SHORT}, outside the audit list): band {fb} "
+         f"({wl[fb]:.1f} nm), roughness {B.roughness[fb]:.4f} ({B.roughness[fb] / ref_s:.1f} × reference).", "",
+         "## The index on the plots as observed (descriptive; the moisture of the plots is unknown)", "", md(I), "",
+         md(rho), "",
+         "Limits: roughness on plot means measures band-to-band irregularity (noise, residual atmospheric correction "
+         "and real narrow features together), not sensor noise alone; no per-band SNR or FWHM is available for "
+         "PRISMA in HYPERVIEW2 (PREREGISTRATION.md A1.4). Full per-band table: bands.csv.", ""]
+    (out / "table.md").write_text("\n".join(L), encoding="utf-8")
+    return {"short": {"band": SHORT, "wl": float(wl[SHORT]), "roughness": float(B.roughness[SHORT]),
+                      "x_reference": float(B.roughness[SHORT] / ref_s), "share_bad": float(B.share_bad[SHORT]),
+                      "usable": short_ok},
+            "long": {"band": LONG, "wl": float(wl[LONG]), "roughness": float(B.roughness[LONG]),
+                     "x_reference": float(B.roughness[LONG] / ref_l), "usable": long_ok},
+            "fallback_short": {"band": fb, "wl": float(wl[fb]), "roughness": float(B.roughness[fb])},
+            "ref_roughness": {"short": ref_s, "long": ref_l}}
+
+
+# ============================================================================ time estimates
+def check_est(args, out):
+    A2 = ROOT / "results/v0.6/a2/units"
+    CF = ROOT / "results/v0.4/conformal/units"
+    rows = []
+    for f in sorted(glob.glob(str(A2 / "*.npz"))):
+        m = re.match(r"(.+)__r(\d)f(\d)\.npz", Path(f).name)
+        with np.load(f) as z:
+            rows.append({"model": m.group(1), "repeat": int(m.group(2)), "t": float(z["t_fit"]) + float(z["t_pred"])})
+    U = pd.DataFrame(rows)
+    per = U[U.repeat == 0].groupby("model").t.mean()
+    crows = []
+    for f in sorted(glob.glob(str(CF / "winner__r*f*__*.npz"))):
+        kind = re.match(r"winner__r\d+f\d+__([a-z]+)\d*\.npz", Path(f).name).group(1)
+        with np.load(f) as z:
+            crows.append({"kind": kind, "t_fit": float(z["t_fit"])})
+    Cc = pd.DataFrame(crows).groupby("kind").t_fit.mean()
+    inner_ratio = float(Cc["inner"] / Cc["full"])
+    overhead, workers = 1.03, 4   # measured for the A2 fit run (results/v0.7/estimates/20261111_115553/table.md)
+    sc = []
+
+    def add(item, scenario, seconds, fits, note):
+        sc.append({"item": item, "scenario": scenario, "fits": fits, "single-stream h": seconds / 3600,
+                   "wall-clock h (4 workers, n_jobs 6)": seconds * overhead / workers / 3600, "note": note})
+    four = ["nozero", "aug_only", "winner_clr", "winner_sgd1"]
+    s = sum(per[m] for m in four) * 10
+    add("8a: A2 repeats 1–2", "comparator, augmentation only, + CLR, + SG derivative; six elements", s, 40,
+        "10 folds each; unit times of repeat 0")
+    add("8a: A2 repeats 1–2", "same, Cu and Zn only", s / 3, 40,
+        "unverified: assumes equal fit time per element (2 of 6)")
+    full, inner = per["nozero"], per["nozero"] * inner_ratio
+    s = 15 * full + 75 * inner
+    add("items 0–4, 7: main-model units", "15 full + 75 inner CV+ fits of the winner without zero bands; six elements", s,
+        90, f"inner / full fit-time ratio {inner_ratio:.2f} from the v0.4 conformal units; per-tree and zone "
+            "predictions not included")
+    add("items 0–4, 7: main-model units", "same, Cu and Zn only", s / 3, 90, "unverified: equal fit time per element")
+    s = sum(per[m] for m in four) * 5
+    add("item 5: Lobell & Asner refit", "four models, repeat 0, 5 folds; six elements", s, 20, "models are not saved, so "
+        "the fits are repeated when the data are available")
+    add("item 5: Lobell & Asner refit", "same, Cu and Zn only", s / 3, 20, "unverified: equal fit time per element")
+    s = per["nozero"] * 10
+    add("8b: cross-sensor", "winner without zero bands, EnMAP-like and S2-like PRISMA input, repeat 0", s, 10,
+        "unverified: assumes the PRISMA-input fit time")
+    S = pd.DataFrame(sc)
+    S.to_csv(out / "estimates.csv", index=False)
+    PT = per.loc[four].round(0).astype(int).rename("seconds per unit (fit + all predictions, repeat 0)").reset_index()
+    L = ["# A3 preparation: time estimates (nothing was run)", "",
+         f"hv2bench {__version__}, git {_git(ROOT)['git_hash']}. Basis: unit times saved by the A2 runs ({rel(A2)}; "
+         f"{len(U)} units) and by the v0.4 conformal run ({rel(CF)}: mean fit time full {Cc['full']:.0f} s, inner "
+         f"{Cc['inner']:.0f} s). Estimate = (sum of unit times) × {overhead} / {workers}, the overhead measured for the "
+         "A2 fit run (results/v0.7/estimates/20261111_115553/table.md).", "", md(PT, ".0f"), "", md(S, ".1f"), ""]
+    (out / "table.md").write_text("\n".join(L), encoding="utf-8")
+    return {"inner_ratio": inner_ratio, "estimates": sc}
+
+
+CHECKS = {"NSMI": check_nsmi, "EST": check_est}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", choices=list(CHECKS), required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--data-dir", default=str(ROOT / "data/HYPERVIEW2"))
+    ap.add_argument("--cache-dir", default=str(ROOT / "data/features/hv2bench"))
+    args = ap.parse_args()
+    out = Path(args.out)
+    if out.exists() and any(out.iterdir()):
+        raise SystemExit(f"{out} exists and is not empty: every run needs a new folder")
+    out.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    res = CHECKS[args.check](args, out)
+    (out / "meta.json").write_text(json.dumps({"args": vars(args), "version": __version__, **_git(ROOT),
+                                               "seconds": round(time.time() - t0, 1), "result": res}, indent=2, default=str))
+    (out / "run_summary.txt").write_text(f"{args.check}: " + json.dumps(res, default=str)[:400], encoding="utf-8")
+    print((out / "table.md").read_text(encoding="utf-8"))
+    print(f"done in {time.time() - t0:.0f}s", flush=True)
+
+
+if __name__ == "__main__":
+    main()
