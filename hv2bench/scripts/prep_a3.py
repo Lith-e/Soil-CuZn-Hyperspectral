@@ -3,6 +3,7 @@
 
     python prep_a3.py --check NSMI --out <new folder>   band check for the moisture index (NSMI: R1800, R2119)
     python prep_a3.py --check EST  --out <new folder>   wall-clock estimates for the A3 runs, from saved unit times
+    python prep_a3.py --check BANDRULE --out <new folder>   input-only band-quality rule on every PRISMA band (A3.0)
 
 NSMI = (R1800 - R2119) / (R1800 + R2119) (Haubrock et al. 2008, doi:10.1080/01431160701294695). On PRISMA the nearest
 band centres are band 143 (1803.4 nm) and band 179 (2119.0 nm) (data/HYPERVIEW2/wavelengths.json). Band 143 is the
@@ -201,7 +202,115 @@ def check_est(args, out):
     return {"inner_ratio": inner_ratio, "estimates": sc}
 
 
-CHECKS = {"NSMI": check_nsmi, "EST": check_est}
+# ============================================================================ band-quality rule (A3.0)
+LOW_SIGNAL = 0.05      # the dataset audit's threshold (scripts/audit_extra_checks.py:64-68, run 20261021_172640)
+AUDIT_KEPT = (1,)      # flagged by the audit but kept: 411 nm, "just dark blue reflectance, not a defect; keep"
+#                        (reports/HYPERVIEW2_dataset_guide.md:181); never part of PRISMA_DROP_AUDIT (data.py:23)
+AUDIT_JSON = ROOT / "runs/20261021_172640_audit_extra_checks/extra_checks.json"
+SENS_THRESHOLDS = (0.03, 0.04, 0.05, 0.06, 0.08, 0.10)
+
+
+def _runs(idx):
+    idx = np.asarray(sorted(idx), int)
+    if not len(idx):
+        return []
+    return [(int(r[0]), int(r[-1])) for r in np.split(idx, np.where(np.diff(idx) != 1)[0] + 1)]
+
+
+def _fmt_runs(idx):
+    return ", ".join(f"{a}" if a == b else f"{a}–{b}" for a, b in _runs(idx)) or "none"
+
+
+def check_bandrule(args, out):
+    """Input-only band-quality rule, applied to every PRISMA band (no label is read; nothing is fitted).
+
+    Rule: a band is FLAGGED if the median over the 1,876 training plots of the plot's patch-mean reflectance (the
+    in-fold winner's PRISMA input, models_classical.py:215-216) is < 0.05. This is the benchmark's low-signal rule
+    from the dataset audit (threshold and statistic unchanged; the audit used the soil-pixel mean, which is computed
+    here too). A flagged band is REMOVED unless the audit kept it (band 1, 411 nm). The script reports what the rule
+    flags on both statistics, the margins, and how the removed set relates to the audit list, the zero bands and
+    the winner's own water-band filter.
+    """
+    with np.load(Path(args.cache_dir) / "train_features.npz") as z:   # inputs only (train_gt.csv is not opened)
+        Rp, Rm, n_soil_s2 = z["patch_prisma"], z["masked_prisma"], z["nsoil_s2"]
+    wl = load_wavelengths(Path(args.data_dir))["prisma"]
+    one_px = n_soil_s2 <= 2
+    nb = Rp.shape[1]
+    med_p, med_m = np.median(Rp, 0), np.median(Rm, 0)
+    B = pd.DataFrame({
+        "band": np.arange(nb), "wl_nm": np.round(wl, 1),
+        "median_patch": med_p, "median_patch_full_mask": np.median(Rp[~one_px], 0),
+        "median_patch_one_pixel": np.median(Rp[one_px], 0), "median_soil_pixel": med_m,
+        "share_plots_patch_le0": ((~np.isfinite(Rp)) | (Rp <= 0)).mean(0),
+        "flagged_patch": med_p < LOW_SIGNAL, "flagged_soil_pixel": med_m < LOW_SIGNAL,
+        "in_audit_list": np.isin(np.arange(nb), PRISMA_DROP_AUDIT),
+        "removed_by_winner_filter": np.isin(np.arange(nb), PRISMA_DROP_WINNER),
+        "zero_band": np.isin(np.arange(nb), ZERO_BANDS)})
+    B["removed_by_rule"] = B.flagged_patch & ~B.band.isin(AUDIT_KEPT)
+    B["kept_cu_zn_input"] = ~B.removed_by_rule & ~B.removed_by_winner_filter
+    B.to_csv(out / "bands_rule.csv", index=False)
+
+    flagged_p, flagged_m = B.band[B.flagged_patch].tolist(), B.band[B.flagged_soil_pixel].tolist()
+    removed = B.band[B.removed_by_rule].tolist()
+    extra = B.band[B.removed_by_rule & ~B.removed_by_winner_filter].tolist()      # new for Cu and Zn
+    option_b = sorted((set(ZERO_BANDS) | {142, 143, 226}) - set(PRISMA_DROP_WINNER))
+    audit_runs = [tuple(r["bands"]) for r in json.loads(AUDIT_JSON.read_text())["prisma_low_signal_runs"]]
+    hi_flag = B[B.flagged_patch].sort_values("median_patch").iloc[-1]
+    lo_keep = B[~B.flagged_patch].sort_values("median_patch").iloc[0]
+    hi_rem = B[B.removed_by_rule].sort_values("median_patch").iloc[-1]
+
+    R = pd.DataFrame([{"run (bands)": f"{a}–{b}" if a != b else f"{a}", "nm": f"{wl[a]:.0f}–{wl[b]:.0f}" if a != b else f"{wl[a]:.0f}",
+                       "bands": b - a + 1, "max median, patch mean": float(med_p[a:b + 1].max()),
+                       "max median, soil-pixel mean": float(med_m[a:b + 1].max()),
+                       "already removed by the winner's filter": f"{int(B.removed_by_winner_filter[a:b + 1].sum())} of {b - a + 1}",
+                       "zero bands (A2.3)": _fmt_runs(B.band[a:b + 1][B.zero_band[a:b + 1]].tolist()),
+                       "rule": "kept (audit: dark blue reflectance, not a defect)" if a in AUDIT_KEPT else "removed"}
+                      for a, b in _runs(flagged_p)])
+    R.to_csv(out / "flagged_runs.csv", index=False)
+    S = pd.DataFrame([{"threshold": t, "flagged bands (patch mean)": _fmt_runs(np.where(med_p < t)[0]),
+                       "n": int((med_p < t).sum()),
+                       "vs 0.05": ("same" if t == LOW_SIGNAL else
+                                   ("adds " if t > LOW_SIGNAL else "drops ") +
+                                   _fmt_runs(sorted(set(np.where(med_p < t)[0]) ^ set(flagged_p))))}
+                      for t in SENS_THRESHOLDS])
+    S.to_csv(out / "threshold_sensitivity.csv", index=False)
+    edge = B[B.band.isin([0, 1, 2, 3, 98, 99, 107, 108, 141, 142, 143, 144, 158, 159, 222, 224, 225, 226, 227, 228, 229])]
+    E = edge[["band", "wl_nm", "median_patch", "median_patch_full_mask", "median_patch_one_pixel", "median_soil_pixel",
+              "flagged_patch", "removed_by_rule", "removed_by_winner_filter", "zero_band"]]
+    checks = {"flagged_same_on_both_statistics": flagged_p == flagged_m,
+              "flagged_runs_equal_audit_2026_10_21": _runs(flagged_p) == audit_runs,
+              "removed_equals_audit_list": removed == sorted(PRISMA_DROP_AUDIT),
+              "all_zero_bands_removed": set(ZERO_BANDS) <= set(removed),
+              "new_for_cu_zn_equals_option_B": extra == option_b}
+    L = ["# A3 preparation: input-only band-quality rule, applied to every PRISMA band (label-free; nothing fitted)", "",
+         f"hv2bench {__version__}, git {_git(ROOT)['git_hash']}. Inputs of the 1,876 training plots "
+         "(data/features/hv2bench cache of data/HYPERVIEW2; train_gt.csv is not opened).", "",
+         f"**Rule.** A band is *flagged* if the median over the plots of the plot's patch-mean reflectance (the "
+         f"in-fold winner's PRISMA input) is < {LOW_SIGNAL:g}. This is the benchmark's low-signal rule from the dataset "
+         "audit of 2026-10-21 (scripts/audit_extra_checks.py:64-68; run 20261021_172640_audit_extra_checks), with "
+         "the same threshold. A flagged band is *removed*, except band 1 (411 nm), which the audit kept as \"just "
+         "dark blue reflectance, not a defect\" (reports/HYPERVIEW2_dataset_guide.md:181).", "",
+         f"**Flagged ({len(flagged_p)} bands):** {_fmt_runs(flagged_p)}. **Removed ({len(removed)} bands):** "
+         f"{_fmt_runs(removed)}.", "", md(R), "",
+         f"- Bands the rule removes that the winner's own water-band filter (bands 97–114, 144–169; data.py:25) "
+         f"keeps, i.e. the change to the Cu and Zn input: **{', '.join(str(v) for v in extra)}** "
+         f"({', '.join(f'{wl[v]:.0f}' for v in extra)} nm). Cu and Zn input: {int(B.kept_cu_zn_input.sum())} of {nb} bands.",
+         f"- Margins (patch mean): highest median among the removed bands {hi_rem.median_patch:.4f} (band "
+         f"{int(hi_rem.band)}, {hi_rem.wl_nm:.0f} nm); among all flagged bands {hi_flag.median_patch:.4f} (band "
+         f"{int(hi_flag.band)}); lowest median among the unflagged bands {lo_keep.median_patch:.4f} (band "
+         f"{int(lo_keep.band)}, {lo_keep.wl_nm:.0f} nm).", "",
+         "Checks:", "", *[f"- {k}: **{v}**" for k, v in checks.items()], "",
+         "## Bands at the edges of the flagged runs", "", md(E), "",
+         "## Sensitivity of the flagged set to the threshold (descriptive; the rule uses 0.05)", "", md(S), "",
+         "Limits: the rule uses plot means over all 1,876 training plots, so it is one fixed band list, not an "
+         "in-fold choice (no label enters it). The median differs between the S2 groups (edge table): in the "
+         "one-pixel plots the flagged SWIR bands are not below 0.05. Full per-band table: bands_rule.csv.", ""]
+    (out / "table.md").write_text("\n".join(L), encoding="utf-8")
+    return {"threshold": LOW_SIGNAL, "flagged": _fmt_runs(flagged_p), "removed": _fmt_runs(removed),
+            "new_for_cu_zn": extra, "cu_zn_input_bands": int(B.kept_cu_zn_input.sum()), "checks": checks}
+
+
+CHECKS = {"NSMI": check_nsmi, "EST": check_est, "BANDRULE": check_bandrule}
 
 
 def main():
