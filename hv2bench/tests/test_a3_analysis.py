@@ -62,7 +62,11 @@ def test_bins_merge():
     for gg in ("s2_full", "s2_1px"):
         cnt = np.bincount(b[g == gg], minlength=3)
         assert cnt.max() - cnt.min() <= 1, cnt
-    assert len(set(mp.values())) == 5 and mp["s2_1px|0"] == mp["s2_1px|1"], mp     # 100 + 100 merged (< 150)
+    # one-pixel bins hold 100 points each (< 150): 0 + 1 merge, the remaining bin is still < 150 and joins them
+    assert len(set(mp.values())) == 4 and mp["s2_1px|0"] == mp["s2_1px|1"] == mp["s2_1px|2"], mp
+    g2 = np.array(["s2_full"] * 600 + ["s2_1px"] * 510)
+    _, mp2 = A.tercile_groups(rng.normal(size=1110), g2)
+    assert len(set(mp2.values())) == 6, mp2                                      # 170 per bin: no merge
     assert all(x.startswith(gg) for x, gg in zip(lab, g))                        # merges stay inside the S2 group
     vt = np.array([-10.0, 10.0])
     bt, _ = A.labels(vt, np.array(["s2_full", "s2_full"]), edges, mp)
