@@ -38,7 +38,10 @@ Readings of the registered text, fixed in this file before any of these analyses
   A3.3 beta     0.1 x median sigma-hat over the whole calibration set (as-observed plots and copies).
   A3.3 bins     tercile edges = the 1/3 and 2/3 quantiles (numpy default) of o*I over the calibration set, per outer
                 fold and S2 group; bin = number of edges below the value. Item-4 merge rule inside each S2 group.
-  A3.3 (a)      a cell = (tercile bin of the test copy, before any merge; S2 groups pooled) x (k1..k4).
+  A3.3 (a)      a cell = (tercile bin of the test copy, before any merge; S2 groups pooled) x (k1..k4). A cell with
+                no test copy has no CI, so it cannot be one of the "at least 11 of the 12" cells that contain nominal
+                (it counts as a miss); the number of non-empty cells is printed. (Found with permuted labels: wet
+                copies move out of the driest bin. Fixed before the real run.)
   A3.3 (b)      width ratio on E_KM = (mean over k1-k4 of the level's mean width, M1) / (same, reference). The mean
                 of the four per-level ratios is printed next to it.
   A3.3 M2       gamma = least-squares slope (with intercept) of log(|z-mu|/(sigma+beta)) on o*I_P per fold and S2
@@ -825,7 +828,7 @@ def stage_calib(args, an, ctx):
             for a in (0.1, 0.2):
                 c = cm[(cm.element == t) & np.isclose(cm.alpha, a)]
                 n_at, worst = int((c.verdict == "at").sum()), float(c.coverage.min())
-                ok_a = bool(len(c) == 12 and n_at >= A_CELLS and worst >= (1 - a) - A_GAP)
+                ok_a = bool(n_at >= A_CELLS and worst >= (1 - a) - A_GAP)   # an empty cell has no CI: it is not counted in n_at
                 w_obs = float(ov.loc[(t, meth, a, "obs", "-")].width / ov.loc[(t, "ref", a, "obs", "-")].width)
                 wk = [float(ov.loc[(t, meth, a, "km", k)].width) for k in K_ALL]
                 wr = [float(ov.loc[(t, "ref", a, "km", k)].width) for k in K_ALL]
