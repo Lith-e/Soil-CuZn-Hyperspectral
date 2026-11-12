@@ -4,6 +4,7 @@
     python prep_a3.py --check NSMI --out <new folder>   band check for the moisture index (NSMI: R1800, R2119)
     python prep_a3.py --check EST  --out <new folder>   wall-clock estimates for the A3 runs, from saved unit times
     python prep_a3.py --check BANDRULE --out <new folder>   input-only band-quality rule on every PRISMA band (A3.0)
+    python prep_a3.py --check ESTB --out <new folder>   time and disk estimates for the final A3 fit plan
 
 NSMI = (R1800 - R2119) / (R1800 + R2119) (Haubrock et al. 2008, doi:10.1080/01431160701294695). On PRISMA the nearest
 band centres are band 143 (1803.4 nm) and band 179 (2119.0 nm) (data/HYPERVIEW2/wavelengths.json). Band 143 is the
@@ -310,7 +311,91 @@ def check_bandrule(args, out):
             "new_for_cu_zn": extra, "cu_zn_input_bands": int(B.kept_cu_zn_input.sum()), "checks": checks}
 
 
-CHECKS = {"NSMI": check_nsmi, "EST": check_est, "BANDRULE": check_bandrule}
+# ============================================================================ estimates for the final A3 fit plan
+def check_estb(args, out):
+    """Wall-clock and disk estimates (nothing is run) for the A3 fits as decided on 2026-11-12: main model on the
+    A3.0 band set (15 full + 75 inner CV+ fits), the A2 moisture table on the same band set for all three repeats
+    (augmentation only, + CLR, + SG derivative; the comparator is the main model's full units), Cu and Zn only,
+    and the two exact-match test fits. Basis: the unit times saved by the A2 runs and the v0.4 conformal run, as
+    in --check EST. Disk: an upper bound for the saved ExtraTrees (every leaf holds one training row)."""
+    from sklearn.tree._tree import NODE_DTYPE
+    A2 = ROOT / "results/v0.6/a2/units"
+    CF = ROOT / "results/v0.4/conformal/units"
+    rows = []
+    for f in sorted(glob.glob(str(A2 / "*.npz"))):
+        m = re.match(r"(.+)__r(\d)f(\d)\.npz", Path(f).name)
+        with np.load(f) as z:
+            rows.append({"model": m.group(1), "repeat": int(m.group(2)), "t": float(z["t_fit"]) + float(z["t_pred"]),
+                         "n_fit": int(len(z["fit_rows"]))})
+    U = pd.DataFrame(rows)
+    r0 = U[U.repeat == 0]
+    per, n_train = r0.groupby("model").t.mean(), float(r0[r0.model == "nozero"].n_fit.mean())
+    crows = []
+    for f in sorted(glob.glob(str(CF / "winner__r*f*__*.npz"))):
+        kind = re.match(r"winner__r\d+f\d+__([a-z]+)\d*\.npz", Path(f).name).group(1)
+        with np.load(f) as z:
+            crows.append({"kind": kind, "t_fit": float(z["t_fit"])})
+    Cc = pd.DataFrame(crows).groupby("kind").t_fit.mean()
+    inner_ratio = float(Cc["inner"] / Cc["full"])
+    overhead, workers, share = 1.03, 4, 2 / 6     # overhead as in --check EST; share = Cu, Zn of six elements
+    sc = []
+
+    def add(item, fits, seconds, wall_seconds=None):
+        wall = seconds * overhead / workers if wall_seconds is None else wall_seconds
+        sc.append({"item": item, "fits": fits, "single-stream h, six elements": seconds / 3600,
+                   "wall-clock h, six elements": wall / 3600, "single-stream h, Cu and Zn only": seconds * share / 3600,
+                   "wall-clock h, Cu and Zn only": wall * share / 3600})
+    add("exact-match tests: comparator and augmentation only, repeat 0 fold 0, band set of the saved unit", 2,
+        per["nozero"] + per["aug_only"], wall_seconds=max(per["nozero"], per["aug_only"]))   # two workers side by side
+    s_b = per["nozero"] * (15 + 75 * inner_ratio)
+    add("main model on the A3.0 band set: 15 full + 75 inner CV+ fits", 90, s_b)
+    s_a = 15 * (per["aug_only"] + per["winner_clr"] + per["winner_sgd1"])
+    add("A2 moisture table on the A3.0 band set: augmentation only, + CLR, + SG derivative, 3 repeats", 45, s_a)
+    add("main model + A2 moisture table (one launch)", 135, s_b + s_a)
+    S = pd.DataFrame(sc)
+    S.to_csv(out / "estimates.csv", index=False)
+
+    node_bytes, trees = NODE_DTYPE.itemsize + 8, 5000          # node record + one float64 value per node
+    gb = lambda n_rows: trees * (2 * n_rows - 1) * node_bytes * 2 / 1e9   # noqa: E731  (two elements: Cu, Zn)
+    D = pd.DataFrame([
+        {"saved models": "main model, full fits", "fits": 15, "training rows per fit": n_train, "GB per fit (upper bound)": gb(n_train)},
+        {"saved models": "main model, inner CV+ fits (4/5 of the training fold)", "fits": 75,
+         "training rows per fit": 0.8 * n_train, "GB per fit (upper bound)": gb(0.8 * n_train)},
+        {"saved models": "augmentation only, repeat 0 (plots + 3 wet copies)", "fits": 5, "training rows per fit": 4 * n_train,
+         "GB per fit (upper bound)": gb(4 * n_train)},
+        {"saved models": "winner + CLR and winner + SG derivative, repeat 0", "fits": 10, "training rows per fit": n_train,
+         "GB per fit (upper bound)": gb(n_train)}])
+    D["GB total (upper bound)"] = D.fits * D["GB per fit (upper bound)"]
+    D.to_csv(out / "disk.csv", index=False)
+    import shutil
+    free_gb = shutil.disk_usage(ROOT).free / 1e9
+    PT = per.loc[["nozero", "aug_only", "winner_clr", "winner_sgd1"]].round(0).astype(int) \
+        .rename("seconds per unit, six elements (fit + all predictions, repeat 0)").reset_index()
+    L = ["# A3 preparation: time and disk estimates for the final fit plan (nothing was run)", "",
+         f"hv2bench {__version__}, git {_git(ROOT)['git_hash']}. Basis: unit times saved by the A2 runs ({rel(A2)}; "
+         f"{len(U)} units) and by the v0.4 conformal run ({rel(CF)}: mean fit time full {Cc['full']:.0f} s, inner "
+         f"{Cc['inner']:.0f} s, ratio {inner_ratio:.2f}). Wall clock = single stream × {overhead} / {workers} "
+         "(4 workers at n_jobs 6; overhead measured for the A2 fit run, results/v0.7/estimates/20261111_115553/table.md); "
+         "the two test fits run side by side, so their wall clock is the longer of the two.", "",
+         md(PT, ".0f"), "", md(S, ".1f"), "",
+         "*Unverified:* the Cu-and-Zn-only columns assume equal fit time per element (2 of 6); the test fits measure "
+         "it. The saved unit times belong to the A2.3 band set (183 bands) and include about 40 perturbation "
+         "predictions per unit; the new units predict 12 conditions with per-tree SD and write the fitted models "
+         "to disk, which is not in these numbers.", "",
+         "## Disk space for the saved fitted models (upper bound)", "",
+         f"Bound: {trees} trees × (2 × training rows − 1) nodes × {node_bytes} bytes per node (scikit-learn node "
+         f"record {NODE_DTYPE.itemsize} bytes + one float64 value) × 2 elements, uncompressed. The real size is "
+         "smaller: leaves merge where labels repeat (Cu has 28 distinct values), some fits choose max_depth 25–30 or "
+         "min_samples_leaf 2, and the files are compressed. The test fits measure it.", "",
+         md(D, ".1f"), "",
+         f"Total upper bound: **{D['GB total (upper bound)'].sum():.0f} GB**. Free space on the project drive now: "
+         f"{free_gb:.0f} GB.", ""]
+    (out / "table.md").write_text("\n".join(L), encoding="utf-8")
+    return {"inner_ratio": inner_ratio, "n_train": n_train, "estimates": sc,
+            "disk_upper_bound_gb": float(D["GB total (upper bound)"].sum()), "free_gb": free_gb}
+
+
+CHECKS = {"NSMI": check_nsmi, "EST": check_est, "BANDRULE": check_bandrule, "ESTB": check_estb}
 
 
 def main():
