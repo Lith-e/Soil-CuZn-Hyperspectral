@@ -257,8 +257,12 @@ class HypeSpectral:
         return self
 
     def predict_arrays(self, hsi, msi):
-        P = np.zeros((len(hsi), len(TARGETS)))
+        # v0.8 (A3.0 g): elements that were not fitted (HypeSpectralInFold(elements=...)) are returned as NaN
+        P = np.zeros((len(hsi), len(TARGETS))) if len(self.models) == len(HS_ORDER) else \
+            np.full((len(hsi), len(TARGETS)), np.nan)
         for wi, t in enumerate(HS_ORDER):
+            if wi not in self.models:
+                continue
             X = self.design(hsi, msi, wi)
             P[:, TARGETS.index(t)] = self.models[wi].predict(X[:, self.sel[wi]])
         return P
@@ -305,13 +309,21 @@ class HypeSpectralInFold(HypeSpectral):
                    blocks and the raw-band candidates (e.g. epo.ZERO_BANDS for the zero-band sensitivity run).
       filter_all   True: B and Mn also use the winner water-band set (one 183-band PRISMA input for all
                    elements, as in the MARMIT-EPO model); False: B and Mn keep all (non-dropped) bands.
+    v0.8 option (PREREGISTRATION.md A3.0 g):
+      elements     None = all six (default, same code path as before); or a tuple of element names, e.g.
+                   ("Cu", "Zn"): only these per-element models are fitted. The transformers use the inputs only
+                   and every element has its own picks, RFE, grid search and ExtraTrees (all with fixed seeds),
+                   so the fitted elements do not depend on the others; predict() returns NaN for the rest.
     """
 
     def __init__(self, n_estimators=5000, rfe_trees=1000, seed=1, n_jobs=-1, k_trees=300, grid_trees=500,
-                 inner_folds=3, min_gap=6, drop_bands=(), filter_all=False):
+                 inner_folds=3, min_gap=6, drop_bands=(), filter_all=False, elements=None):
         super().__init__(n_estimators=n_estimators, rfe_trees=rfe_trees, seed=seed, n_jobs=n_jobs)
         self.k_trees, self.grid_trees, self.inner_folds, self.min_gap = k_trees, grid_trees, inner_folds, min_gap
         self.drop_bands, self.filter_all = tuple(int(v) for v in drop_bands), bool(filter_all)
+        self.elements = None if elements is None else tuple(elements)
+        if self.elements is not None and not set(self.elements) <= set(HS_ORDER):
+            raise ValueError(f"unknown elements {self.elements}")
         self.keep_all = None  # None = all PRISMA bands for B and Mn (v0.4.1)
 
     def fit_transformers(self, hsi, msi):
@@ -348,6 +360,8 @@ class HypeSpectralInFold(HypeSpectral):
         self.fit_transformers(hsi, msi)
         self.bands, self.sel, self.models, self.info = {}, {}, {}, {}
         for wi, t in enumerate(HS_ORDER):
+            if self.elements is not None and t not in self.elements:
+                continue
             y = Y[:, TARGETS.index(t)]
             if wi in HS_NO_FILTER:
                 cand = np.arange(hsi.shape[1]) if self.keep_all is None else np.where(self.keep_all)[0]

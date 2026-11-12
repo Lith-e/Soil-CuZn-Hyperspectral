@@ -202,6 +202,9 @@ def _elements(model):
     """Yields (element, estimator, feature function) for each element of a fitted base model."""
     if isinstance(model, HypeSpectral):
         for wi, t in enumerate(HS_ORDER):
+            if wi not in model.models:   # v0.8: element not fitted (HypeSpectralInFold(elements=...))
+                continue
+
             def feats(b, idx, wi=wi):
                 hsi, msi = model._raw(b, idx)
                 return model.design(hsi, msi, wi)[:, model.sel[wi]]
