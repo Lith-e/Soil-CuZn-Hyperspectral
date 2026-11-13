@@ -99,6 +99,8 @@ five rows; the later rows are **not yet in an outcome note**):
 | A3.5 follow-up (per-plot change, S2 split) | done, descriptive | same S2-group split on the transfer copies | analysis/lobdesc/20261113_102420 |
 | A3.3 / A3.4 on E_Lob | done, **exploratory** | layout fixed in the amendment tagged `prereg-v1-a3-elob` (3 I_P bins × 4 levels, four soils pooled, empty cell = miss); rule not met for Cu or Zn; no copy flagged | analysis/elob/20261113_102254 |
 | Band check for the direct route | done | B's highest band is 225 (2462.8 nm); bands 227–229 are cut at the end of the file and reach no model | analysis/bands/20261113_102615 |
+| A3.5 follow-up: plot bootstrap of the S2-group coverage | done, descriptive | intervals that keep a plot's soil copies together confirm the S2-group split; not applied to the A3.3 rule | analysis/lobboot/20261113_105619 |
+| A3.7 reliance analysis | done | every one of the 15 zones passes both 0.02 thresholds for Cu and Zn, so the thresholds do not single out zones; single-zone wetting adds up to far more than whole-spectrum wetting | analysis/reliance/20261113_110119 |
 
 All paths are under `results/v0.8/a3/`. Standing consequences: because I_P is not validated, **A3.3 and
 A3.4 are exploratory everywhere and no success is claimed**; I_P2 is not promoted; no threshold has been
@@ -106,9 +108,8 @@ changed.
 
 ## 6. Still to run
 
-1. **A3.7 reliance analysis** (permutation importance per zone; zone-wise MARMIT perturbation; B, 15 folds).
-   Code: `hv2bench/scripts/analysis_v08_a37.py`, launcher `scripts/v08_a37.sh` (pred → smoke → reliance).
-   Prediction only, from the 15 saved full models.
+1. A3.7 reliance analysis: **run on 13 Nov** (row above; code `hv2bench/scripts/analysis_v08_a37.py`, launcher
+   `scripts/v08_a37.sh`; predictions in results/v0.8/a3/reliance_units/). Not yet in an outcome note.
 2. **A3.6 / A2.9 LUCAS lab ceiling.** Waits for the LUCAS Heavy Metals file (ESDAC) and the A1.2 licence
    confirmation. Files are opened only then; SHA-256 recorded before parsing; aggregate outputs only.
 3. **"A3 outcome, part 2" note** in PREREGISTRATION.md (additions only): A3.0 (h), A3.2 V3, A3.5, E_Lob,
