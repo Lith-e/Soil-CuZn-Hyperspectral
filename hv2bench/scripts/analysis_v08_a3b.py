@@ -14,6 +14,7 @@ committed), data/Sentinel2_SRF (ESA COPE-GSEG-EOPG-TN-15-0007 v4.0; never commit
     python analysis_v08_a3b.py --stage lobdesc --out ...                A3.5 follow-up (descriptive): per-plot change; S2-group split
     python analysis_v08_a3b.py --stage elob    --out ...                A3.3 and A3.4 on E_Lob (layout: tag prereg-v1-a3-elob)
     python analysis_v08_a3b.py --stage bands   --out ...                B's highest band; band responses at the file end
+    python analysis_v08_a3b.py --stage lobboot --out ...                plot bootstrap of the per-S2-group transfer coverage
 
 Every analysis stage writes to a NEW folder <out>/analysis/<stage>/<timestamp>/. --smoke (lobell, budget) permutes the
 labels and uses repeat 0 only.
@@ -1244,9 +1245,104 @@ def stage_bands(args, an, ctx):
                        f"{', '.join(str(j) for j in np.where(hi > 1e-6)[0])} (audit list, reach no model)"}
 
 
+# ============================================================================ lobboot: plot bootstrap (descriptive)
+BOOT_N, BOOT_SEED = 2000, 130_000
+BOOT_METHODS = {"ref": "reference method", "cvplus": "plain CV+"}
+
+
+def stage_lobboot(args, an, ctx):
+    """95% intervals for the per-S2-group coverage on the transfer copies, from a bootstrap that resamples PLOTS, so
+    the four soil copies of a plot (and its three repeats) stay together. Descriptive; not applied to the A3.3 rule.
+
+    Input: the interval frame saved by the lobell stage (the latest folder; with --smoke the permuted-label one).
+    Statistic, per element, method, S2 group and level: coverage of the 90% interval, pooled within a repeat and
+    averaged over the repeats and the four soils. Every plot occurs once per repeat and soil, so this equals the mean
+    over plots of the plot's own share of covered copies; the bootstrap resamples these plot values. Plots are drawn
+    with replacement inside each S2 group (group sizes fixed); 'overall' joins the two draws. Percentile interval,
+    2,000 resamples, default_rng(130000). Not captured: plots of one repeat share fitted models and folds; plots with
+    identical spectra or labels (one CV group) are resampled separately."""
+    src = sorted((Path(args.out if args.smoke else args.units_dir) / "analysis" / "lobell").iterdir())[-1]
+    iv = pd.read_parquet(src / "intervals_transfer.parquet")
+    iv = iv[iv.method.isin(list(BOOT_METHODS)) & np.isclose(iv.alpha, 0.1)]
+    g_s2 = ctx["g_s2"]
+    n = len(g_s2)
+    grp = {"s2_full": np.where(g_s2 == "s2_full")[0], "s2_1px": np.where(g_s2 == "s2_1px")[0]}
+    rng = np.random.default_rng(BOOT_SEED)
+    draws = {k: v[rng.integers(0, len(v), size=(BOOT_N, len(v)))] for k, v in grp.items()}       # (B, n_group) plot ids
+    draws["all"] = np.concatenate([draws["s2_full"], draws["s2_1px"]], 1)
+    grp["all"] = np.arange(n)
+    nrep = iv.repeat.nunique()
+    rows = []
+    for (t, meth), d in iv.groupby(["element", "method"], sort=False):
+        lob = d[d.family == "lob"].assign(soil=lambda x: x.level.str[1].astype(int), smc=lambda x: x.level.str.split("v").str[1].astype(int))
+        stats_ = {("as observed", 0, 0): d[d.family == "obs"]}
+        for v in SMC_LEVELS:
+            stats_[("mean of the four soils", v, 0)] = lob[lob.smc == v]
+            for s in sorted(lob.soil.unique()):
+                stats_[("soil", v, int(s))] = lob[(lob.smc == v) & (lob.soil == s)]
+        for (what, v, s), q in stats_.items():
+            cnt = np.bincount(q.sample_index.values, minlength=n)
+            assert (cnt == cnt[0]).all() and cnt[0] == nrep * (4 if what == "mean of the four soils" else 1), (what, v, s)
+            c = np.bincount(q.sample_index.values, weights=q["cov"].values.astype(float), minlength=n) / cnt   # per plot
+            for sub in ("s2_full", "s2_1px", "all"):
+                bs = c[draws[sub]].mean(1)
+                lo, hi = np.percentile(bs, [2.5, 97.5])
+                rows.append(dict(element=t, method=meth, subset=sub, what=what, smc=v, soil=s, n_plots=len(grp[sub]),
+                                 coverage=float(c[grp[sub]].mean()), ci_lo=float(lo), ci_hi=float(hi), boot_sd=float(bs.std(ddof=1))))
+    R = pd.DataFrame(rows)
+    R["verdict"] = np.where(R.ci_hi < 0.9, "below", np.where(R.ci_lo > 0.9, "above", "at"))
+    R.to_csv(an / "bootstrap_coverage.csv", index=False)
+    check = None
+    if not args.smoke:   # the point values must equal the table of the lobdesc run
+        last = sorted((Path(args.units_dir) / "analysis" / "lobdesc").iterdir())[-1]
+        ref = pd.read_csv(last / "b_coverage_width_by_s2.csv")
+        ref = ref[np.isclose(ref.alpha, 0.1) & (ref.family == "lob")].assign(smc=lambda x: x.level.str.split("v").str[1].astype(int))
+        ref = ref.groupby(["element", "method", "subset", "smc"]).coverage.mean().rename("cov_ref").reset_index()
+        mm = R[R.what == "mean of the four soils"].merge(ref, on=["element", "method", "subset", "smc"])
+        assert len(mm) == int((R.what == "mean of the four soils").sum())
+        check = {A.rel(last): float(np.abs(mm.coverage - mm.cov_ref).max())}
+        if max(check.values()) > 1e-9:
+            raise SystemExit(f"the point values differ from the lobdesc table: {check}")
+    cell = lambda q: f"{q.coverage:.3f} [{q.ci_lo:.3f}, {q.ci_hi:.3f}] {A.MARK[q.verdict]}"  # noqa: E731
+    tb = []
+    for t in EL:
+        for meth, mname in BOOT_METHODS.items():
+            for sub in ("s2_full", "s2_1px", "all"):
+                q = R[(R.element == t) & (R.method == meth) & (R.subset == sub)]
+                row = {"Element": t, "Method": mname, "Plots": f"{A.SUBSETS[sub]} ({int(q.n_plots.iloc[0])})",
+                       "As observed": cell(q[q.what == "as observed"].iloc[0])}
+                for v in SMC_LEVELS:
+                    row[f"{v} vol%"] = cell(q[(q.what == "mean of the four soils") & (q.smc == v)].iloc[0])
+                tb.append(row)
+    T = pd.DataFrame(tb)
+    T.to_csv(an / "table_bootstrap.csv", index=False)
+    wet = R[(R.what == "mean of the four soils")]
+    L = ["# A3.5 follow-up (descriptive): bootstrap intervals for the per-S2-group coverage on the transfer copies", "",
+         f"hv2bench {__version__}, git {git_info(ROOT)['git_hash']}. Input: {A.rel(src)}/intervals_transfer.parquet (main model B, "
+         f"{5 * nrep} folds; no fit, no new prediction). Coverage of the 90% interval, pooled within a repeat, mean over the "
+         "repeats and the four soils. 95% interval: percentile bootstrap that resamples plots with replacement inside each "
+         f"S2 group ({BOOT_N} resamples, seed {BOOT_SEED}); a plot's four soil copies and three repeats stay together. Mark: ↓ "
+         "interval below 0.90, ↑ above, · contains 0.90."
+         + (" **SMOKE RUN: labels permuted, repeat 0 only; the numbers mean nothing.**" if args.smoke else ""), "",
+         "**Descriptive only. These intervals are not applied to the A3.3 rule**, whose cells and Clopper–Pearson "
+         "intervals stay as registered (tag prereg-v1-a3-elob).", "",
+         "Not captured by the bootstrap: the plots of a repeat share fitted models and folds; plots in one CV group "
+         "(identical spectra or labels) are resampled separately. " + LIMIT, "", md_table(T), "",
+         "Per soil: bootstrap_coverage.csv.", "",
+         ("Check: the point values equal the table of the earlier run, max |difference| "
+          + "; ".join(f"{k}: {v:.1e}" for k, v in check.items()) + ".") if check else "", ""]
+    (an / "table.md").write_text("\n".join(L), encoding="utf-8")
+    r = wet[(wet.method == "ref") & (wet.subset != "all")]
+    return {"check_points": check, "source": A.rel(src), "table": T.to_dict("records"),
+            "summary": "bootstrap (plots resampled) of the 90% coverage on the transfer copies, reference method: "
+                       + "; ".join(f"{t} {A.SUBSETS[s]} {int((r[(r.element == t) & (r.subset == s)].verdict == 'below').sum())} below / "
+                                   f"{int((r[(r.element == t) & (r.subset == s)].verdict == 'above').sum())} above of 4 levels"
+                                   for t in EL for s in ("s2_full", "s2_1px"))}
+
+
 # ============================================================================ main
 STAGES = {"budget": stage_budget, "lobfit": stage_lobfit, "lobell": stage_lobell, "lobdesc": stage_lobdesc,
-          "elob": stage_elob, "bands": stage_bands}
+          "elob": stage_elob, "bands": stage_bands, "lobboot": stage_lobboot}
 
 
 def main():

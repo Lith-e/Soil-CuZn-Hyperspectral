@@ -18,6 +18,7 @@ declare -A WHAT=(
   [lobdesc]="A3.5 follow-up (descriptive, saved predictions): mean absolute per-plot change on the transfer copies for the four models; 90% coverage and width by S2 group"
   [elob]="A3.3 and A3.4 on E_Lob (cell layout of tag prereg-v1-a3-elob: 3 I_P bins x 4 transfer levels, four soils pooled), main model B, saved predictions"
   [bands]="highest PRISMA band of B and band responses at the end of the Lobell & Asner file (direct route; inputs only)"
+  [lobboot]="A3.5 follow-up (descriptive): 95% bootstrap intervals (plots resampled, soil copies kept together) for the per-S2-group 90% coverage on the transfer copies; reference method and plain CV+; not applied to the A3.3 rule"
   [lobell]="A3.5 (b) prediction drift (B, augmentation only, + CLR, + SG derivative) and (c) interval width against moisture, direct and transfer routes; E_Lob coverage"
 )
 stage=$1
@@ -30,7 +31,7 @@ case "$stage" in
       sleep 15
     done
     wait;;
-  budget|lobfit|lobell|lobdesc|elob|bands)
+  budget|lobfit|lobell|lobdesc|elob|bands|lobboot)
     $PY scripts/run_hv2bench.py --name v08_a3_$stage --purpose "${WHAT[$stage]}" --results $OUT -- $SCRIPT --stage $stage --out {out};;
   smoke)
     mkdir -p $SMOKE
