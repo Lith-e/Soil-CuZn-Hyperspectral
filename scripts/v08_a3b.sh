@@ -15,6 +15,9 @@ SCRIPT=hv2bench/scripts/analysis_v08_a3b.py
 declare -A WHAT=(
   [budget]="A3.0 (h) sampling-budget curve of the main model B, Cu and Zn, against random selection (v0.5 Task 5 method; saved units)"
   [lobfit]="A3.5 (a) MARMIT and Kubelka-Munk fit error against measured moisture; A3.2 V3 indices; Lobell-transfer fit (Lobell & Asner spectra; inputs only)"
+  [lobdesc]="A3.5 follow-up (descriptive, saved predictions): mean absolute per-plot change on the transfer copies for the four models; 90% coverage and width by S2 group"
+  [elob]="A3.3 and A3.4 on E_Lob (cell layout of tag prereg-v1-a3-elob: 3 I_P bins x 4 transfer levels, four soils pooled), main model B, saved predictions"
+  [bands]="highest PRISMA band of B and band responses at the end of the Lobell & Asner file (direct route; inputs only)"
   [lobell]="A3.5 (b) prediction drift (B, augmentation only, + CLR, + SG derivative) and (c) interval width against moisture, direct and transfer routes; E_Lob coverage"
 )
 stage=$1
@@ -27,11 +30,11 @@ case "$stage" in
       sleep 15
     done
     wait;;
-  budget|lobfit|lobell)
+  budget|lobfit|lobell|lobdesc|elob|bands)
     $PY scripts/run_hv2bench.py --name v08_a3_$stage --purpose "${WHAT[$stage]}" --results $OUT -- $SCRIPT --stage $stage --out {out};;
   smoke)
     mkdir -p $SMOKE
-    for s in budget lobell; do
+    for s in ${2:-budget lobell}; do
       $PY scripts/run_hv2bench.py --name v08_a3_smoke_$s --purpose "code check with PERMUTED labels, repeat 0 (no real result): ${WHAT[$s]}" \
         --results $SMOKE -- $SCRIPT --stage $s --smoke --out {out} > $SMOKE/$s.$(date +%Y%m%d_%H%M%S).out.txt 2>&1
       echo "smoke $s exit $?"

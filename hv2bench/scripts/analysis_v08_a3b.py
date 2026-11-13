@@ -11,6 +11,9 @@ committed), data/Sentinel2_SRF (ESA COPE-GSEG-EOPG-TN-15-0007 v4.0; never commit
                                                                         spectra and the Lobell-transfer copies (resumable,
                                                                         one file per model; no label is used)
     python analysis_v08_a3b.py --stage lobell  --out ...                A3.5 (b) drift, (c) interval width, E_Lob coverage
+    python analysis_v08_a3b.py --stage lobdesc --out ...                A3.5 follow-up (descriptive): per-plot change; S2-group split
+    python analysis_v08_a3b.py --stage elob    --out ...                A3.3 and A3.4 on E_Lob (layout: tag prereg-v1-a3-elob)
+    python analysis_v08_a3b.py --stage bands   --out ...                B's highest band; band responses at the file end
 
 Every analysis stage writes to a NEW folder <out>/analysis/<stage>/<timestamp>/. --smoke (lobell, budget) permutes the
 labels and uses repeat 0 only.
@@ -611,6 +614,56 @@ def near23(meta, s):
     return int((d.smc - 23).abs().idxmin())
 
 
+def lob_index(b, Lb):
+    """Index values under every condition incl. the transfer levels, the orientation o, the S2 band pair."""
+    pair = A.s2_pair(b.wl["s2"])
+    CI = A.cond_index(b)
+    o, _, _, _ = A.index_validation(CI, b.s2_single_pixel())
+    for lvl, (Fp, Fs) in Lb["factors"].items():
+        nb = transfer_bundle(b, Fp, Fs)
+        CI[("lob", lvl)] = A.idx_from(nb.patch["prisma"], nb.masked["s2"], pair)
+    return CI, o, pair
+
+
+def lob_frames(ctx, LU, CI, o, conds, hook=None, coverage=True):
+    """Interval frames of B with the transfer levels as extra conditions: (A3.3 methods via A.calib_fold, the four CV+
+    methods via A.coverage_frames). The saved B units are extended by the Lobell prediction units while this runs."""
+    orig = A.fold_units
+
+    def fold_units_lob(units, r, f, base="B"):
+        full, inner, te, cal, k_of = orig(units, r, f, base)
+        if base == "B":
+            full = full | {k: v for k, v in LU[f"B__r{r}f{f}__full"].items() if "@lob@" in k}
+            inner = [u | {k: v for k, v in LU[f"B__r{r}f{f}__inner{i}"].items() if "@lob@" in k} for i, u in enumerate(inner)]
+        return full, inner, te, cal, k_of
+    A.fold_units = fold_units_lob
+    try:
+        frames = []
+        for r in ctx["reps"]:
+            for f in range(5):
+                fr, _, _ = A.calib_fold(ctx, r, f, o, CI, conds=conds, hook=hook)
+                frames.append(fr)
+                print(f"r{r}f{f} assembled", flush=True)
+        cal_iv = pd.concat(frames, ignore_index=True)
+        cov_iv = A.coverage_frames(ctx["units"], "B", ctx["Y"], ctx["g_s2"], ctx["folds"], ctx["reps"], conds) if coverage else None
+    finally:
+        A.fold_units = orig
+    return cal_iv, cov_iv
+
+
+def load_lob_units(args, ctx, Lb):
+    lobdir = Path(args.units_dir) / "lob_units"
+    need = [u for u in lob_units() if u[1] in ctx["reps"] or u[0] != "B"]
+    missing = [uname(*u) for u in need if not (lobdir / (uname(*u) + ".npz")).exists()]
+    if missing:
+        raise SystemExit(f"{len(missing)} Lobell prediction units missing (run --stage lobpred), e.g. {missing[:3]}")
+    LU = {uname(*u): load_unit(lobdir / (uname(*u) + ".npz")) for u in need}
+    stale = [k for k, v in LU.items() if str(v["signature"]) != Lb["signature"]]
+    if stale:
+        raise SystemExit(f"{len(stale)} prediction units were made from other inputs (signature differs), e.g. {stale[:3]}")
+    return LU
+
+
 def stage_lobell(args, an, ctx):
     b, folds, g_s2 = ctx["b"], ctx["folds"], ctx["g_s2"]
     lobdir = Path(args.units_dir) / "lob_units"
@@ -701,23 +754,9 @@ def stage_lobell(args, an, ctx):
     St.drop(columns=["_m"]).to_csv(an / "b_drift_transfer_summary.csv", index=False)
 
     # ------------------------------------------------------------------ (c) widths and E_Lob coverage, main model B
-    pair = A.s2_pair(b.wl["s2"])
-    CI = A.cond_index(b)
-    o, _, _, _ = A.index_validation(CI, b.s2_single_pixel())
-    for lvl, (Fp, Fs) in Lb["factors"].items():
-        nb = transfer_bundle(b, Fp, Fs)
-        CI[("lob", lvl)] = A.idx_from(nb.patch["prisma"], nb.masked["s2"], pair)
+    CI, o, pair = lob_index(b, Lb)
     conds = [("obs", "-")] + [("lob", lvl) for lvl in levels]
     v_lab = o["I_P"] * A.idx_from(Lb["Rp"], Lb["Rs"]["S2A"], pair)["I_P"]
-    orig = A.fold_units
-
-    def fold_units_lob(units, r, f, base="B"):
-        full, inner, te, cal, k_of = orig(units, r, f, base)
-        if base == "B":
-            full = full | {k: v for k, v in LU[f"B__r{r}f{f}__full"].items() if "@lob@" in k}
-            inner = [u | {k: v for k, v in LU[f"B__r{r}f{f}__inner{i}"].items() if "@lob@" in k} for i, u in enumerate(inner)]
-        return full, inner, te, cal, k_of
-    A.fold_units = fold_units_lob
     lab_rows = []
 
     def hook(c):
@@ -739,15 +778,7 @@ def stage_lobell(args, an, ctx):
                 lab_rows.append(pd.DataFrame(dict(repeat=r, fold=f, element=t, method=meth, assumed_s2_group=g, alpha=a,
                                                   row=np.arange(n), soil=meta.soil.values, smc=meta.smc.values, width_z=w,
                                                   ratio=w / w[Lb["dry_of"]], sigma_ratio=sd_k.mean(0) / sd_k.mean(0)[Lb["dry_of"]])))
-    frames = []
-    for r in ctx["reps"]:
-        for f in range(5):
-            fr, _, _ = A.calib_fold(ctx, r, f, o, CI, conds=conds, hook=hook)
-            frames.append(fr)
-            print(f"r{r}f{f} assembled", flush=True)
-    cal_iv = pd.concat(frames, ignore_index=True)
-    cov_iv = A.coverage_frames(ctx["units"], "B", ctx["Y"], g_s2, folds, ctx["reps"], conds)
-    A.fold_units = orig
+    cal_iv, cov_iv = lob_frames(ctx, LU, CI, o, conds, hook=hook)
     keep_m = {"cvplus": "plain CV+", "cvplus_norm": "normalised CV+", "ref": "reference method (Mondrian normalised CV+, G_S2)",
               "M1_I_P": "M1 with I_P (exploratory: I_P not validated)"}
     iv = pd.concat([cov_iv[cov_iv.method.isin(["cvplus", "cvplus_norm"])], cal_iv[cal_iv.method.isin(["ref", "M1_I_P"])]],
@@ -873,8 +904,349 @@ def stage_lobell(args, an, ctx):
             "summary": "A3.5 (b) drift: " + s}
 
 
+# ============================================================================ lobdesc: A3.5 follow-up (descriptive)
+def model_preds(ctx, LU, m, f, key):
+    """(n, 2) Cu and Zn predictions (mg/kg) of the repeat-0 fold model f: key = 'obs' or a transfer level."""
+    if m == "B":
+        u = load_unit(ctx["units"] / f"B__r0f{f}__full.npz") if key == "obs" else LU[f"B__r0f{f}__full"]
+        return np.stack([u[f"{t}__raw_te" + ("" if key == "obs" else f"@lob@{key}")] for t in EL], 1)
+    if key == "obs":
+        return load_unit(ctx["units"] / f"{m}__r0f{f}.npz")["P@clean@-"][:, JJ]
+    return LU[f"{m}__r0f{f}"][f"P@lob@{key}"]
+
+
+def lv(level):
+    return int(level[1]), int(level.split("v")[1])          # "s4v23" -> (soil 4, 23 vol%)
+
+
+def check_obs(args, frames):
+    """The as-observed intervals must equal those of the saved A3.1 / A3.3 runs. frames: {stage: frame}."""
+    out = {}
+    for stage, d in frames.items():
+        last = sorted((Path(args.units_dir) / "analysis" / stage).iterdir())[-1]
+        sv = pd.read_parquet(last / "intervals.parquet")
+        sv = sv[sv.family == "obs"]
+        key = ["repeat", "fold", "sample_index", "element", "method", "alpha"]
+        mm = d[d.family == "obs"].merge(sv, on=key, suffixes=("", "_saved"))
+        assert len(mm) == len(sv) == int((d.family == "obs").sum()), stage
+        out[A.rel(last)] = float(max(np.abs(mm.lo_z - mm.lo_z_saved).max(), np.abs(mm.hi_z - mm.hi_z_saved).max()))
+    if max(out.values()) > 1e-12:
+        raise SystemExit(f"the as-observed intervals differ from the saved runs: {out}")
+    return out
+
+
+METH4 = {"cvplus": "plain CV+", "cvplus_norm": "normalised CV+", "ref": "reference method", "M1_I_P": "M1 with I_P (exploratory)"}
+
+
+def stage_lobdesc(args, an, ctx):
+    b, folds = ctx["b"], ctx["folds"]
+    Lb = lob_setup(b)
+    LU = load_lob_units(args, ctx, Lb)
+    meta = Lb["meta"]
+    levels = list(Lb["factors"])
+    soils = sorted(Lb["dry"])
+    sname = {s: meta.Name[meta.soil == s].iloc[0].split()[-1] for s in soils}
+    lg = lambda P: np.log(np.maximum(P, 1e-12))  # noqa: E731
+    # ---- (a) mean absolute per-plot change, transfer route (repeat 0; every plot once; no label)
+    rows = []
+    for m in MODELS:
+        for lvl in levels:
+            d = np.concatenate([lg(model_preds(ctx, LU, m, f, lvl)) - lg(model_preds(ctx, LU, m, f, "obs")) for f in range(5)])
+            assert len(d) == len(folds[0])
+            s, v = lv(lvl)
+            for j, t in enumerate(EL):
+                x = np.abs(d[:, j])
+                rows.append(dict(model=m, element=t, soil=s, smc=v, n=len(x), mean_abs_log=float(x.mean()),
+                                 mean_abs_pct=float(100 * np.expm1(x.mean())), median_abs_pct=float(100 * np.expm1(np.median(x))),
+                                 p90_abs_pct=float(100 * np.expm1(np.percentile(x, 90))),
+                                 mean_signed_pct=float(100 * np.expm1(d[:, j].mean()))))
+    Ab = pd.DataFrame(rows)
+    Ab.to_csv(an / "a_abs_change.csv", index=False)
+    ta, tas = [], []
+    for m in MODELS:
+        for t in EL:
+            q = Ab[(Ab.model == m) & (Ab.element == t)]
+            mean4 = q.groupby("smc").mean_abs_pct.mean()
+            ta.append({"Model": A.A38[m].split(" (")[0], "Element": t, **{f"{v} vol%": float(mean4[v]) for v in SMC_LEVELS},
+                       "_m": m})
+            tas.append({"Model": A.A38[m].split(" (")[0], "Element": t,
+                        **{f"{v} vol%": " / ".join(f"{float(q[(q.smc == v) & (q.soil == s)].mean_abs_pct.iloc[0]):.1f}" for s in soils)
+                           for v in SMC_LEVELS}})
+    Ta, Tas = pd.DataFrame(ta), pd.DataFrame(tas)
+    # ---- (b) coverage and width of the 90% interval on the transfer copies, by S2 group
+    CI, o, _ = lob_index(b, Lb)
+    conds = [("obs", "-")] + [("lob", lvl) for lvl in levels]
+    cal_iv, cov_iv = lob_frames(ctx, LU, CI, o, conds)
+    check = None if args.smoke else check_obs(args, {"coverage": cov_iv, "calib": cal_iv})
+    iv = pd.concat([cov_iv[cov_iv.method.isin(["cvplus", "cvplus_norm"])], cal_iv[cal_iv.method.isin(["ref", "M1_I_P"])]],
+                   ignore_index=True)
+    iv["wz"] = iv.hi_z - iv.lo_z
+    keys = ["element", "method", "alpha", "family", "level", "subset"]
+    ivs = A.with_subsets(iv)
+    _, cm = A.pool(ivs, keys)
+    wz = ivs.groupby(keys + ["repeat"], observed=True).wz.mean().groupby(keys, observed=True).mean().rename("width_z").reset_index()
+    cm = cm.merge(wz, on=keys)
+    ob = cm[cm.family == "obs"][["element", "method", "alpha", "subset", "width", "width_z"]].rename(
+        columns={"width": "width_obs", "width_z": "width_z_obs"})
+    cm = cm.merge(ob, on=["element", "method", "alpha", "subset"])
+    cm["width_ratio"], cm["width_z_ratio"] = cm.width / cm.width_obs, cm.width_z / cm.width_z_obs
+    lob = cm[cm.family == "lob"].copy()
+    lob["soil"], lob["smc"] = lob.level.str[1].astype(int), lob.level.str.split("v").str[1].astype(int)
+    cm.to_csv(an / "b_coverage_width_by_s2.csv", index=False)
+    tb = []
+    for a, nom in ((0.1, "90%"),):
+        for t in EL:
+            for meth, mname in METH4.items():
+                for sub in ("s2_full", "s2_1px", "all"):
+                    x = lob[(lob.element == t) & (lob.method == meth) & np.isclose(lob.alpha, a) & (lob.subset == sub)]
+                    ob_ = cm[(cm.family == "obs") & (cm.element == t) & (cm.method == meth) & np.isclose(cm.alpha, a) & (cm.subset == sub)].iloc[0]
+                    row = {"Element": t, "Method": mname.split(" (")[0], "Plots": A.SUBSETS[sub], "As observed": f"{ob_.coverage:.3f}"}
+                    for v in SMC_LEVELS:
+                        xv = x[x.smc == v]
+                        row[f"{v} vol%"] = (f"{float(xv.coverage.mean()):.3f} ({float(xv.width_ratio.mean()):.2f}×; "
+                                           f"{int((xv.verdict == 'below').sum())}↓ {int((xv.verdict == 'above').sum())}↑)")
+                    row.update(_t=t, _meth=meth, _sub=sub, _c5=float(x[x.smc == 5].coverage.mean()), _c23=float(x[x.smc == 23].coverage.mean()),
+                               _w23=float(x[x.smc == 23].width_ratio.mean()))
+                    tb.append(row)
+    Tb = pd.DataFrame(tb)
+    hide = lambda T: T[[c for c in T.columns if not c.startswith("_")]]  # noqa: E731
+    L = ["# A3.5 follow-up (descriptive): per-plot change and S2-group split on the Lobell-transfer copies", "",
+         f"hv2bench {__version__}, git {git_info(ROOT)['git_hash']}. Tags prereg-v1-a3, prereg-v1-a3-elob. From the saved "
+         "prediction units only (results/v0.8/a3/lob_units; no fit, no new prediction)."
+         + (" **SMOKE RUN: labels permuted, repeat 0 only; coverage means nothing.**" if args.smoke else ""), "", LIMIT, "",
+         "## (a) Transfer route: mean absolute change of the prediction per plot (%), mean of the four soils", "",
+         "Repeat 0, five fold models, every plot once (n = 1,876). Per plot d = log prediction of the copy − log "
+         "as-observed prediction; the table gives 100·(exp(mean |d|) − 1). No label is used.", "", md_table(hide(Ta), ".1f"), "",
+         "By soil (" + " / ".join(sname[s] for s in soils) + "):", "", md_table(Tas), "",
+         "Median, 90th percentile and the signed mean: a_abs_change.csv.", "",
+         "## (b) Transfer copies: coverage of the 90% interval and width relative to as observed, by S2 group", "",
+         f"Main model B, {5 * len(ctx['reps'])} folds. Cell = mean of the four soils of the coverage (pooled within a repeat, mean "
+         "over repeats); in brackets the mean width in mg/kg relative to the as-observed width of the same plots and "
+         "method, and how many of the four soil cells have a Clopper–Pearson CI below (↓) or above (↑) 0.90. M1 is "
+         "exploratory (I_P not validated).", "", md_table(hide(Tb)), "",
+         "Per soil, 80% intervals and target-space widths: b_coverage_width_by_s2.csv.", "",
+         ("Check: the as-observed intervals equal those of the saved runs, max |difference| "
+          + "; ".join(f"{k}: {v:.1e}" for k, v in check.items()) + ".") if check else "", ""]
+    (an / "table.md").write_text("\n".join(L), encoding="utf-8")
+    g = Ta.set_index(["_m", "Element"])
+    return {"check_obs_intervals": check, "abs_change": hide(Ta).to_dict("records"), "coverage_by_s2": hide(Tb).to_dict("records"),
+            "summary": "A3.5 follow-up: mean |change| per plot at 23 vol% (mean of four soils): "
+                       + "; ".join(f"{m} Cu {g.loc[(m, 'Cu'), '23 vol%']:.1f}%, Zn {g.loc[(m, 'Zn'), '23 vol%']:.1f}%" for m in MODELS)}
+
+
+# ============================================================================ elob: A3.3 and A3.4 on E_Lob
+def stage_elob(args, an, ctx):
+    """Layout of the amendment tagged prereg-v1-a3-elob: 3 index bins (edges of the Kubelka-Munk run) x the four
+    transfer levels, the four soils pooled within a level; an empty cell counts as a miss; per soil descriptive."""
+    b = ctx["b"]
+    Lb = lob_setup(b)
+    LU = load_lob_units(args, ctx, Lb)
+    meta = Lb["meta"]
+    levels = list(Lb["factors"])
+    assert len(levels) == 16
+    soils = sorted(Lb["dry"])
+    sname = {s: meta.Name[meta.soil == s].iloc[0].split()[-1] for s in soils}
+    CI, o, _ = lob_index(b, Lb)
+    status = A.index_validation(A.cond_index(b), b.s2_single_pixel())[3]
+    validated = bool(status["I_P"]["V2"])
+    conds = [("obs", "-")] + [("lob", lvl) for lvl in levels]
+    iv, _ = lob_frames(ctx, LU, CI, o, conds, coverage=False)
+    check = None if args.smoke else check_obs(args, {"calib": iv})
+    is_lob = iv.family == "lob"
+    iv["soil"] = np.where(is_lob, iv.level.str[1], "0").astype(int)
+    iv["smc"] = np.where(is_lob, iv.level.str.split("v").str[1], "0").astype(int)
+    iv.drop(columns=[c for c in iv.columns if c.startswith("flag_")]).to_parquet(an / "intervals.parquet", index=False)
+    lob = iv[is_lob]
+    nrep = len(ctx["reps"])
+    _, ov = A.pool(iv, ["element", "method", "alpha", "family", "smc"])          # soils pooled within a level
+    ov.to_csv(an / "coverage_by_level.csv", index=False)
+    ovi = ov.set_index(["element", "method", "alpha", "family", "smc"])
+    km_rule = None
+    if not args.smoke:
+        last = sorted((Path(args.units_dir) / "analysis" / "calib").iterdir())[-1]
+        km_rule = pd.read_csv(last / "a33_rule.csv").set_index(["method", "Element", "Nominal"])
+    rule, cells_out, soil_rows = [], [], []
+    for meth, (mname, idx) in A.CAL_METHODS.items():
+        d = lob[lob.method == meth].assign(bin=lambda x: x[f"bin_{idx}"])
+        _, cm = A.pool(d, ["element", "alpha", "smc", "bin"])
+        cells_out.append(cm.assign(method=meth))
+        _, cs = A.pool(d, ["element", "alpha", "soil", "smc", "bin"])
+        for t in EL:
+            for a in (0.1, 0.2):
+                nomtxt = f"{round(100 * (1 - a))}%"
+                c = cm[(cm.element == t) & np.isclose(cm.alpha, a)]
+                n_at, worst = int((c.verdict == "at").sum()), float(c.coverage.min())
+                ok_a = bool(n_at >= A.A_CELLS and worst >= (1 - a) - A.A_GAP)          # an empty cell has no CI: a miss
+                w_obs = float(ovi.loc[(t, meth, a, "obs", 0)].width / ovi.loc[(t, "ref", a, "obs", 0)].width)
+                wk = [float(ovi.loc[(t, meth, a, "lob", v)].width) for v in SMC_LEVELS]
+                wr = [float(ovi.loc[(t, "ref", a, "lob", v)].width) for v in SMC_LEVELS]
+                w_lob = float(np.mean(wk) / np.mean(wr))
+                ok_b = bool(w_obs <= A.B_OBS and w_lob <= A.B_KM)
+                bad = c[(c.verdict != "at") | (c.coverage < (1 - a) - A.A_GAP)]
+                row = {"method": meth, "Method": mname, "Element": t, "Nominal": nomtxt, "non-empty cells (of 12)": int(len(c)),
+                       "(a) cells with CI containing nominal (need ≥ 11 of 12)": n_at,
+                       "cells below / conservative": f"{int((c.verdict == 'below').sum())} / {int((c.verdict == 'above').sum())}",
+                       "(a) lowest cell coverage": worst, "(a)": "met" if ok_a else "NOT met",
+                       "(b) width × reference, E_obs (≤ 1.25)": w_obs, "(b) width × reference, E_Lob (≤ 2.0)": w_lob,
+                       "(b)": "met" if ok_b else "NOT met", "E_Lob: (a) and (b)": "met" if (ok_a and ok_b) else "NOT met",
+                       "E_KM: (a) and (b) (earlier run)": km_rule.loc[(meth, t, nomtxt), "(a) and (b)"] if km_rule is not None else "",
+                       "cells that miss": "; ".join(f"{int(x.smc)} vol% bin {int(x.bin) + 1}: {A.cell(x)}" for x in bad.itertuples()) or "none"}
+                rule.append(row)
+                for s in soils:
+                    q = cs[(cs.element == t) & np.isclose(cs.alpha, a) & (cs.soil == s)]
+                    soil_rows.append({"method": meth, "Method": mname.split(" (")[0], "Element": t, "Nominal": nomtxt, "Soil": f"{s} {sname[s]}",
+                                      "non-empty cells (of 12)": int(len(q)), "cells with CI containing nominal": int((q.verdict == "at").sum()),
+                                      "below / above": f"{int((q.verdict == 'below').sum())} / {int((q.verdict == 'above').sum())}",
+                                      "lowest cell coverage": float(q.coverage.min()),
+                                      "overall coverage, 5 / 9 / 16 / 23 vol%": " / ".join(
+                                          f"{float(d[(d.element == t) & np.isclose(d.alpha, a) & (d.soil == s) & (d.smc == v)].groupby('repeat')['cov'].mean().mean()):.3f}"
+                                          for v in SMC_LEVELS)})
+    Rule, Cells, Soil = pd.DataFrame(rule), pd.concat(cells_out, ignore_index=True), pd.DataFrame(soil_rows)
+    Rule.to_csv(an / "a33_rule_elob.csv", index=False)
+    Cells.to_csv(an / "a33_cells_elob.csv", index=False)
+    Soil.to_csv(an / "a33_per_soil_elob.csv", index=False)
+    verdict = {t: Rule[(Rule.method == "M1_I_P") & (Rule.Element == t) & (Rule.Nominal == "90%")].iloc[0]["E_Lob: (a) and (b)"] for t in EL}
+    # cells of M1 with I_P at 90%
+    c90 = Cells[(Cells.method == "M1_I_P") & np.isclose(Cells.alpha, 0.1)]
+    r90 = Cells[(Cells.method == "ref") & np.isclose(Cells.alpha, 0.1)].set_index(["element", "smc", "bin"])
+    Tc = pd.DataFrame([{"Element": x.element, "Level (vol%)": int(x.smc), "Index bin (1 = driest)": int(x.bin) + 1,
+                        "Copies per repeat": float(x.n), "M1 with I_P": A.cell(x),
+                        "reference method": A.cell(r90.loc[(x.element, x.smc, x.bin)])} for x in c90.sort_values(["element", "smc", "bin"]).itertuples()])
+    # ---- A3.4 flag on E_Lob
+    ref90 = lob[(lob.method == "ref") & np.isclose(lob.alpha, 0.1)]
+    flag_rows, flag_rule, soil_flag = [], [], []
+    for n in A.USED_IDX:
+        d = ref90.assign(flag=ref90[f"flag_{n}"])
+        _, fm = A.pool(d, ["element", "alpha", "smc", "flag"])
+        for t in EL:
+            ok_all = True
+            for v in SMC_LEVELS:
+                c = fm[(fm.element == t) & (fm.smc == v)].set_index("flag")
+                un, fl = (c.loc[False] if False in c.index else None), (c.loc[True] if True in c.index else None)
+                n_fl = float(fl.n) * float(fl.repeats) / nrep if fl is not None else 0.0
+                i_ok = bool(un is not None and un.coverage >= A.F_UNFLAGGED)
+                ii_app = bool(fl is not None and n_fl >= A.F_MIN)
+                ii_ok = bool((not ii_app) or (un is not None and un.coverage - fl.coverage >= A.F_GAP))
+                ok_all &= i_ok and ii_ok
+                tot = n_fl + (float(un.n) * float(un.repeats) / nrep if un is not None else 0.0)
+                flag_rows.append({"index": n, "Element": t, "Level (vol%)": v, "flag rate": n_fl / tot, "flagged per repeat": n_fl,
+                                  "coverage, unflagged [95% CI]": A.cell(un) if un is not None else "no unflagged copy",
+                                  "coverage, flagged [95% CI]": A.cell(fl) if fl is not None else "none flagged",
+                                  "(i) unflagged ≥ 0.85": "met" if i_ok else "NOT met",
+                                  "(ii) flagged ≥ 0.05 lower": ("met" if ii_ok else "NOT met") if ii_app else "n/a (< 50 flagged)"})
+            flag_rule.append({"index": n, "Element": t, "Copies flagged (all levels, soils, repeats)": int(d[d.element == t].flag.sum()),
+                              "Check on E_Lob": "PASSES" if ok_all else "FAILS"})
+            for s in soils:
+                dd = d[(d.element == t) & (d.soil == s)]
+                soil_flag.append({"index": n, "Element": t, "Soil": f"{s} {sname[s]}", "flag rate": float(dd.flag.mean()),
+                                  "coverage, 5 / 9 / 16 / 23 vol%": " / ".join(
+                                      f"{float(dd[dd.smc == v].groupby('repeat')['cov'].mean().mean()):.3f}" for v in SMC_LEVELS)})
+    Flag, FRule, SFlag = pd.DataFrame(flag_rows), pd.DataFrame(flag_rule), pd.DataFrame(soil_flag)
+    Flag.to_csv(an / "a34_flag_levels_elob.csv", index=False)
+    FRule.to_csv(an / "a34_flag_rule_elob.csv", index=False)
+    SFlag.to_csv(an / "a34_flag_per_soil_elob.csv", index=False)
+    n_flag = int(sum(int(ref90[f"flag_{n}"].sum()) for n in A.USED_IDX))
+    show = [c for c in Rule.columns if c != "method"]
+    cap = ("**I_P is not validated (A3.2 V2 fails): A3.3 and A3.4 are exploratory on E_Lob as on E_KM. No success is claimed, "
+           "whatever the rules below give.**" if not validated else "I_P passed V2.")
+    L = ["# A3.3 and A3.4 on E_Lob (Lobell-transfer copies): main model B (saved predictions, no fit)", "",
+         f"hv2bench {__version__}, git {git_info(ROOT)['git_hash']}. Tags prereg-v1-a3 and prereg-v1-a3-elob (cell layout). "
+         "Calibration exactly as in the Kubelka–Munk run (MARMIT copies only; same bin edges, β, τ). Cells: 3 index bins "
+         "× the transfer levels 5, 9, 16, 23 vol%, **the four soils pooled within each level**; an empty cell counts as a "
+         "miss. Coverage pooled within a repeat, mean over the repeats, mean of the Clopper–Pearson bounds. Mark: ↓ "
+         "below, ↑ above (conservative), · CI contains nominal. Infinite bounds: "
+         f"{int(iv.inf.sum())}." + (" **SMOKE RUN: labels permuted, repeat 0 only; the numbers mean nothing.**" if args.smoke else ""),
+         "", cap, "",
+         "**Seen before this run:** the overall coverage of the transfer copies per soil and level (A3.5 run), as stated "
+         "in the amendment.", "",
+         "Limitation: with the soils pooled each test plot enters a level four times; these copies are not "
+         "independent, so the CIs are narrower than they should be and rule (a) is harder to meet than on E_KM. "
+         + LIMIT, "",
+         "## A3.3 success rule on E_Lob", "", md_table(Rule[show]), "",
+         "**Rule for M1 with I_P at 90% on E_Lob: " + "; ".join(f"{t} {verdict[t]}" for t in EL) + ".** Exploratory.", "",
+         "## Cells of M1 with I_P at 90% (coverage [95% CI]), with the reference method on the same cells", "", md_table(Tc, ".0f"), "",
+         "## Per soil (descriptive only; not part of the rule)", "",
+         md_table(Soil[(Soil.method.isin(["M1_I_P", "ref"])) & (Soil.Nominal == "90%")].drop(columns="method")), "",
+         "All methods and 80%: a33_per_soil_elob.csv.", "",
+         "## A3.4 flag on E_Lob (reference method, 90%; τ from the MARMIT calibration copies)", "",
+         f"τ = +∞ in every fold and S2 group (Kubelka–Munk run), so no copy can be flagged: {n_flag} flagged copies in "
+         "total. The check below is therefore empty: (ii) never applies and (i) is the overall coverage per level.", "",
+         md_table(FRule), "", "Per level (I_P):", "", md_table(Flag[Flag["index"] == "I_P"].drop(columns="index")), "",
+         "Per soil (I_P; descriptive):", "", md_table(SFlag[SFlag["index"] == "I_P"].drop(columns="index")), "",
+         ("Check: the as-observed intervals equal those of the saved A3.3 run, max |difference| "
+          + "; ".join(f"{k}: {v:.1e}" for k, v in check.items()) + ".") if check else "", ""]
+    (an / "table.md").write_text("\n".join(L), encoding="utf-8")
+    fl = FRule[FRule["index"] == "I_P"].set_index("Element")["Check on E_Lob"].to_dict()
+    return {"I_P_V2": validated, "check_obs_intervals": check, "a33_rule_M1_I_P_90_E_Lob": verdict, "rule": Rule.to_dict("records"),
+            "flag_rule": FRule.to_dict("records"), "flagged_copies": n_flag,
+            "summary": "A3.3 rule on E_Lob (M1, I_P, 90%; soils pooled): " + ", ".join(f"{t} {v}" for t, v in verdict.items())
+                       + f"; A3.4 flag on E_Lob: {n_flag} copies flagged, check " + ", ".join(f"{t} {v}" for t, v in fl.items())
+                       + " (empty); exploratory (I_P not validated)"}
+
+
+# ============================================================================ bands: B's highest band; file end
+def stage_bands(args, an, ctx):
+    """Inputs only: which PRISMA bands B uses, and how much of each band's response lies outside the file grid."""
+    from hv2bench.features_invariant import transform_prisma
+    b = ctx["b"]
+    Lb = lob_setup(b)
+    wl, wp = Lb["wl"], b.wl["prisma"]
+    keep = b_input_bands(len(wp))
+    fw = O.local_spacing(wp)
+    sig = fw / (2 * np.sqrt(2 * np.log(2)))
+    hi = stats.norm.sf((wl[-1] + 0.5 - wp) / sig)          # share of the untruncated Gaussian beyond the last file value
+    lo = stats.norm.cdf((wl[0] - 0.5 - wp) / sig)
+    audit = np.zeros(len(wp), bool)
+    audit[PRISMA_DROP_AUDIT] = True
+    picks = {}
+    for p in sorted(ctx["units"].glob("B__r*f*__*.npz")):
+        info = json.loads(str(load_unit(p)["info"]))
+        for t in EL:
+            picks.setdefault(t, []).extend(info[t]["bands"])
+    zero = {k: float(np.abs(transform_prisma(Lb["Rp"], wp, k)[:, audit]).max()) for k in ("clr", "sgd1")}
+    top = int(np.where(keep)[0].max())
+    rows = []
+    for j in range(len(wp) - 8, len(wp)):
+        rows.append({"Band": j, "Centre (nm)": float(wp[j]), "FWHM used (nm)": float(fw[j]),
+                     "Share of the response beyond 2490 nm": f"{hi[j]:.1e}",
+                     "Input of B and augmentation only": "yes" if keep[j] else "no (removed by the A3.0 rule)",
+                     "In + CLR and + SG derivative": "set to 0 by the transform" if audit[j] else "used",
+                     "Handling in the direct route": ("response cut at the end of the file and renormalised; the band reaches no model"
+                                                      if audit[j] else "none needed")})
+    T = pd.DataFrame(rows)
+    T.to_csv(an / "bands_at_file_end.csv", index=False)
+    pd.DataFrame({"band": np.arange(len(wp)), "centre_nm": wp, "fwhm_nm": fw, "share_beyond_file_end": hi, "share_below_file_start": lo,
+                  "input_of_B": keep, "audit_list": audit}).to_csv(an / "all_bands.csv", index=False)
+    S2 = pd.DataFrame([{"S2 responses": k, "Largest share of a band's response outside 350–2490 nm": f"{max(v):.1e}",
+                        "Band": S2_COLS[int(np.argmax(v))]} for k, v in Lb["outside"].items()])
+    used = np.where(keep)[0]
+    L = ["# Highest PRISMA band of B and band responses at the end of the laboratory file (inputs only)", "",
+         f"hv2bench {__version__}, git {git_info(ROOT)['git_hash']}. Laboratory grid {wl[0]:g}–{wl[-1]:g} nm (1 nm). PRISMA "
+         "responses: Gaussian, FWHM = local band spacing (A1.4), evaluated on the file grid and renormalised to sum 1 "
+         "(hv2bench/hv2bench/ossl.py, gaussian_srf). Share beyond 2490 nm = the part of the untruncated Gaussian above "
+         "2490.5 nm.", "",
+         f"- **Highest band in B's Cu and Zn input: band {top} ({wp[top]:.1f} nm)**; {int(keep.sum())} input bands. Highest band "
+         "picked as a raw band in any of the 90 saved B fits: "
+         + ", ".join(f"{t} band {max(v)} ({wp[max(v)]:.1f} nm)" for t, v in picks.items()) + ".",
+         f"- Largest share of a response beyond 2490 nm among B's {int(keep.sum())} input bands: {hi[used].max():.1e} (band "
+         f"{int(used[np.argmax(hi[used])])}). Below 350 nm: {lo.max():.1e} at most (any band).",
+         f"- Bands with more than 1e-6 of their response beyond 2490 nm: {', '.join(str(j) for j in np.where(hi > 1e-6)[0]) or 'none'}. "
+         "All are on the audit list (226–229): B and augmentation only never read them, and the CLR and SG-derivative "
+         f"transforms set them to 0 (largest absolute value after the transform on the 41 spectra: CLR {zero['clr']:.1e}, SG "
+         f"{zero['sgd1']:.1e}).", "", md_table(T, ".1f"), "", "Sentinel-2 responses (response-weighted mean on the file grid):", "",
+         md_table(S2), ""]
+    (an / "table.md").write_text("\n".join(L), encoding="utf-8")
+    return {"highest_input_band": top, "highest_input_nm": float(wp[top]), "max_share_beyond_among_inputs": float(hi[used].max()),
+            "bands_with_share_over_1e-6": np.where(hi > 1e-6)[0].tolist(), "zero_after_transform": zero,
+            "highest_pick": {t: int(max(v)) for t, v in picks.items()},
+            "summary": f"highest PRISMA band in B's input: {top} ({wp[top]:.1f} nm); largest share of an input band's response "
+                       f"beyond 2490 nm {hi[used].max():.1e}; bands cut at the file end: "
+                       f"{', '.join(str(j) for j in np.where(hi > 1e-6)[0])} (audit list, reach no model)"}
+
+
 # ============================================================================ main
-STAGES = {"budget": stage_budget, "lobfit": stage_lobfit, "lobell": stage_lobell}
+STAGES = {"budget": stage_budget, "lobfit": stage_lobfit, "lobell": stage_lobell, "lobdesc": stage_lobdesc,
+          "elob": stage_elob, "bands": stage_bands}
 
 
 def main():
