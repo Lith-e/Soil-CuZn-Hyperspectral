@@ -1697,6 +1697,34 @@ reference method covers 0.877–0.916 (Cu) and 0.859–0.880 (Zn) (mean of the f
    previous commit, so git cannot show that the committed file is byte for byte the file that was run. The
    permuted-label checks were run first in each case.
 
+   *Check of deviation 6 (added later on 2026-11-13; additions only).* The four analyses were run again from the
+   committed code (repository at commit 80e4805; analysis_v08_a3b.py as of 531a314, analysis_v08_a37.py as of
+   9076876), from the saved units and predictions only, into new run folders; no model of the paper was refitted
+   and no threshold or method was changed:
+
+   | Analysis | Original run | Re-run | Data tables compared | Byte-identical | Largest difference |
+   |---|---|---|---|---|---|
+   | A3.0 (h) budget curve | runs/20261113_094429_v08_a3_budget | runs/20261113_173034_v08_a3_budget | 2 (and the figure) | 2 (and the figure) | 0 |
+   | A3.5 (a), V3 (lobfit) | runs/20261113_094436_v08_a3_lobfit | runs/20261113_173044_v08_a3_lobfit | 8 | 8 | 0 |
+   | A3.5 (b), (c) (lobell) | runs/20261113_095914_v08_a3_lobell | runs/20261113_173100_v08_a3_lobell | 10 | 10 | 0 |
+   | A3.7 top-3 table | runs/20261113_111511_v08_a37_top3 | runs/20261113_173416_v08_a37_top3 | 1 | 1 | 0 |
+
+   **Largest difference from the original outputs: 0.** All 21 data tables (CSV, parquet, npz) and the budget
+   figure have the same SHA-256 as the originals. The only lines that differ are the line of each table.md that
+   carries the git hash and the run-specific fields of meta.json (time, folder, git hash). Comparison:
+   runs/20261113_173537_v08_dev6_compare (results/v0.8/dev6/analysis/compare/20261113_173537; code
+   hv2bench/scripts/compare_outputs.py, committed in 6087b73 before the comparison was run). Limits of this check:
+   (i) it shows that the committed code gives the original outputs; it cannot show that the file run in the
+   morning was byte for byte the committed file, so deviation 6 stands as a deviation of procedure. (ii) The
+   lobell stage was restructured in commit 8b260b3 (10:22:52; the loop over folds moved into a function); the
+   re-run used that later version and gives the same outputs. (iii) lobfit fits the MARMIT and Kubelka–Munk
+   parameters to the laboratory spectra, as registered in A3.5 (a); it reads no label and no prediction. (iv) The
+   top-3 launcher repeats its permuted-label check first (runs/20261113_173414_v08_a37_smoke_top3). (v) The
+   re-runs of lobfit, lobell and top-3 record an uncommitted change: only runs/RUNS.md, which held the lines of
+   the re-runs before it; no code file was modified (the budget re-run records a clean tree). (vi) The comparison
+   counts one text cell of a_fit_summary.csv as different although the file is byte-identical: the cell is empty
+   in both files and the script counts two empty text cells as unequal.
+
 *A3.5 follow-up (descriptive, not registered as a test).* (i) Mean absolute change per plot: last column of the
 table above. (ii) Bootstrap intervals for the 90% coverage per S2 group on the transfer copies (plots resampled
 within S2 group, 2,000 resamples, seed 130000; a plot's four soil copies and three repeats stay together).

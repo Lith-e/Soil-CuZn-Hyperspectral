@@ -135,11 +135,15 @@ Nothing registered is waiting to run. State on 13 Nov 2026:
 2. **A3.6 / A2.9: not run by the registered rule** (0 joined samples). To run it later a LUCAS topsoil file with
    the point identifier (POINT_ID) or coordinates is needed; then repeat `bash scripts/v08_a36.sh hash|inventory|join`
    first and write a new dated note. Do not match on NUTS region, texture, land cover, pH or OC class.
-3. **Open point for the user: the tag slip.** The outcome note says a tag slip was made and corrected, and lists
-   the commits the six tags point to now, but the repository holds no record of which tag slipped or how it was
-   fixed. If that should be on record, the user gives the wording and it goes in as a dated note.
-4. **Commit order (recorded in part 2):** the budget, A3.5 and top-3 runs were made just before their code was
-   committed. Keep to "commit, then run" from here on.
+3. **Tag slip: on record.** The user gave the wording on 13 Nov 2026 (dated note at the end of PREREGISTRATION.md):
+   `prereg-v1-a3-elob` was first placed on the commit before 50bd0c6 by a shell quoting error, then deleted and
+   re-created on 50bd0c6 before any E_Lob code was run. The repository confirms where the tag points now, not the slip.
+4. **Commit order (deviation 6 of part 2): checked.** The budget, A3.5 (lobfit, lobell) and top-3 analyses were
+   re-run from the committed code on 13 Nov 2026 (saved predictions only). All 21 data tables and the budget figure
+   are byte-identical to the originals; largest difference 0 (runs/20261113_173537_v08_dev6_compare; result appended
+   to deviation 6). The deviation of procedure stands. Keep to "commit, then run" from here on.
+   The re-runs left second dated folders under results/v0.8/a3/analysis/{budget, lobfit, lobell, top3}/ (17:30-17:34)
+   with identical content; stages that read "the latest folder" (lobboot) now read the re-run copy.
 5. Not to be started: A2.6; the cross-sensor test (A3.8 b, user's decision of 12 Nov 2026).
 
 ## 7. Where things live
@@ -158,6 +162,7 @@ Nothing registered is waiting to run. State on 13 Nov 2026:
 | **A3 analyses** (one dated folder per run, `table.md` + CSVs) | results/v0.8/a3/analysis/<stage>/<timestamp>/ |
 | Permuted-label code checks (no real result) | results/v0.8/a3_smoke_analysis/ |
 | Amendment drafts (records, as drafted) | reports/prereg-v1-a2_DRAFT*.md, reports/prereg-v1-a3_DRAFT*.md, reports/a4_draft.md |
+| Deviation 6 check (re-runs against the originals) | hv2bench/scripts/compare_outputs.py, launcher scripts/v08_dev6.sh; table in results/v0.8/dev6/analysis/compare/20261113_173537 |
 | A3.6 join check (no model) | hv2bench/scripts/a36_join.py, launcher scripts/v08_a36.sh; tables in results/v0.8/a36/analysis/{hash, inventory, join}/ |
 | Licence confirmations | docs/DATA_LICENCES.md |
 | A3 code | hv2bench/scripts/run_v08_a3.py (fits), analysis_v08_a3.py (A3.0–A3.4), analysis_v08_a3b.py (budget, A3.5, E_Lob), analysis_v08_a37.py (A3.7), analysis_v08_a4.py (A4; results in results/v0.8/a4/); launchers scripts/v08_a3*.sh, v08_a4.sh |
