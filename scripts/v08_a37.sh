@@ -27,6 +27,11 @@ case "$1" in
     echo "smoke reliance exit $?";;
   reliance)
     $PY scripts/run_hv2bench.py --name v08_a37_reliance --purpose "$WHAT; 15 folds" --results $OUT -- $SCRIPT --stage reliance --out {out};;
-  *) echo "usage: bash scripts/v08_a37.sh pred|smoke|reliance"; exit 2;;
+  top3)
+    mkdir -p $SMOKE
+    $PY scripts/run_hv2bench.py --name v08_a37_smoke_top3 --purpose "code check on the PERMUTED-label reliance output (no real result): top-3 counts per zone" --results $SMOKE -- $SCRIPT --stage top3 --smoke --out {out} > $SMOKE/top3.$(date +%Y%m%d_%H%M%S).out.txt 2>&1
+    echo "smoke top3 exit $?"
+    $PY scripts/run_hv2bench.py --name v08_a37_top3 --purpose "A3.7 follow-up (descriptive, saved outputs only): folds in which a zone is among the top 3 under permutation importance, all plots and per S2 group, Cu and Zn" --results $OUT -- $SCRIPT --stage top3 --out {out};;
+  *) echo "usage: bash scripts/v08_a37.sh pred|smoke|reliance|top3"; exit 2;;
 esac
 echo "stage $1 finished"

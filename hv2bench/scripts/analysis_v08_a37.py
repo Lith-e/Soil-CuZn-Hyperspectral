@@ -7,6 +7,7 @@ prereg-v1-a3). Nothing is fitted: every prediction is made with the saved fitted
                                                                                  file per outer fold; no label is used)
     python analysis_v08_a37.py --stage reliance --out ...                        A3.7 (a), (b) and the reading
     python analysis_v08_a37.py --stage reliance --out ... --smoke                the same with PERMUTED labels, repeat 0
+    python analysis_v08_a37.py --stage top3     --out ... [--smoke]              top-3 counts per zone from the saved per-fold values
 
 Readings of the registered text, fixed in this file before the analysis was run on the real labels:
 
@@ -317,9 +318,43 @@ def stage_reliance(args, an, ctx):
                 f"{', '.join(n.split(' ')[0] for n in lists[t]['both']) or 'none'}" for t in EL)}
 
 
+# ============================================================================ top3 (descriptive)
+def stage_top3(args, an, ctx):
+    """From the saved per-fold values of the latest reliance run only: in how many folds a zone is among the three
+    zones with the largest permutation importance (a) (within-S2-group permutation), per element and plot subset.
+    Rank 1 = largest; ties get the lower rank number in zone order (none occurred if 'ties' is 0)."""
+    src = sorted((Path(args.out if args.smoke else args.units_dir) / "analysis" / "reliance").iterdir())[-1]
+    F = pd.read_csv(src / "per_fold.csv")
+    F = F[F.kind == "perm_within"].copy()
+    key = ["repeat", "fold", "element", "subset"]
+    F["rank"] = F.groupby(key).value.rank(ascending=False, method="first")
+    ties = int(F.duplicated(key + ["value"]).sum())
+    nf = F[["repeat", "fold"]].drop_duplicates().shape[0]
+    G = (F.assign(top3=F["rank"] <= 3, top1=F["rank"] == 1).groupby(["element", "subset", "z", "zone"], sort=False)
+         .agg(top3=("top3", "sum"), top1=("top1", "sum"), mean_rank=("rank", "mean"), mean_importance=("value", "mean")).reset_index())
+    G.to_csv(an / "top3_counts.csv", index=False)
+    g = G.set_index(["element", "subset", "z"])
+    zn = F.drop_duplicates("z").sort_values("z")
+    T = pd.DataFrame([{"Zone": name, **{f"{t}, {SUB[sub]}": f"{int(g.loc[(t, sub, z)].top3)} ({g.loc[(t, sub, z)].mean_rank:.1f})"
+                                       for t in EL for sub in SUB}} for z, name in zip(zn.z, zn.zone)])
+    L = ["# A3.7 follow-up (descriptive): how often a zone is among the top 3 under permutation (a)", "",
+         f"hv2bench {__version__}, git {git_info(ROOT)['git_hash']}. Input: {A.rel(src)}/per_fold.csv (saved outputs of the A3.7 "
+         f"run; no prediction, no fit). Cell = number of folds (of {nf}) in which the zone has one of the three largest "
+         "permutation importances (within-S2-group permutation) of that fold; in brackets the mean rank over the folds "
+         f"(1 = largest of 15). Each column sums to {3 * nf}. Tied values: {ties}. Per S2 group: importance on that group's test "
+         "plots. No threshold; nothing here changes the registered labels of A3.7."
+         + (" **SMOKE RUN: labels permuted, repeat 0 only; the numbers mean nothing.**" if args.smoke else ""), "",
+         md_table(T), "", "Top-1 counts and mean importance: top3_counts.csv.", ""]
+    (an / "table.md").write_text("\n".join(L), encoding="utf-8")
+    best = {t: G[(G.element == t) & (G.subset == "all")].sort_values("top3", ascending=False).head(3) for t in EL}
+    return {"source": A.rel(src), "folds": nf, "ties": ties, "table": T.to_dict("records"),
+            "summary": "A3.7 top-3 counts (all plots, of %d folds): " % nf + "; ".join(
+                f"{t}: " + ", ".join(f"{r.zone.split(' ')[0]} {int(r.top3)}" for r in best[t].itertuples()) for t in EL)}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--stage", choices=["pred", "reliance"], required=True)
+    ap.add_argument("--stage", choices=["pred", "reliance", "top3"], required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--units-dir", default=str(ROOT / "results/v0.8/a3"))
     ap.add_argument("--data-dir", default=str(ROOT / "data/HYPERVIEW2"))
@@ -343,9 +378,9 @@ def main():
         (out / f"config_reliance_pred_{time.strftime('%Y%m%d_%H%M%S')}_pid{os.getpid()}.json").write_text(json.dumps(cfg, indent=2, default=str))
         stage_pred(args, ctx)
     else:
-        an = out / "analysis" / "reliance" / time.strftime("%Y%m%d_%H%M%S")
+        an = out / "analysis" / args.stage / time.strftime("%Y%m%d_%H%M%S")
         an.mkdir(parents=True, exist_ok=False)
-        res = stage_reliance(args, an, ctx)
+        res = (stage_reliance if args.stage == "reliance" else stage_top3)(args, an, ctx)
         (an / "meta.json").write_text(json.dumps(cfg | {"seconds": round(time.time() - t0, 1), "result": res}, indent=2,
                                                  default=str), encoding="utf-8")
         (out / "run_summary.txt").write_text(("SMOKE (labels permuted): " if args.smoke else "") + res["summary"]
