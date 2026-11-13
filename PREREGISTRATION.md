@@ -1844,3 +1844,15 @@ commit message to a file and check the result of each step before tagging (docs/
 
 **Not changed by these results:** every threshold, the main model B, the index roles, the status of A3.3 and A3.4
 (exploratory) and the registered labels of A3.7. **Not run:** A2.6, the cross-sensor test (A3.8 b), A3.6 / A2.9.
+
+### Note on the tag slip (added 2026-11-13; additions only, nothing above is changed)
+
+Wording given by the user, recorded word for word:
+
+"13 Nov 2026: while tagging the E_Lob amendment, a shell quoting error first placed prereg-v1-a3-elob on the commit
+before 50bd0c6. The tag was deleted and re-created on 50bd0c6 before any E_Lob code was run. Tags are local only."
+
+This fills the gap left in the Tags paragraph of "A3 outcome, part 2". *Checked in the repository on 2026-11-13:*
+`prereg-v1-a3-elob` points to 50bd0c6; the commit before 50bd0c6 is 0f40a7d; no git remote is configured. *Not
+checkable in the repository (the user's statement):* the first placement, the deletion and the time of the
+re-creation, because a lightweight tag keeps no date and tags have no reflog here.
