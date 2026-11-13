@@ -1433,3 +1433,157 @@ Clopper–Pearson intervals are narrower than they should be; rule (a) is theref
 E_KM (a cell is more easily "below" or "above"). No correction is applied. The lab-vs-satellite limitation of
 A3.5 applies: the moisture response of four laboratory soils is assumed to hold for the HYPERVIEW2 plots
 (*unsourced*, our choice, A2.4).
+
+### A4 (exploratory; 2026-11-13; additions only; tag `prereg-v1-a4`)
+
+**Shapley attribution of the whole-spectrum moisture effect of the main model B over six band groups.**
+
+**Status: exploratory and descriptive.** A4 has no hypothesis, no threshold and no success criterion. Nothing in it
+can support a claim that a band group "causes" the loss of accuracy under moisture, and nothing in it changes the
+A3.7 labels, the A3.3 and A3.4 status (exploratory), the main model B or any registered threshold. No new model
+family; no fit. Every prediction is made with the saved fitted models of the 15 full B fits (A3.0 (h)).
+**Registered before any A4 code exists:** when this section was committed there was no script, function or test
+for A4 in the repository (the draft, reports/a4_draft.md, is text only).
+
+**What was known when A4 was written.** Everything in "A3 outcome, part 1", and the later A3 runs that are not yet
+in an outcome note: A3.0 (h), A3.5, E_Lob, and the A3.7 reliance analysis
+(runs/20261113_110117_v08_a37_reliance; results/v0.8/a3/analysis/reliance/20261113_110119/table.md) with its
+top-3 follow-up (runs/20261113_111511_v08_a37_top3). From A3.7:
+
+- every one of the 15 zones passes both 0.02 thresholds for Cu and Zn, so the two labels do not single out a zone;
+- the single-zone wet perturbations are far from additive: the 15 single-zone changes in nMSE at m4 sum to 7.25
+  (Cu) and 6.19 (Zn), against 0.47 and 0.61 for the whole-spectrum copy;
+- under permutation, zones Z4 and Z11 are most often among the top three for Cu, and Z11, Z4 and S2-VNIR for Zn;
+  in the one-pixel S2 group the order differs for Zn (Z1 and Z2 lead).
+
+Also known: on the Lobell-transfer copies at 23 vol% the mean absolute change of B's prediction per plot is about
+10% (Cu) and 28% (Zn) (runs/20261113_102418_v08_a3_lobdesc). **Not known:** any value of a coalition other than the
+empty one, a single A3.7 zone and the whole spectrum; any Shapley value.
+
+**Reason for A4.** A3.7 (b) wets one zone and leaves the rest as observed. B reads its PRISMA input through a PCA
+over all 180 bands and its S2 input through a scaler and a PCA over all 12 bands
+(hv2bench/hv2bench/models_classical.py:338-341, :346-349), so a spectrum that is wet in one zone only has a shape
+these transforms never saw, and the single-zone numbers cannot be added up to the effect of wetting the whole
+spectrum. A4 asks a narrower question that does have an additive answer: **how is the whole-spectrum change in
+nMSE split between six band groups**, when every order in which the groups could be wetted is given the same
+weight. That is the Shapley value (Shapley 1953) of a game whose players are the band groups.
+
+**Attribution is to input regions, not to model features.** Every perturbation is applied to the raw test inputs
+(PRISMA patch mean, S2 soil-masked mean) **before** the model's stored S2 scaler and its two stored PCAs, which
+are then applied unchanged, as in A3.7. A group's value therefore says how much of the change in error comes from
+wetting that wavelength region of the input. It does not say which PCA component, raw band or tree split carries
+the effect, and it is not an importance of a model feature.
+
+**A4.1 Groups (players).** Six groups that together hold every input the Cu and Zn models read: the 180 PRISMA
+bands of B's input (A3.0) and the 12 S2 bands. Zones as in A3.7.
+
+| Group | A3.7 zones | nm | Input bands |
+|---|---|---|---|
+| VIS | Z1 | 400–700 | 37 |
+| NIR | Z2–Z4 | 700–1273 | 55 |
+| SWIR-1 | Z5–Z8 | 1273–1323 and 1518–1808 | 32 |
+| SWIR-2 | Z9–Z13 | 2040–2500 (to band 225, 2463 nm) | 56 |
+| S2-VNIR | S2-VNIR | B01–B09 | 10 |
+| S2-SWIR | S2-SWIR | B11, B12 | 2 |
+
+- The groups follow physical regions of the spectrum: the visible, the near infrared up to the 1400 nm water
+  window, the short-wave infrared between the two water windows, the short-wave infrared beyond the 1900 nm
+  window, and the same split for Sentinel-2 at 1000 nm. Their edges are A3.7 zone edges.
+- **When they were set:** by the user in the request of 13 Nov 2026 that also asked for the A3.7 top-3 table, i.e.
+  before that table was computed (first computed in run 20261113_111511_v08_a37_top3). They were set after the
+  A3.7 per-zone table had been seen. No result was used to move an edge.
+- Groups are identified by wavelength range only; no feature name is attached (A3.7).
+- The result depends on the grouping: another split of the same bands gives other values. No second grouping is
+  run.
+
+**A4.2 Value of a coalition.** For an outer fold (r, f), an element t (Cu, Zn) and a set S of groups, the columns
+of the groups in S are replaced by their wet values and every other column stays as observed; v(S) = nMSE(inputs
+with S wet) − nMSE(as observed), nMSE = MSE / MSE of the training-fold mean (item 1), on the test plots of the
+fold; v(∅) = 0. Two value functions, never pooled:
+
+- **Primary: MARMIT m4** (L = 0.052 mm, ε = 1), applied to the spectra clipped at 0, exactly as in A3.7 (b) and
+  A3.1.
+- **Second, descriptive: Lobell-transfer at 23 vol%** (E_Lob; the factors of the A3.5 run, unchanged: the clipped
+  as-observed spectrum times the soil's factor). One game per soil (four games per fold); the Shapley values are
+  computed per soil and averaged over the four soils (the same as the Shapley value of the averaged game, since
+  the value is linear in v). Per-soil values are written to the output. The lab-vs-satellite limitation of A3.5
+  applies.
+
+v(all six groups) is the whole-spectrum change of A3.1 / A3.7 (m4) and of the A3.5 run (E_Lob): the 50 PRISMA
+bands outside the six groups are not read by the Cu and Zn models, so wetting them changes no prediction (checked,
+A4.5). 2⁶ = 64 coalitions per game, 63 of them new predictions; 5 games per fold (m4 and four soils); 15 folds
+(grouped 5×3); the full fit of each fold.
+
+**A4.3 Shapley value.** For group i among the n = 6 groups N:
+
+φ_i = Σ over S ⊆ N∖{i} of |S|! (n − |S| − 1)! / n! · [v(S ∪ {i}) − v(S)]
+
+computed exactly from the 64 values (no sampling, no random seed), per fold, element, plot subset and game. By
+construction Σ_i φ_i = v(N) (efficiency).
+
+**A4.4 Report** (Cu and Zn; all test plots, S2 full-mask, S2 one-pixel; each value function separately):
+
+- φ_i per group: mean ± sample SD over the 15 folds;
+- **share of the total change, free of any denominator:** the same Shapley formula applied to the change in the
+  sum of squared errors (mg/kg)² in place of nMSE; share_i = (sum over the 15 folds of φ_i) / (sum over the 15
+  folds of v(N)), in percent. The six shares sum to 100%. The range of the per-fold shares is given next to it;
+- next to it, the two extreme terms of the same sum: v({i}), the group wetted alone, and v(N) − v(N∖{i}), the
+  group wetted last; and v(N);
+- the number of folds (of 15) in which each group has the largest φ_i;
+- **per S2 group: the A3.7 denominator.** The nMSE of a subset = MSE over the subset's test plots / MSE of the
+  training-fold mean (whole training fold) over the same plots. nMSE is a mean over plots divided by a constant,
+  so a subset's values are again an exact Shapley split of that subset's whole-spectrum change. The shares above
+  do not depend on this choice;
+- **squared-error sums:** for every fold, subset, game and coalition the sum of squared errors, the number of
+  plots and the denominator are written to the output, so any other normalisation can be computed from them.
+
+No threshold, no "relied on" or "sensitive" label, no ranking rule. A negative φ_i is reported as it is (wetting
+that group lowers the error on average over the orders).
+
+**A4.5 Checks (all must hold, else stop and report).**
+
+- *Saved models:* each of the 15 models reproduces its stored as-observed predictions, its stored whole-spectrum
+  m4 predictions (all six groups wet) and its stored Lobell-transfer predictions at 23 vol% for each soil (all six
+  groups wet); max |difference| ≤ 1e-9 mg/kg (A3.0 (h); results/v0.8/a3/lob_units).
+- *Additivity:* per fold, element, subset and game, |Σ_i φ_i − v(N)| ≤ 1e-9 (nMSE), and the same relative to
+  v(N) for the squared-error sums. With v(N) tied to the stored units by the first check, the six values sum to
+  the whole-spectrum change.
+- *Formula:* a unit test on synthetic games, written and run before any real coalition is evaluated: an additive
+  game returns each player's own term; a player that changes nothing gets 0; two interchangeable players get equal
+  values; the values sum to v(N) for a random game.
+- *Agreement with A3.7:* v(N) per fold (m4) equals the whole-spectrum column of the A3.7 interaction table, and
+  v({VIS}), v({S2-VNIR}), v({S2-SWIR}) equal the A3.7 (b) values of Z1, S2-VNIR and S2-SWIR (max |difference| ≤
+  1e-9).
+- *Permuted-label check, before the real labels are used:* the analysis is run once with the labels permuted
+  (fixed seed 12345, repeat 0), as for A3.1–A3.7. It must run to the end and pass the additivity check; its numbers
+  are not a result. The code is committed before the run on the real labels.
+
+**A4.6 Order, cost and logging.** (1) code and unit test; (2) predictions: 5 × 63 coalitions × about 375 test
+plots × 15 saved models, no label used, one resumable file per fold (*estimate, unverified:* about 95 s per fold,
+the time of the A3.7 run for a similar number of input variants); (3) permuted-label check; (4) commit; (5) the
+analysis. Every run is logged (runs/<timestamp>_<name>/, one line in runs/RUNS.md) and writes to a new folder
+under results/v0.8/a4/. No earlier output is overwritten.
+
+**Limitations, stated with every A4 result.**
+
+- An attribution device, not a physical state: a coalition is a spectrum that is wet in some groups and dry in
+  others, which does not occur (as in A3.7 (b)). The Shapley value averages over such inputs.
+- It attributes the change in *error of this model* to regions of the *input*; it says nothing about which soil
+  property or absorption feature is involved, nor which model feature carries the effect.
+- Exact for these six groups only; groups differ in size (2 to 56 bands), and the value of a group is not
+  divided by its number of bands.
+- Two simulated moisture changes at one level each (MARMIT m4; Lobell-transfer 23 vol%), on plots whose own field
+  moisture is unknown. They are not pooled and need not agree.
+- Fold SDs describe the spread over 15 folds that share plots; no test is attached.
+
+**References added by A4** (DOIs checked against Crossref on 2026-11-13, reports/web_cache/refs/):
+
+- Shapley (1953). A value for n-person games. In *Contributions to the Theory of Games II* (AM-28), pp. 307–317.
+  https://doi.org/10.1515/9781400881970-018 (title and DOI checked; page numbers from memory, *unverified*;
+  content not read: the formula above is the standard one)
+- Štrumbelj, Kononenko (2014). Explaining prediction models and individual predictions with feature
+  contributions. *Knowl. Inf. Syst.* https://doi.org/10.1007/s10115-013-0679-x (Shapley values for model
+  explanation; title and DOI checked, content not read)
+- *Unsourced:* applying the Shapley value to groups of spectral bands with a wet / as-observed switch and the
+  change in nMSE as the value. Search terms: "grouped Shapley", "Shapley effects", spectral bands, robustness;
+  Owen values; Lundberg & Lee 2017 (SHAP).
