@@ -15,6 +15,7 @@ committed), data/Sentinel2_SRF (ESA COPE-GSEG-EOPG-TN-15-0007 v4.0; never commit
     python analysis_v08_a3b.py --stage elob    --out ...                A3.3 and A3.4 on E_Lob (layout: tag prereg-v1-a3-elob)
     python analysis_v08_a3b.py --stage bands   --out ...                B's highest band; band responses at the file end
     python analysis_v08_a3b.py --stage lobboot --out ...                plot bootstrap of the per-S2-group transfer coverage
+    python analysis_v08_a3b.py --stage diag    --out ...                POST-HOC, not registered: residual and scale per S2 group
 
 Every analysis stage writes to a NEW folder <out>/analysis/<stage>/<timestamp>/. --smoke (lobell, budget) permutes the
 labels and uses repeat 0 only.
@@ -1340,9 +1341,116 @@ def stage_lobboot(args, an, ctx):
                                    for t in EL for s in ("s2_full", "s2_1px"))}
 
 
+# ============================================================================ diag: post-hoc diagnostic (not registered)
+DIAG_CONDS = {"obs": "as observed", "m4": "MARMIT m4", "lob23": "Lobell-transfer 23 vol% (mean of four soils)"}
+
+
+def stage_diag(args, an, ctx):
+    """POST-HOC, NOT REGISTERED, descriptive: why the reference method under-covers full-mask plots and over-covers
+    one-pixel plots when the input is wet. From saved predictions only (B units, Lobell prediction units).
+
+    Reference method = Mondrian normalised CV+ by S2 group, 90%. Per outer fold and element, exactly as in A3.1:
+    calibration scores |z - mu| / (sigma-hat + beta) of the as-observed training plots (inner CV+ models), beta = 0.1 x
+    median sigma-hat; the group's calibrated quantile q = the k_upper-th smallest score of that S2 group.
+    For a test plot (choices made for this diagnostic; CV+ itself uses the five inner models one by one):
+      residual  = |z - mean over the five inner models of their target-space prediction|
+      scale     = mean over the five inner models of (sigma-hat + beta)
+      score     = residual / scale
+    (a) per plot: residual wet / residual as observed; median over the group's plots.
+    (b) per plot: scale wet / scale as observed; median.
+    (c) 90th percentile of the score, wet and as observed, next to q (mean over the folds).
+    Medians and percentiles are taken over the plots of a repeat (every plot once), then averaged over the repeats;
+    Lobell-transfer: per soil, then the mean of the four soils. Coverage = the reference method's own interval."""
+    Y, g_s2 = ctx["Y"], ctx["g_s2"]
+    Lb = lob_setup(ctx["b"])
+    LU = load_lob_units(args, ctx, Lb)
+    conds = [("obs", None), ("m4", None)] + [(f"s{s}v23", s) for s in sorted(Lb["dry"])]
+    rows = []
+    for r in ctx["reps"]:
+        for f in range(5):
+            full, inner, te, cal, k_of = A.fold_units(ctx["units"], r, f)
+            linner = [LU[f"B__r{r}f{f}__inner{k}"] for k in range(A.INNER_K)]
+            mp = C.merge_groups(g_s2[cal], A.S2_ORDER)
+            cg, tg = np.array([mp[x] for x in g_s2[cal]]), np.array([mp[x] for x in g_s2[te]])
+            for t in EL:
+                z_cal, mu_cal, sd_cal = A.obs_cal(inner, Y, cal, t)
+                beta = 0.1 * float(np.median(sd_cal))
+                Rn = np.abs(z_cal - mu_cal) / (sd_cal + beta)
+                q = {g: float(C._kth_smallest(Rn[cg == g], C.k_upper(int((cg == g).sum()), 0.1))) for g in np.unique(cg)}
+                z = C.to_target(Y[te, A.TARGETS.index(t)], t)
+                for name, soil in conds:
+                    if name == "obs":
+                        mu_k, sd_k = A.te_k(inner, t, "obs", "-")
+                    elif name == "m4":
+                        mu_k, sd_k = A.te_k(inner, t, "moisture", "m4")
+                    else:
+                        mu_k = np.stack([u[f"{t}__mu_te@lob@{name}"] for u in linner])
+                        sd_k = np.stack([u[f"{t}__sd_te@lob@{name}"] for u in linner])
+                    lo, hi = C.mondrian_cvplus(mu_k, k_of, Rn, 0.1, cg, tg, sd_k + beta)
+                    res, scale = np.abs(z - mu_k.mean(0)), (sd_k + beta).mean(0)
+                    rows.append(pd.DataFrame(dict(repeat=r, fold=f, sample_index=te, element=t, g_s2=g_s2[te], cond=name,
+                                                  res=res, scale=scale, score=res / scale, q=[q[g] for g in tg],
+                                                  cov=(lo <= z) & (z <= hi), merged=len(set(mp.values())) < 2)))
+    D = pd.concat(rows, ignore_index=True)
+    ob = D[D.cond == "obs"][["repeat", "sample_index", "element", "res", "scale"]].rename(columns={"res": "res_obs", "scale": "scale_obs"})
+    D = D.merge(ob, on=["repeat", "sample_index", "element"], validate="many_to_one")
+    D["res_ratio"], D["scale_ratio"] = D.res / D.res_obs, D.scale / D.scale_obs
+    D.to_parquet(an / "per_plot.parquet", index=False)
+    G = (D.groupby(["element", "g_s2", "cond", "repeat"])
+         .agg(n=("score", "size"), res_ratio=("res_ratio", "median"), scale_ratio=("scale_ratio", "median"),
+              res_median=("res", "median"), scale_median=("scale", "median"), p90=("score", lambda x: float(np.percentile(x, 90))),
+              score_median=("score", "median"), q=("q", "mean"), coverage=("cov", "mean"), share_below_q=("score", lambda x: np.nan))
+         .reset_index())
+    sb = D.assign(b=D.score <= D.q).groupby(["element", "g_s2", "cond", "repeat"]).b.mean().rename("share_score_le_q").reset_index()
+    G = G.drop(columns="share_below_q").merge(sb, on=["element", "g_s2", "cond", "repeat"])
+    M = G.groupby(["element", "g_s2", "cond"]).mean(numeric_only=True).drop(columns="repeat").reset_index()
+    lob = M[M.cond.str.startswith("s")].groupby(["element", "g_s2"]).mean(numeric_only=True).reset_index().assign(cond="lob23")
+    M.to_csv(an / "diag_by_condition.csv", index=False)
+    T_ = pd.concat([M[M.cond.isin(["obs", "m4"])], lob], ignore_index=True)
+    T_.to_csv(an / "diag_table.csv", index=False)
+    rr = []
+    for t in EL:
+        for g in ("s2_full", "s2_1px"):
+            for c, cname in DIAG_CONDS.items():
+                x = T_[(T_.element == t) & (T_.g_s2 == g) & (T_.cond == c)].iloc[0]
+                rr.append({"Element": t, "S2 group": A.SUBSETS[g], "Input": cname,
+                           "(a) |residual|, wet / as observed (median)": "–" if c == "obs" else f"{x.res_ratio:.2f}",
+                           "(b) scale, wet / as observed (median)": "–" if c == "obs" else f"{x.scale_ratio:.2f}",
+                           "(c) 90th percentile of |residual| / scale": f"{x.p90:.2f}", "Calibrated quantile of the group": f"{x.q:.2f}",
+                           "Coverage of the 90% interval": f"{x.coverage:.3f}",
+                           "_t": t, "_g": g, "_c": c, "_a": float(x.res_ratio), "_b": float(x.scale_ratio), "_p90": float(x.p90), "_q": float(x.q)})
+    T = pd.DataFrame(rr)
+    show = [c for c in T.columns if not c.startswith("_")]
+    T[show].to_csv(an / "table.csv", index=False)
+    L = ["# Post-hoc diagnostic (NOT REGISTERED, descriptive): the reference method per S2 group when the input is wet", "",
+         f"hv2bench {__version__}, git {git_info(ROOT)['git_hash']}. **This analysis is not in PREREGISTRATION.md. It was "
+         "asked for after the A3.1, A3.5 and E_Lob results had been seen. No threshold, no test, no claim.** Main model B, "
+         f"{5 * len(ctx['reps'])} folds, saved predictions only (no fit, no new prediction)."
+         + (" **SMOKE RUN: labels permuted, repeat 0 only; the numbers mean nothing.**" if args.smoke else ""), "",
+         "Reference method = Mondrian normalised CV+ by S2 group, 90%, calibrated on the as-observed training plots. The "
+         "interval of a test plot is about prediction ± (calibrated quantile of its group) × scale, scale = σ̂ + β "
+         "(per-tree SD plus the fold's constant). A plot is covered when its own |residual| / scale is below the "
+         "calibrated quantile. So coverage under moisture depends on whether the residual grows faster (under-coverage) or "
+         "slower (over-coverage) than the scale. Target space (log). For this diagnostic a test plot's residual uses the "
+         "mean prediction of the five inner CV+ models and its scale their mean scale (the interval itself uses the five "
+         "models one by one). Medians and percentiles over the plots of a repeat, mean over the repeats; Lobell-transfer: "
+         "per soil, then the mean of the four soils.", "", md_table(T[show]), "",
+         "Per soil, medians of the residual and of the scale, share of plots with score ≤ quantile: diag_by_condition.csv, "
+         "diag_table.csv. Per plot: per_plot.parquet.", "",
+         "Limits: descriptive and post hoc; simulated moisture on plots whose own field moisture is unknown. "
+         + LIMIT, ""]
+    (an / "table.md").write_text(chr(10).join(L), encoding="utf-8")
+    g = T.set_index(["_t", "_g", "_c"])
+    return {"table": T[show].to_dict("records"),
+            "summary": "post-hoc diagnostic (not registered), reference method at m4, |residual| ratio / scale ratio: "
+                       + "; ".join(f"{t} {A.SUBSETS[s]} {g.loc[(t, s, 'm4'), '_a']:.2f} / {g.loc[(t, s, 'm4'), '_b']:.2f}"
+                                   for t in EL for s in ("s2_full", "s2_1px"))}
+
+
 # ============================================================================ main
 STAGES = {"budget": stage_budget, "lobfit": stage_lobfit, "lobell": stage_lobell, "lobdesc": stage_lobdesc,
-          "elob": stage_elob, "bands": stage_bands, "lobboot": stage_lobboot}
+          "elob": stage_elob, "bands": stage_bands, "lobboot": stage_lobboot,
+          "diag": stage_diag}
 
 
 def main():
