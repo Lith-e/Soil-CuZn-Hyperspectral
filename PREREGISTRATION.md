@@ -1253,3 +1253,124 @@ is said only where the paper or thesis text was read for the point cited):
   titles checked; co-author lists from memory, *unverified*; to be replaced by the citation the file asks for)
 - Bablet (2018), Lobell & Asner (2002), Clopper & Pearson (1934), Vovk (2013), Lei et al. (2018), Nadeau & Bengio
   (2003): already listed.
+
+### A3 outcome, part 1 (note added 2026-11-13, after the first A3 runs; additions only, nothing above is changed)
+
+Results of A3.0 (f), A3.8 (a), A3.1, the simulated part of A3.2, A3.3 and A3.4. All come from the saved units and
+fitted models of the one B refit (runs/20261112_1038*_v08_a3_fit_w1 to w4); nothing was refitted. Code:
+hv2bench/scripts/analysis_v08_a3.py (commits b52c543, 3c7eea6). Still open and not in this note: A3.0 (h) budget
+curve, A3.2 V3, A3.5, A3.6, A3.7 and the Lobell-transfer set E_Lob of A3.1, A3.3 and A3.4.
+
+| Item | Source table | Run |
+|---|---|---|
+| A3.0 (f), A3.8 (a) | results/v0.8/a3/analysis/tables/20261112_155401/table.md | runs/20261112_155359_v08_a3_tables |
+| A3.1 | results/v0.8/a3/analysis/coverage/20261112_155404/table.md | runs/20261112_155402_v08_a3_coverage |
+| A3.2 (V1, V2) | results/v0.8/a3/analysis/index/20261112_155439/table.md | runs/20261112_155437_v08_a3_index |
+| A3.3, A3.4 | results/v0.8/a3/analysis/calib/20261112_155821/table.md | runs/20261112_155820_v08_a3_calib |
+
+**A3.0 (f) Accuracy of the main model B: unchanged by the band rule.** Grouped 5×3, 15 folds, nMSE mean ± SD.
+
+| Model | PRISMA bands | Cu | Zn |
+|---|---|---|---|
+| v0.4.1 winner | 186 | 0.538 ± 0.032 | 0.374 ± 0.031 |
+| A: zero bands removed | 183 | 0.534 ± 0.035 | 0.377 ± 0.030 |
+| **B: rule applied (main model)** | 180 | 0.534 ± 0.032 | 0.372 ± 0.029 |
+
+Mean fold difference with the two-sided 95% Nadeau–Bengio interval: B − v0.4.1 winner Cu −0.004 [−0.018, +0.010],
+Zn −0.002 [−0.014, +0.010]; B − A Cu +0.000 [−0.010, +0.011], Zn −0.005 [−0.017, +0.008]. Descriptive; B has no
+six-element score (A3.0 (g)). The exact-match tests of A3.0 (g) passed before the refit. The 75 saved inner models,
+reloaded for A3.3, reproduced their stored predictions (largest difference 3.6e-15 mg/kg).
+
+**A3.8 (a) A2 moisture table under the A3.0 band set (descriptive; the A2 verdict stays NOT SUCCESS).** Change in
+(Cu + Zn)/2 nMSE against the same model's as-observed value, mean over the levels of each held-out moisture model,
+mean ± SD over 15 folds; difference from B with the 95% Nadeau–Bengio interval.
+
+| Model | As observed, Cu / Zn | MARMIT m5–m6: change | difference from B | Kubelka–Munk k1–k4: change | difference from B |
+|---|---|---|---|---|---|
+| B (comparator) | 0.534 / 0.372 | 0.536 ± 0.047 | – | 0.466 ± 0.029 | – |
+| augmentation only | 0.558 / 0.401 | 0.351 ± 0.031 | −0.185 [−0.246, −0.123] | 0.397 ± 0.031 | −0.069 [−0.098, −0.040] |
+| winner + CLR | 0.581 / 0.423 | 0.619 ± 0.101 | +0.083 [−0.062, +0.228] | 0.372 ± 0.029 | −0.094 [−0.132, −0.056] |
+| winner + SG derivative | 0.551 / 0.395 | 0.523 ± 0.047 | −0.013 [−0.072, +0.046] | 0.407 ± 0.055 | −0.059 [−0.115, −0.003] |
+
+The two held-out moisture models still rank the methods differently, as in the pilot: augmentation only changes
+least under MARMIT m5–m6, winner + CLR changes least under Kubelka–Munk. No claim is attached to any interval.
+
+**A3.1 Coverage under simulated moisture.** Intervals calibrated on the as-observed plots; 1,876 plots per repeat
+and level; coverage with the mean per-repeat Clopper–Pearson 95% interval. "Below" / "above" = the CI lies below /
+above the nominal level.
+
+*Reference method (Mondrian normalised CV+, G_S2), 90%, range of the coverage over the levels:*
+
+| Element | As observed | MARMIT m1–m4 | MARMIT m5–m7 | Kubelka–Munk k1–k4 | Width at m4 / k4 (× as observed) |
+|---|---|---|---|---|---|
+| Cu, overall | 0.910 | 0.891–0.909, none below | 0.919–0.923, all above | 0.894–0.902, none below | 1.49× / 1.52× |
+| Zn, overall | 0.910 | 0.876–0.892, m1 and m2 below | 0.902–0.907, none below | 0.873–0.903, k1 and k2 below | 1.63× / 1.67× |
+
+*The same, split by S2 group. The overall figures hide two opposite errors:*
+
+| Element | S2 group | As observed | MARMIT m1–m7 | Kubelka–Munk k1–k4 | Largest width (× as observed) |
+|---|---|---|---|---|---|
+| Cu | full-mask (1,502 plots) | 0.909 | 0.879–0.913; below at m1, m2 | 0.878–0.888; below at k1, k3, k4 | 1.60× |
+| Cu | one-pixel (374 plots) | 0.914 | 0.939–0.963; above at every level | 0.947–0.961; above at every level | 1.64× |
+| Zn | full-mask | 0.911 | 0.851–0.890; below at m1–m5 | 0.855–0.885; below at k1–k3 | 1.62× |
+| Zn | one-pixel | 0.907 | 0.971–0.978; above at every level | 0.947–0.977; above at every level | 2.36× |
+
+- In the full-mask group the reference method under-covers when the input is wet (lowest: Zn 0.851 at m2). In the
+  one-pixel group it over-covers at every level, with intervals up to 2.4 times as wide for Zn.
+- The 80% intervals show the same pattern (Zn under MARMIT: full-mask 0.747–0.796, one-pixel 0.925–0.957).
+- Plain CV+ (no per-tree SD in the score) loses coverage at every level: at 90%, overall, Cu 0.773–0.833 and Zn
+  0.714–0.802 under MARMIT, Cu 0.773–0.805 and Zn 0.749–0.764 under Kubelka–Munk. All 44 of its overall wet cells
+  are below nominal. Of all 528 wet cells (4 methods, 2 nominal levels, 3 subsets, 22 element × level pairs), 278
+  are below nominal.
+- As registered, this measures the size of an expected drop; no test is attached. Levels are never pooled, and the
+  two moisture models are never pooled.
+
+**A3.2 Moisture index, simulated part: the primary index I_P (NINSOL) is not validated.**
+
+| Index | o | V1 within plot (sanity) | V2: Spearman ρ, MARMIT, full-mask / one-pixel | V2: Kubelka–Munk, full-mask / one-pixel | V2 (decisive; needs \|ρ\| ≥ 0.5 in all four) |
+|---|---|---|---|---|---|
+| I_P (primary) | −1 | fails (Kubelka–Munk: sign o in 93.6% of plots, 67.9% of the one-pixel plots; needs 95%) | −0.952 / −0.303 | −0.960 / −0.197 | **fails** |
+| I_P2 (sensitivity) | +1 | holds | +0.813 / +0.410 | +0.940 / +0.645 | **fails** |
+| I_S2 (S2 version, sensitivity) | +1 | holds | +0.751 / +0.731 | +0.939 / +0.798 | holds |
+
+- I_P fails V2 in the one-pixel S2 group for both moisture models. By the A3.2 rule its status is **not validated**,
+  and V3 cannot change that. I_P2 fails V2 as well (MARMIT, one-pixel group) and is not promoted (A3.2).
+- Consequence, as registered: A3.3 and A3.4 were run with I_P and are reported **as exploratory. No success is
+  claimed for them**, whatever their rules give.
+
+**A3.3 Moisture-aware calibration: exploratory.** M1 with I_P, calibrated on MARMIT copies only, evaluated on
+Kubelka–Munk (E_KM). 90% is the primary level.
+
+| Method | Element | Level | (a) cells whose CI contains nominal (need 11 of 12) | Lowest cell | (b) width × reference, E_obs / E_KM | Rule |
+|---|---|---|---|---|---|---|
+| M1 with I_P | Cu | 90% | 11 (of 11 non-empty) | 0.898 | 1.008 / 1.001 | met |
+| M1 with I_P | Zn | 90% | 9 (two cells above nominal: k3 and k4, wettest bin) | 0.889 | 0.997 / 1.081 | **not met** |
+| M1 with I_P | Cu | 80% | 8 | 0.777 | 1.011 / 0.976 | not met |
+| M1 with I_P | Zn | 80% | 10 | 0.667 | 0.984 / 1.059 | not met |
+| reference method, same cells | Cu / Zn | 90% | 10 / 5 | 0.888 / 0.865 | 1 / 1 | not met / not met |
+
+- Under the rule, Cu is met and Zn is not met at 90%. **Because I_P is not validated, this is an exploratory
+  result and no claim of restored coverage is made, for Cu either.**
+- Overall on E_KM at 90%, M1 covers Cu 0.901–0.907 and Zn 0.904–0.922 (reference: Cu 0.894–0.902, Zn 0.873–0.903)
+  at nearly the same width. M2 and M1 with I_P2 or I_S2 do not meet the rule for either element.
+
+**Reading of the "11 of the 12 cells" rule when a cell is empty (fixed before the real labels were used).** The
+rule did not say what to do with a cell that holds no test copy. This happened: wet copies move out of the driest
+index bin, so the cell (k4, driest bin) is empty in every repeat, and (k3, driest bin) holds 1.7 copies per repeat
+on average. Reading adopted: an empty cell has no CI, so it cannot be one of the cells whose CI contains nominal;
+**it counts as a miss**, and the number of non-empty cells is printed. The reading was found in the permuted-label
+code check and committed (3c7eea6) before the calibration stage was run on the real labels. It matters for the Cu
+row above: 11 of 11 non-empty cells contain nominal, which meets "at least 11 of the 12" only because one miss is
+allowed. Had an empty cell made the rule fail outright, Cu would be not met.
+
+**A3.4 "Too wet to trust" flag: no flag is set; exploratory.** In all 15 folds, in both S2 groups, for Cu and Zn
+and for each of the three indices, no trailing run of index bins has coverage below 0.80 on the MARMIT calibration
+copies, so τ = +∞ everywhere. The reference method's 90% coverage over the whole calibration set (as-observed
+plots and copies) is 0.888 (Cu, full-mask), 0.927 (Cu, one-pixel), 0.876 (Zn, full-mask) and 0.947 (Zn,
+one-pixel). No test copy and no as-observed plot is flagged (flag rate 0). The registered check then prints
+"passes" on E_KM for both elements, but the result is empty: with nothing flagged, condition (ii) never applies
+and condition (i) is the overall coverage of A3.1. **No working flag exists and none is claimed.** In these
+simulations coverage under the reference method does not fall to the fixed trigger level (nominal − 0.10) as the
+index rises.
+
+**Not changed by these results:** every threshold, the main model B, the index roles and the order of A3.9.
