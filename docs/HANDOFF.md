@@ -1,8 +1,8 @@
 # Handoff: hv2bench (state on 2026-11-13)
 
 For a new session or collaborator. Read this, then CLAUDE.md (working rules) and PREREGISTRATION.md
-(registered analysis; amendments A1, A2, A3 and the E_Lob layout amendment; outcome notes for A2 and A3
-part 1). This is a working document, not a record of results: the numbers of record are in
+(registered analysis; amendments A1, A2, A3, the E_Lob layout amendment and A4; outcome notes for A2 and for A3
+parts 1 and 2). This is a working document, not a record of results: the numbers of record are in
 PREREGISTRATION.md and in the run folders. Code: `hv2bench/` (package), `hv2bench/scripts/` (runners),
 `scripts/` (wrappers, downloads). Environment: `.venv` only (Python 3.12, uv).
 
@@ -33,8 +33,11 @@ descriptive analyses around one fixed model.
   Dupiau et al. 2022 and Lobell & Asner 2002. Download and SHA-256: runs/20261112_102412_download_lobell.
 - **Sentinel-2 response functions** (ESA, v4.0): `data/Sentinel2_SRF/` (git-ignored, no redistribution).
   Used only to bring laboratory spectra to the S2 bands. Needs `openpyxl`.
-- **LUCAS: not opened.** The LUCAS Heavy Metals file has not been provided; there is no `data/LUCAS/`. The
-  LUCAS rows of OSSL have not been used either (JRC licence, A1.2).
+- **LUCAS: file checked, A3.6 not run.** Licence confirmed by the user on 13 Nov 2026 (docs/DATA_LICENCES.md).
+  `data/LUCAS/HeavyMetals (1).xlsx` (git-ignored; SHA-256 e2f4f6c8…f31845, full value in runs/RUNS.md) has two
+  sheets (2009: 21,684 rows; 2018: 995 rows) with NUTS codes, element values and class columns, but **no point
+  identifier and no coordinates**. 0 samples join to the 40,175 LUCAS VisNIR spectra of OSSL, so by the
+  registered 1,000 rule A3.6 / A2.9 is not run. No LUCAS value entered any result.
 
 ## 3. Evaluation protocol
 
@@ -65,6 +68,18 @@ the main model whatever any later result is.
   (106 joblib files, 34 GB, git-ignored) and its predictions `results/v0.8/a3/units/`. **Everything after
   it is prediction only. Do not refit.**
 - Also saved (repeat 0): augmentation only, winner + CLR, winner + SG derivative (the A3.8a models).
+
+**Which space each quantity of B uses** (verified in the code on 13 Nov 2026):
+
+| Quantity | Space | Where |
+|---|---|---|
+| Tree training target (ExtraTrees, band picks, RFE, grid search) | mg/kg (raw labels; no log) | hv2bench/hv2bench/models_classical.py:365, :374-389 |
+| nMSE (A3.0, A3.1 tables, A3.7, A3.8a) | mg/kg | hv2bench/hv2bench/metrics.py:12-22; hv2bench/scripts/analysis_v08_a3.py:121-122 |
+| Conformal residuals, σ̂ and scores | log (log of the mg/kg prediction; each tree's prediction is logged before the SD) | hv2bench/hv2bench/conformal.py:3-7, :39-41, :231-237; item 3 |
+| Conformal intervals | built in log, back-transformed to mg/kg; coverage is the same in both; widths in the A3.1 and A3.3 tables are mg/kg, widths in A3.5 (c) are log | hv2bench/hv2bench/conformal.py:183-188 |
+| Budget curve (A3.0 h) | log (squared error of the log prediction) | hv2bench/scripts/run_budget.py:54; analysis_v08_a3b.py:228 |
+| A4 Shapley | mg/kg (nMSE; shares from squared-error sums in (mg/kg)²) | hv2bench/scripts/analysis_v08_a4.py:200-207 |
+| Post-hoc diagnostic | log (residual and scale σ̂ + β) | hv2bench/scripts/analysis_v08_a3b.py:1356-1358, :1380 |
 - The 15-model benchmark stays as run; its winner row is the v0.4.1 model.
 - Reference points: tuned ExtraTrees score 0.488, best deep model (Grouped Mamba) 0.547 (Phase-0 report,
   runs/20261031_150634_phase0_final).
@@ -84,7 +99,7 @@ only": accuracy within +0.02, held-out moisture loss reduced 21.2 %, below the 4
 run. A2.3 zero-band sensitivity → supplement. A2.8 learning curve flattened. A2.9 LUCAS: not run.
 
 **A3 (2026-11-12): what has been run** (details: "A3 outcome, part 1" in PREREGISTRATION.md for the first
-five rows; the later rows are **not yet in an outcome note**):
+five rows; "A3 outcome, part 2", added 13 Nov 2026, for the later rows):
 
 | Item | State | Short reading | Table |
 |---|---|---|---|
@@ -105,23 +120,27 @@ five rows; the later rows are **not yet in an outcome note**):
 | **A4 (exploratory; tag `prereg-v1-a4`)**: Shapley split of the whole-spectrum moisture effect over six band groups | done, descriptive | SWIR-1 (1273–1808 nm) carries about half to two thirds of the change, S2-VNIR about a quarter to a third, VIS 9–18 %; no threshold, no claim | results/v0.8/a4/analysis/shapley/20261113_115606 |
 | **Post-hoc diagnostic, not registered** (residual and scale per S2 group, reference method) | done, descriptive | wet full-mask Zn: residuals grow slightly faster than the scale (90th percentile of the score 1.40–1.46 against a calibrated quantile of 1.28); one-pixel: the scale grows faster than the upper residuals (score percentile falls below the quantile); no claim | analysis/diag/20261113_120445 |
 
-All paths are under `results/v0.8/a3/`. Standing consequences: because I_P is not validated, **A3.3 and
+| **A3.6 / A2.9 LUCAS join check** (no model) | done: **A3.6 not run** | the file has no point identifier or coordinates; 0 of 21,507 (2009) and 238 (2018) Cu rows join; below the registered 1,000 | results/v0.8/a36/analysis/join/20261113_161315 |
+
+All paths are under `results/v0.8/a3/` unless the row gives another. Standing consequences: because I_P is not validated, **A3.3 and
 A3.4 are exploratory everywhere and no success is claimed**; I_P2 is not promoted; no threshold has been
 changed.
 
 ## 6. Still to run
 
-1. A3.7 reliance analysis: **run on 13 Nov** (row above; code `hv2bench/scripts/analysis_v08_a37.py`, launcher
-   `scripts/v08_a37.sh`; predictions in results/v0.8/a3/reliance_units/). Not yet in an outcome note.
-2. **A3.6 / A2.9 LUCAS lab ceiling: asked for on 13 Nov, not run: blocked.** There is no LUCAS Heavy Metals file
-   (no `data/LUCAS/`), and no written confirmation of the JRC licence (A1.2) is recorded in the repository. To run:
-   the user places the ESDAC file(s) with their documentation in `data/LUCAS/` and confirms the licence in writing.
-   Then: SHA-256 before parsing; join count and join rate first; the ≥ 1,000 rule; below 80 % joined, compare
-   joined and unjoined rows before any model result; aggregate outputs only. No A3.6 code exists yet (the file
-   layout is unknown). LUCAS is aqua regia (near-total), HYPERVIEW2 is Mehlich-3 (extractable).
-3. **"A3 outcome, part 2" note** in PREREGISTRATION.md (additions only): A3.0 (h), A3.2 V3, A3.5, E_Lob,
-   A3.7, A4, and A3.6 if run. Wording goes to the user first.
-4. Not to be started: A2.6; the cross-sensor test (A3.8 b, user's decision of 12 Nov 2026).
+Nothing registered is waiting to run. State on 13 Nov 2026:
+
+1. **"A3 outcome, part 2" is written** (PREREGISTRATION.md, additions only): A3.0 (h), A3.5 with its deviations,
+   I_S2, E_Lob, A3.7, A4, the post-hoc diagnostic, tags, A3.6.
+2. **A3.6 / A2.9: not run by the registered rule** (0 joined samples). To run it later a LUCAS topsoil file with
+   the point identifier (POINT_ID) or coordinates is needed; then repeat `bash scripts/v08_a36.sh hash|inventory|join`
+   first and write a new dated note. Do not match on NUTS region, texture, land cover, pH or OC class.
+3. **Open point for the user: the tag slip.** The outcome note says a tag slip was made and corrected, and lists
+   the commits the six tags point to now, but the repository holds no record of which tag slipped or how it was
+   fixed. If that should be on record, the user gives the wording and it goes in as a dated note.
+4. **Commit order (recorded in part 2):** the budget, A3.5 and top-3 runs were made just before their code was
+   committed. Keep to "commit, then run" from here on.
+5. Not to be started: A2.6; the cross-sensor test (A3.8 b, user's decision of 12 Nov 2026).
 
 ## 7. Where things live
 
@@ -139,11 +158,14 @@ changed.
 | **A3 analyses** (one dated folder per run, `table.md` + CSVs) | results/v0.8/a3/analysis/<stage>/<timestamp>/ |
 | Permuted-label code checks (no real result) | results/v0.8/a3_smoke_analysis/ |
 | Amendment drafts (records, as drafted) | reports/prereg-v1-a2_DRAFT*.md, reports/prereg-v1-a3_DRAFT*.md, reports/a4_draft.md |
+| A3.6 join check (no model) | hv2bench/scripts/a36_join.py, launcher scripts/v08_a36.sh; tables in results/v0.8/a36/analysis/{hash, inventory, join}/ |
+| Licence confirmations | docs/DATA_LICENCES.md |
 | A3 code | hv2bench/scripts/run_v08_a3.py (fits), analysis_v08_a3.py (A3.0–A3.4), analysis_v08_a3b.py (budget, A3.5, E_Lob), analysis_v08_a37.py (A3.7), analysis_v08_a4.py (A4; results in results/v0.8/a4/); launchers scripts/v08_a3*.sh, v08_a4.sh |
 
 ## 8. Open items
 
-1. LUCAS Heavy Metals file (ESDAC) → A3.6 / A2.9.
+1. LUCAS: the file provided cannot be joined (no point identifier, no coordinates). A3.6 / A2.9 needs a file
+   with POINT_ID; its documentation is also needed for the extraction method and the citation (both unverified).
 2. PRISMA per-band FWHMs: not obtained (A1.4 rule used; unverified). EnMAP response file: not found.
 3. Band-to-feature labels (organic matter, Fe oxides, clay, carbonate): **not verified** against the cited
    papers; zones are shown by wavelength range only until they are (A3.7; docs/band_assignments.md does not
@@ -155,8 +177,9 @@ changed.
 ## 9. Data licences
 
 - HYPERVIEW2: non-commercial use only; cite as its README asks.
-- LUCAS (JRC licence): non-commercial research; **no redistribution**; use only after written confirmation
-  (A1.2). Not opened.
+- LUCAS (JRC licence): non-commercial research; **no wholesale redistribution**; cite the source. Written
+  confirmation by the user on 13 Nov 2026 (ESDAC access granted 11 Nov 2026; docs/DATA_LICENCES.md; the email is
+  kept by the user). Raw file in data/LUCAS/ (git-ignored), never committed; aggregates only in outputs.
 - OSSL: CC-BY subsets used (KSSL.SSL, ICRAF.ISRIC).
 - MARMIT repository: no licence in the repository. **No code is used** (`simulate.marmit` was written from
   the published thesis equations, Bablet 2018). **The Lobell_2002 database is used with written

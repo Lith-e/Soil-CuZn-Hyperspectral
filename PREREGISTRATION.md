@@ -1587,3 +1587,260 @@ under results/v0.8/a4/. No earlier output is overwritten.
 - *Unsourced:* applying the Shapley value to groups of spectral bands with a wet / as-observed switch and the
   change in nMSE as the value. Search terms: "grouped Shapley", "Shapley effects", spectral bands, robustness;
   Owen values; Lundberg & Lee 2017 (SHAP).
+
+### A3 outcome, part 2 (note added 2026-11-13, after the remaining A3 runs and A4; additions only, nothing above is changed)
+
+Results of A3.0 (h), A3.2 V3, A3.5, the Lobell-transfer set E_Lob of A3.3 and A3.4, A3.7 and A4, one analysis that
+was not registered, and the outcome of A3.6. All model results come from the saved units and fitted models of the
+one B refit and the repeat-0 A3.8a models; nothing was refitted, no threshold and no method was changed. Code:
+hv2bench/scripts/analysis_v08_a3b.py (commits 0f40a7d, 8b260b3, 906bdfc, 531a314), analysis_v08_a37.py (ec28f80,
+9076876), analysis_v08_a4.py (bef71d8), a36_join.py (71b8ab5). Every analysis that uses the labels was first run
+with permuted labels. The code was committed before the run on the real labels for E_Lob, the two A3.5
+follow-ups, A3.7, A4 and the post-hoc diagnostic; for A3.0 (h), A3.5 and the top-3 table it was committed just
+after the run (deviation 6 under A3.5).
+
+| Item | Source table | Run |
+|---|---|---|
+| A3.0 (h) budget curve | results/v0.8/a3/analysis/budget/20261113_094430/table.md | runs/20261113_094429_v08_a3_budget |
+| A3.5 (a), A3.2 V3, transfer fit | results/v0.8/a3/analysis/lobfit/20261113_094438/table.md | runs/20261113_094436_v08_a3_lobfit |
+| A3.5 (b), (c) | results/v0.8/a3/analysis/lobell/20261113_095915/table.md | runs/20261113_095914_v08_a3_lobell |
+| A3.5 follow-up (per-plot change) | results/v0.8/a3/analysis/lobdesc/20261113_102420/table.md | runs/20261113_102418_v08_a3_lobdesc |
+| A3.5 follow-up (bootstrap) | results/v0.8/a3/analysis/lobboot/20261113_105619/table.md | runs/20261113_105617_v08_a3_lobboot |
+| A3.3, A3.4 on E_Lob | results/v0.8/a3/analysis/elob/20261113_102254/table.md | runs/20261113_102253_v08_a3_elob |
+| A3.7 | results/v0.8/a3/analysis/reliance/20261113_110119/table.md | runs/20261113_110117_v08_a37_reliance |
+| A3.7 follow-up (top 3) | results/v0.8/a3/analysis/top3/20261113_111513/table.md | runs/20261113_111511_v08_a37_top3 |
+| A4 | results/v0.8/a4/analysis/shapley/20261113_115607/table.md | runs/20261113_115605_v08_a4_shapley |
+| Post-hoc diagnostic (not registered) | results/v0.8/a3/analysis/diag/20261113_120445/table.md | runs/20261113_120444_v08_a3_diag |
+| A3.6 file record, inventory, join check | results/v0.8/a36/analysis/{hash/20261113_161249, inventory/20261113_161254, join/20261113_161315}/table.md | runs/20261113_161249_v08_a36_hash, 20261113_161254_v08_a36_inventory, 20261113_161315_v08_a36_join |
+
+**A3.0 (h) Sampling-budget curve of B.** v0.5 Task 5 method, unchanged; as-observed plots; squared error of the
+point prediction in target space (log); mean ± SD over the 3 repeats. The same loop on the v0.4.1 intervals
+reproduces the published v0.5 files (largest difference 2.2e-16).
+
+| Element | Plots chosen by | Squared error left after testing 20% | Area vs random | AUSE |
+|---|---|---|---|---|
+| Cu | per-tree SD σ̂ | 0.628 ± 0.006 | 0.0793 ± 0.0028 | 0.428 ± 0.022 |
+| Cu | random / oracle | 0.800 / 0.276 | – / 0.2292 | – |
+| Zn | per-tree SD σ̂ | 0.560 ± 0.006 | 0.1075 ± 0.0040 | 0.324 ± 0.021 |
+| Zn | random / oracle | 0.801 / 0.271 | – / 0.2298 | – |
+
+Ranking the plots by the model's own uncertainty beats random selection and stays far from the oracle. Ranking by
+the width of the normalised CV+ or of the reference method's interval gives nearly the same curve (area Cu 0.0806
+and 0.0814, Zn 0.1040 and 0.1040). The values are close to those of the v0.4.1 winner (area Cu 0.0799, Zn 0.1038).
+
+**A3.5 Lobell & Asner (2002) tests.** Data as found: 4 soils, 41 spectra, none excluded; 350–2490 nm in 1-nm
+steps; SMC in vol% (column SMCv; checked against SMCg × density); the driest spectrum of every soil is at SMC 0, so
+(a) has 37 wet spectra. The lab-vs-satellite limitation of A3.5 applies to every result below.
+
+*(a) Fit error against measured moisture (descriptive).* RMSE in reflectance units, median over the wet spectra:
+
+| Grid | MARMIT | Kubelka–Munk | MARMIT fits better |
+|---|---|---|---|
+| File grid, 400–2490 nm | 0.0168 | 0.0511 | 35 of 37 spectra |
+| The 180 PRISMA bands of B | 0.0138 | 0.0522 | 35 of 37 spectra |
+
+MARMIT's error grows with moisture (median 0.0059 up to 10 vol%, 0.0186 above 45 vol%). The fitted water amount
+follows the measured SMC within every soil (Spearman ρ of L·ε: 1.000 in each soil, 0.941 pooled; of w: 0.995–1.000,
+0.820 pooled). 12 of the 37 MARMIT fits have ε at a bound and 4 have L at a bound; no Kubelka–Munk fit does.
+Lobell-transfer fit (A2.4): R² 0.985–0.992 per soil; all four levels (5, 9, 16, 23 vol%) lie inside every soil's
+measured range, none skipped.
+
+*A3.2 V3 (measured moisture).* All three indices hold V3: |ρ| ≥ 0.92 with the simulation's sign in all four soils;
+pooled ρ: I_P −0.89, I_P2 +0.75, I_S2 +0.70 (S2B responses +0.71). Status under A3.2: **I_P not validated** (V2
+failed; part 1); **I_P2 not validated** (V2 failed) and not promoted. **I_S2 holds V2 and V3, so it meets the
+registered validation rule. Its registered role is "S2 version (sensitivity)", and it keeps that role: it is not
+promoted to primary, A3.3 and A3.4 stay exploratory, and no success is claimed with it.**
+
+*(b) Prediction drift (no label used).* Percent change of the prediction against the driest state.
+
+| Model | Direct route, largest \|D\| over the whole range, Cu / Zn (largest of the four soils) | Transfer route, D at 23 vol%, Cu / Zn (mean of the four soils) | Transfer route, mean \|change\| per plot at 23 vol%, Cu / Zn (follow-up) |
+|---|---|---|---|
+| B (main model) | 7.5 / 20.0 | +3.7 / −2.4 | 9.8 / 28.5 |
+| augmentation only | 8.0 / 20.6 | +8.6 / +8.3 | 11.3 / 25.3 |
+| winner + CLR | 6.6 / 16.0 | +4.3 / +6.9 | 8.6 / 20.3 |
+| winner + SG derivative | 10.1 / 13.6 | +4.8 / +3.2 | 10.1 / 27.1 |
+
+No model is clearly steadier than B. The mean drift over plots hides most of the change: per plot, B's Zn
+prediction moves by about 28% on average at 23 vol% while the mean moves by −2.4%. The predicted mg/kg values for
+the laboratory soils are not reported.
+
+*(c) Width of the 90% interval against moisture (B; target space).* Transfer route at 23 vol%, relative to the same
+plots as observed, mean of the four soils: plain CV+ 1.01× (Cu) and 1.02× (Zn); normalised CV+ 1.62× and 1.75×;
+reference method 1.62× and 1.75×; M1 with I_P 1.56× and 1.84×. Direct route, reference method, range over all
+soils and levels: Cu 0.88–1.10×, Zn 0.94–1.39×; plain CV+ 0.98–1.03×. Plain CV+ intervals do not widen when the
+input is wet, and its 90% coverage on the transfer copies falls to 0.717–0.756 (Cu) and 0.685–0.709 (Zn); the
+reference method covers 0.877–0.916 (Cu) and 0.859–0.880 (Zn) (mean of the four soils per level; descriptive).
+
+*Deviations from the registered text of A3.5 and how the runs were made:*
+
+1. **Fit range.** A3.5 (a) names the file's grid as 400–2500 nm. The file runs from 350 to 2490 nm. The model fits
+   use **400–2490 nm**: the water tables start at 400 nm and the file ends at 2490 nm. The transfer fit uses the
+   whole file grid (350–2490 nm). Reading written in the module docstring before the run.
+2. **Methods in (c).** Registered: the reference method and M1. Reported: **four** methods, with plain CV+ and
+   normalised CV+ added at the user's request of 13 Nov 2026, before the run.
+3. **What the permuted-label check showed first.** The drift of (b) uses no label, so the permuted-label check
+   (runs/20261113_095816_v08_a3_smoke_lobell) already printed the real drift values (its drift files are
+   byte-identical to those of the real run). The width table of (c) was also first seen in that check, with
+   intervals calibrated on permuted labels; those width values differ from the real ones. No code or reading was
+   changed between the check and the real run.
+4. **S2 group of a laboratory spectrum.** The reference method and M1 need an S2 group, and a laboratory spectrum
+   has none (the registered text is silent). Reading adopted before the run: both are computed under each S2
+   group's calibration and both are shown.
+5. **Code.** `calib_fold` in analysis_v08_a3.py received two optional arguments (`conds`, `hook`) so that the
+   transfer levels can be passed through the A3.3 code; the as-observed intervals are unchanged (largest
+   difference from the A3.1 and A3.3 runs: 0). `openpyxl` 3.1.5 was added to the environment (requirements.txt) to
+   read the Sentinel-2 response workbook.
+6. **Commit order.** The project's practice is to commit analysis code before it is run on the real labels. For
+   three runs the commit came after the run: the budget curve (run 09:44), the A3.5 fits and the A3.5 drift and
+   width run (09:44 and 09:59) were made from analysis_v08_a3b.py before its first commit (0f40a7d, 10:01:24),
+   and the top-3 table (run 11:15:11) before commit 9076876 (11:15:25). Their tables carry the hash of the
+   previous commit, so git cannot show that the committed file is byte for byte the file that was run. The
+   permuted-label checks were run first in each case.
+
+*A3.5 follow-up (descriptive, not registered as a test).* (i) Mean absolute change per plot: last column of the
+table above. (ii) Bootstrap intervals for the 90% coverage per S2 group on the transfer copies (plots resampled
+within S2 group, 2,000 resamples, seed 130000; a plot's four soil copies and three repeats stay together).
+Reference method, 5 / 9 / 16 / 23 vol%:
+
+| Element | S2 group | As observed | Coverage on the transfer copies | Against 0.90 |
+|---|---|---|---|---|
+| Cu | full-mask (1,502) | 0.909 | 0.859 / 0.878 / 0.901 / 0.905 | below at 5 and 9 vol% |
+| Cu | one-pixel (374) | 0.914 | 0.949 / 0.951 / 0.959 / 0.963 | above at every level |
+| Zn | full-mask | 0.911 | 0.831 / 0.829 / 0.852 / 0.857 | below at every level |
+| Zn | one-pixel | 0.907 | 0.978 / 0.980 / 0.975 / 0.971 | above at every level |
+
+The split by S2 group found under MARMIT and Kubelka–Munk (part 1) appears again on the transfer copies. These
+intervals are descriptive; they are not applied to the A3.3 rule, whose cells and Clopper–Pearson intervals stay
+as registered.
+
+**A3.3 and A3.4 on E_Lob (layout of tag `prereg-v1-a3-elob`): exploratory; rule not met.** 3 I_P bins × 4 levels,
+the four soils pooled; an empty cell counts as a miss.
+
+| Method | Element | Level | Non-empty cells (of 12) | (a) cells whose CI contains nominal (need 11) | Below / above | Lowest cell | (b) width × reference, E_obs / E_Lob | Rule |
+|---|---|---|---|---|---|---|---|---|
+| M1 with I_P | Cu | 90% | 11 | 6 | 2 / 3 | 0.863 | 1.008 / 0.983 | **not met** |
+| M1 with I_P | Zn | 90% | 11 | 5 | 4 / 2 | 0.838 | 0.997 / 1.050 | **not met** |
+| M1 with I_P | Cu / Zn | 80% | 11 / 11 | 3 / 2 | 6 / 2 and 7 / 2 | 0.705 / 0.647 | 1.011 / 0.956 and 0.984 / 1.039 | not met / not met |
+| reference method, same cells | Cu / Zn | 90% | 11 / 11 | 4 / 2 | 3 / 4 and 5 / 4 | 0.871 / 0.846 | 1 / 1 | not met / not met |
+
+- **A3.3 is not met for Cu or for Zn on E_Lob** (rule (a) fails; the width rule (b) is met). M1 with I_P2, M1 with
+  I_S2 and M2 do not meet it either. On E_KM the rule was met for Cu only (part 1). I_P is not validated, so both
+  results are exploratory and **no claim of restored coverage is made, on either set**.
+- **A3.4: the flag is empty.** τ = +∞ in every fold and S2 group, so no transfer copy is flagged (0 copies). The
+  registered check prints "passes", but with nothing flagged condition (ii) never applies and condition (i) is
+  the overall coverage. No working flag exists and none is claimed.
+- **Pooling caveat.** With the soils pooled each test plot enters a level four times. These copies are not
+  independent, so the Clopper–Pearson intervals are too narrow and rule (a) is harder to meet than on E_KM (stated
+  in the layout amendment before the run). No correction is applied.
+- **Per soil (descriptive, not part of the rule).** M1 with I_P at 90%, cells whose CI contains nominal / non-empty
+  cells: Cu Aridisol 6 / 9, Andisol 9 / 11, Mollisol 5 / 9, Entisol 5 / 10; Zn 3 / 9, 6 / 11, 4 / 9, 5 / 10. No
+  soil alone would meet rule (a). Overall coverage of the reference method per soil, range over the four levels:
+  Cu Aridisol 0.912–0.925, Andisol 0.886–0.920, Mollisol 0.834–0.904, Entisol 0.877–0.930; Zn 0.883–0.893,
+  0.835–0.888, 0.829–0.839, 0.874–0.901. The soils differ: coverage is lowest with the Mollisol's moisture response.
+
+**A3.7 Reliance analysis: the registered labels do not discriminate.**
+
+- (a) Permutation importance (within S2 group, 10 permutations per zone and fold, 15 folds): every one of the 15
+  zones has a mean importance ≥ 0.02, for Cu (0.125 to 0.483) and for Zn (0.108 to 0.544). (b) Zone-wise MARMIT m4:
+  every zone has Δ nMSE ≥ 0.02, for Cu (0.190 to 0.926) and for Zn (0.218 to 0.664). **All 15 zones are "relied on"
+  and "moisture-sensitive" for both elements, so the two registered labels single out no zone.** The thresholds
+  are not changed.
+- *Top-3 table (descriptive ranking, no threshold; computed after the A3.7 table).* Folds (of 15) in which a zone
+  has one of the three largest permutation importances, all test plots: Cu Z4 950–1273 nm 15, Z11 2120–2260 nm 13,
+  Z2 700–850 nm 8; Zn Z11 15, Z4 14, S2-VNIR 12. In the S2 one-pixel group the order differs for Zn: Z1 400–700 nm
+  15, Z2 12. It ranks the zones; it does not replace the registered labels and supports no claim.
+- *Single-zone wet effects are not additive.* The 15 single-zone Δ nMSE at m4 sum to 7.25 (Cu) and 6.19 (Zn); the
+  whole-spectrum m4 copy gives 0.47 and 0.61. Explanation: B reads its PRISMA input through PCAs fitted over all
+  180 bands and its S2 input through a scaler and a PCA over all 12 bands
+  (hv2bench/hv2bench/models_classical.py:338-341, :346-349). A spectrum that is wet in one zone only has a shape
+  these shared transforms never saw in training, so every component moves and the error is larger than when the
+  whole spectrum is wet. The single-zone values measure this out-of-domain effect as much as moisture
+  sensitivity. This reading follows from the model's code; it was not tested as a hypothesis. A4 is consistent
+  with it (a group wetted alone: +0.19 to +0.83 nMSE for Cu at m4; the same group wetted last: −0.24 to +0.03).
+- Band-to-feature labels are still not verified (A3.7); zones are named by wavelength range only.
+
+**A4 (exploratory; tag `prereg-v1-a4`): Shapley split of the whole-spectrum moisture effect.** No threshold, no
+label, no claim. All checks of A4.5 hold (saved models reproduce their stored predictions, largest difference
+4.4e-15 mg/kg; additivity 2.2e-16; agreement with A3.7 3.4e-16; unit test and permuted-label check before the real
+run). Share of the whole-spectrum change in squared error, all test plots, in descending order:
+
+| Game | Element | Order of the six groups (share) | Whole-spectrum Δ nMSE |
+|---|---|---|---|
+| MARMIT m4 (primary) | Cu | SWIR-1 66%, S2-VNIR 26%, VIS 17%, S2-SWIR 4%, SWIR-2 −6%, NIR −7% | +0.473 ± 0.038 |
+| MARMIT m4 (primary) | Zn | SWIR-1 48%, S2-VNIR 31%, VIS 18%, NIR 6%, S2-SWIR −0%, SWIR-2 −3% | +0.609 ± 0.079 |
+| Lobell-transfer 23 vol% | Cu | SWIR-1 72%, S2-VNIR 32%, VIS 9%, S2-SWIR −1%, SWIR-2 −4%, NIR −9% | +0.546 ± 0.052 |
+| Lobell-transfer 23 vol% | Zn | SWIR-1 50%, S2-VNIR 34%, VIS 12%, SWIR-2 5%, S2-SWIR 1%, NIR −2% | +0.636 ± 0.049 |
+
+SWIR-1 (1273–1323 and 1518–1808 nm) has the largest value in 14 (Cu) and 12 (Zn) of the 15 folds at m4. The two
+moisture models give the same order of the first three groups. In the S2 one-pixel group Zn differs (m4: SWIR-2
+31%, S2-VNIR 31%, VIS 22%, SWIR-1 10%). **When the groups were set (A4.1):** by the user on 13 Nov 2026, after the
+A3.7 per-zone table had been seen and before the top-3 table was computed; no result was used to move an edge. The
+result holds for this grouping only, attributes the change in this model's error to regions of the input, and
+says nothing about soil properties or model features.
+
+**Post-hoc diagnostic: NOT REGISTERED.** This analysis is in no amendment. It was asked for after the A3.1, A3.5
+and E_Lob results had been seen, and is descriptive: no threshold, no test, no claim. Reference method, 90%,
+target space (log); scale = σ̂ + β; a plot is covered when |residual| / scale is below its group's calibrated
+quantile.
+
+| Element | S2 group | Input | \|residual\|, wet / as observed (median) | Scale, wet / as observed (median) | 90th percentile of \|residual\| / scale | Calibrated quantile | Coverage |
+|---|---|---|---|---|---|---|---|
+| Cu | full-mask | m4 / transfer 23 vol% | 1.48 / 1.59 | 1.53 / 1.63 | 1.34 / 1.31 | 1.33 | 0.901 / 0.905 |
+| Cu | one-pixel | m4 / transfer 23 vol% | 1.22 / 1.45 | 1.53 / 1.66 | 1.23 / 1.14 | 1.53 | 0.945 / 0.963 |
+| Zn | full-mask | m4 / transfer 23 vol% | 1.66 / 1.77 | 1.64 / 1.64 | 1.40 / 1.46 | 1.28 | 0.872 / 0.857 |
+| Zn | one-pixel | m4 / transfer 23 vol% | 2.66 / 2.89 | 2.81 / 2.77 | 0.94 / 1.07 | 1.36 | 0.973 / 0.971 |
+
+In the full-mask group the Zn residuals grow slightly faster than the scale, and the 90th percentile of the score
+rises above the calibrated quantile (under-coverage). In the one-pixel group the scale grows faster than the upper
+residuals, and the score percentile falls below the quantile (over-coverage). This describes the two opposite
+errors of A3.1; it does not explain why the groups differ.
+
+**Tags.** The amendment tags and the commits they point to, checked on 2026-11-13 (`git rev-list -n 1 <tag>`):
+`prereg-v1` aeca577, `prereg-v1-a1` f41e4f6, `prereg-v1-a2` e82204b, `prereg-v1-a3` 37191c1, `prereg-v1-a3-elob`
+50bd0c6, `prereg-v1-a4` 29d62e2. Each of the last three commits changes PREREGISTRATION.md only, and the last two
+are older than the first run of the analysis they register (50bd0c6 at 10:18:06 before the first E_Lob code check
+at 10:20:47; 29d62e2 at 11:46:41 before the A4 unit test at 11:48:54). `prereg-v1-a3-elob` and `prereg-v1-a4` are
+lightweight tags; the four earlier ones are annotated. **A tag slip was made and corrected (stated by the user);
+the tags listed here are the corrected state.** *Not recorded in the repository:* which tag slipped, when, and
+how it was corrected. Tags have no reflog here, and no commit message, run line or document describes it, so that
+description is not given in this note; it can be added by a later dated note. The standing practice: write the
+commit message to a file and check the result of each step before tagging (docs/HANDOFF.md, section 10).
+
+**A3.6 / A2.9 LUCAS lab ceiling: NOT RUN, by the registered rule.**
+
+- *Licence (A1.2).* The user confirmed the JRC licence in writing on 13 Nov 2026: ESDAC granted access to the LUCAS
+  topsoil heavy metals data on 11 Nov 2026 (non-commercial research, no wholesale redistribution, cite the source).
+  Recorded in docs/DATA_LICENCES.md; the approval email is kept by the user outside the repository.
+- *File provided.* One file in data/LUCAS/ (git-ignored by the `data/` rule; nothing tracked):
+  `HeavyMetals (1).xlsx`, 2,522,779 bytes, SHA-256
+  e2f4f6c89bac1ab311bb751c3470acd8fbaa712a110fae7c6ba3e28695f31845, recorded before the file was parsed
+  (runs/RUNS.md and runs/20261113_161249_v08_a36_hash; A3.6 named the run's config.json, the record is in the run's
+  log and RUNS.md instead). No documentation came with the file.
+- *Contents (aggregates only).*
+
+  | Sheet | Rows | Columns | Rows with a numeric Cu / Zn value | Point identifier column | Coordinate column |
+  |---|---|---|---|---|---|
+  | 2009 | 21,684 | 22 | 21,507 / 21,365 | **none** | **none** |
+  | 2018 | 995 | 19 | 238 / 232 | **none** | **none** |
+
+  Columns of sheet 2009: NUTS_0, NUTS_1, NUTS_2; As, Cd, Co, Cr, Cu, Fe, Mg, Mn, Pb, Hg, Sb, V, Zn, Ni (each as
+  `<element>_mg_kg`); LC0_Desc_2009, LC0_Desc_2012, USDA Texture, pH_Class, OC_Class. Sheet 2018: As, Cd, Co, Cr,
+  Cu, Hg, Ni, Pb, Sb, V, Zn (`_mg_kg`); Depth_y, NUTS_0, NUTS_1, NUTS_2, LC0_Desc, USDA texture, pH_Class, OC_Class.
+  No column name suggests a LUCAS point identifier (e.g. POINT_ID) or a coordinate, and in no column do the values
+  match LUCAS point ids of OSSL (share of matching values 0.000 in every column).
+- *Join.* OSSL v1.2 holds 40,175 LUCAS.SSL surface samples with a VisNIR spectrum (layer ids of 2009: 18,393; of
+  2015: 21,782; none of 2018; 25,228 distinct point ids). Joined by `<year>.<point id>`: **Cu 0, Zn 0; join rate 0% from both
+  sides.** The file provided has no point identifier and no coordinates, so no row can be joined by the registered
+  key. No other column was used for matching (NUTS region, texture, land cover, pH or OC class): the registration
+  names the point id only, and such a match would not identify a sample.
+- *Rule.* A3.6: "The analysis runs only if at least 1,000 joined samples remain." 0 < 1,000, so **A3.6 and A2.9
+  are not run**. No model was fitted, no spectrum was resampled, and no LUCAS value entered any result.
+- *Not checked, because nothing was run:* the extraction method (aqua regia) against the file's documentation, and
+  the citation the file asks for (none came with the file; the candidate references of A3.6 stay *unverified*).
+- LUCAS raw data are not committed and not redistributed. The inventory tables under results/ (git-ignored) hold
+  column names, counts, category counts and value ranges only.
+- To run A3.6 later, a LUCAS topsoil file with the point identifier (or coordinates) is needed; that would be a
+  new dated note, with the join check repeated first.
+
+**Not changed by these results:** every threshold, the main model B, the index roles, the status of A3.3 and A3.4
+(exploratory) and the registered labels of A3.7. **Not run:** A2.6, the cross-sensor test (A3.8 b), A3.6 / A2.9.
