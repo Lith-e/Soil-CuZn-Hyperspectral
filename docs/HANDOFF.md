@@ -71,7 +71,7 @@ the main model whatever any later result is.
 
 ## 5. Pre-registration: tags and outcomes
 
-Tags (local): `prereg-v1`, `prereg-v1-a1`, `prereg-v1-a2`, `prereg-v1-a3`, `prereg-v1-a3-elob`.
+Tags (local): `prereg-v1`, `prereg-v1-a1`, `prereg-v1-a2`, `prereg-v1-a3`, `prereg-v1-a3-elob`, `prereg-v1-a4`.
 
 **prereg-v1 (2026-11-04):** items 1–12.
 
@@ -101,6 +101,8 @@ five rows; the later rows are **not yet in an outcome note**):
 | Band check for the direct route | done | B's highest band is 225 (2462.8 nm); bands 227–229 are cut at the end of the file and reach no model | analysis/bands/20261113_102615 |
 | A3.5 follow-up: plot bootstrap of the S2-group coverage | done, descriptive | intervals that keep a plot's soil copies together confirm the S2-group split; not applied to the A3.3 rule | analysis/lobboot/20261113_105619 |
 | A3.7 reliance analysis | done | every one of the 15 zones passes both 0.02 thresholds for Cu and Zn, so the thresholds do not single out zones; single-zone wetting adds up to far more than whole-spectrum wetting | analysis/reliance/20261113_110119 |
+| A3.7 follow-up: top-3 counts per zone | done, descriptive | Cu: Z4 and Z11 lead; Zn: Z11, Z4, S2-VNIR; one-pixel Zn differs (Z1, Z2) | analysis/top3/20261113_111513 |
+| **A4 (exploratory; tag `prereg-v1-a4`)**: Shapley split of the whole-spectrum moisture effect over six band groups | done, descriptive | SWIR-1 (1273–1808 nm) carries about half to two thirds of the change, S2-VNIR about a quarter to a third, VIS 9–18 %; no threshold, no claim | results/v0.8/a4/analysis/shapley/20261113_115606 |
 
 All paths are under `results/v0.8/a3/`. Standing consequences: because I_P is not validated, **A3.3 and
 A3.4 are exploratory everywhere and no success is claimed**; I_P2 is not promoted; no threshold has been
@@ -113,7 +115,7 @@ changed.
 2. **A3.6 / A2.9 LUCAS lab ceiling.** Waits for the LUCAS Heavy Metals file (ESDAC) and the A1.2 licence
    confirmation. Files are opened only then; SHA-256 recorded before parsing; aggregate outputs only.
 3. **"A3 outcome, part 2" note** in PREREGISTRATION.md (additions only): A3.0 (h), A3.2 V3, A3.5, E_Lob,
-   A3.7, and A3.6 if run. Wording goes to the user first.
+   A3.7, A4, and A3.6 if run. Wording goes to the user first.
 4. Not to be started: A2.6; the cross-sensor test (A3.8 b, user's decision of 12 Nov 2026).
 
 ## 7. Where things live
