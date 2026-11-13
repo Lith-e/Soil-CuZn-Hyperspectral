@@ -103,6 +103,7 @@ five rows; the later rows are **not yet in an outcome note**):
 | A3.7 reliance analysis | done | every one of the 15 zones passes both 0.02 thresholds for Cu and Zn, so the thresholds do not single out zones; single-zone wetting adds up to far more than whole-spectrum wetting | analysis/reliance/20261113_110119 |
 | A3.7 follow-up: top-3 counts per zone | done, descriptive | Cu: Z4 and Z11 lead; Zn: Z11, Z4, S2-VNIR; one-pixel Zn differs (Z1, Z2) | analysis/top3/20261113_111513 |
 | **A4 (exploratory; tag `prereg-v1-a4`)**: Shapley split of the whole-spectrum moisture effect over six band groups | done, descriptive | SWIR-1 (1273–1808 nm) carries about half to two thirds of the change, S2-VNIR about a quarter to a third, VIS 9–18 %; no threshold, no claim | results/v0.8/a4/analysis/shapley/20261113_115606 |
+| **Post-hoc diagnostic, not registered** (residual and scale per S2 group, reference method) | done, descriptive | wet full-mask Zn: residuals grow slightly faster than the scale (90th percentile of the score 1.40–1.46 against a calibrated quantile of 1.28); one-pixel: the scale grows faster than the upper residuals (score percentile falls below the quantile); no claim | analysis/diag/20261113_120445 |
 
 All paths are under `results/v0.8/a3/`. Standing consequences: because I_P is not validated, **A3.3 and
 A3.4 are exploratory everywhere and no success is claimed**; I_P2 is not promoted; no threshold has been
@@ -112,8 +113,12 @@ changed.
 
 1. A3.7 reliance analysis: **run on 13 Nov** (row above; code `hv2bench/scripts/analysis_v08_a37.py`, launcher
    `scripts/v08_a37.sh`; predictions in results/v0.8/a3/reliance_units/). Not yet in an outcome note.
-2. **A3.6 / A2.9 LUCAS lab ceiling.** Waits for the LUCAS Heavy Metals file (ESDAC) and the A1.2 licence
-   confirmation. Files are opened only then; SHA-256 recorded before parsing; aggregate outputs only.
+2. **A3.6 / A2.9 LUCAS lab ceiling: asked for on 13 Nov, not run: blocked.** There is no LUCAS Heavy Metals file
+   (no `data/LUCAS/`), and no written confirmation of the JRC licence (A1.2) is recorded in the repository. To run:
+   the user places the ESDAC file(s) with their documentation in `data/LUCAS/` and confirms the licence in writing.
+   Then: SHA-256 before parsing; join count and join rate first; the ≥ 1,000 rule; below 80 % joined, compare
+   joined and unjoined rows before any model result; aggregate outputs only. No A3.6 code exists yet (the file
+   layout is unknown). LUCAS is aqua regia (near-total), HYPERVIEW2 is Mehlich-3 (extractable).
 3. **"A3 outcome, part 2" note** in PREREGISTRATION.md (additions only): A3.0 (h), A3.2 V3, A3.5, E_Lob,
    A3.7, A4, and A3.6 if run. Wording goes to the user first.
 4. Not to be started: A2.6; the cross-sensor test (A3.8 b, user's decision of 12 Nov 2026).
@@ -133,7 +138,8 @@ changed.
 | **A3 Lobell predictions** (lab spectra, transfer copies) | results/v0.8/a3/lob_units/ |
 | **A3 analyses** (one dated folder per run, `table.md` + CSVs) | results/v0.8/a3/analysis/<stage>/<timestamp>/ |
 | Permuted-label code checks (no real result) | results/v0.8/a3_smoke_analysis/ |
-| A3 code | hv2bench/scripts/run_v08_a3.py (fits), analysis_v08_a3.py (A3.0–A3.4), analysis_v08_a3b.py (budget, A3.5, E_Lob), analysis_v08_a37.py (A3.7); launchers scripts/v08_a3*.sh |
+| Amendment drafts (records, as drafted) | reports/prereg-v1-a2_DRAFT*.md, reports/prereg-v1-a3_DRAFT*.md, reports/a4_draft.md |
+| A3 code | hv2bench/scripts/run_v08_a3.py (fits), analysis_v08_a3.py (A3.0–A3.4), analysis_v08_a3b.py (budget, A3.5, E_Lob), analysis_v08_a37.py (A3.7), analysis_v08_a4.py (A4; results in results/v0.8/a4/); launchers scripts/v08_a3*.sh, v08_a4.sh |
 
 ## 8. Open items
 
