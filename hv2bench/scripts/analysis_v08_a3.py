@@ -706,7 +706,9 @@ def tau_rule(v, covered, n_bins=F_BINS, level=F_TRIGGER):
     return (np.inf if j == n_bins else float(v[parts[j][0]])), cov
 
 
-def calib_fold(ctx, r, f, o, CI):
+def calib_fold(ctx, r, f, o, CI, conds=None, hook=None):
+    """conds: the evaluation conditions (default CONDS). hook: called once per element with the calibration objects
+    of this fold (A3.5 c: intervals for spectra that are not rows of the bundle). Neither changes a result."""
     b, Y, g_s2, folds = ctx["b"], ctx["Y"], ctx["g_s2"], ctx["folds"]
     full, inner, te, cal, k_of = fold_units(ctx["units"], r, f)
     tr = np.where(folds[r] != f)[0]
@@ -762,8 +764,11 @@ def calib_fold(ctx, r, f, o, CI):
         info.append(dict(repeat=r, fold=f, element=t, beta_ref=beta_ref, beta_m=beta_m,
                          **{f"gamma_{g}": v for g, v in gam.items()},
                          **{f"merge_{n}": json.dumps(grp[n][1]) for n in USED_IDX}))
+        if hook is not None:
+            hook(dict(r=r, f=f, t=t, k_of=k_of, k4=k4, R0=R0, Rn0=Rn0, Rn4=Rn4, beta_ref=beta_ref, beta_m=beta_m,
+                      cg0=cg0, mp_ref=mp_ref, cg=cg, grp=grp))
         z = C.to_target(Y[te, TARGETS.index(t)], t)
-        for fam, lvl in CONDS:
+        for fam, lvl in (conds or CONDS):
             mu_k, sd_k = te_k(inner, t, fam, lvl)
             vt = {n: o[n] * CI[(fam, lvl)][n][te] for n in USED_IDX}
             assert all(np.isfinite(v).all() for v in vt.values())

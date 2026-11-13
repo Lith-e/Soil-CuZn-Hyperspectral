@@ -112,3 +112,5 @@ wcwidth==0.9.3
 xgboost==3.4.1
 lightgbm==4.7.0
 pypdfium2==5.15.0
+openpyxl==3.1.5  # A3.5: reads the Sentinel-2 response workbook
+et-xmlfile==2.0.0
