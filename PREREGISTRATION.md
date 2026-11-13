@@ -1374,3 +1374,62 @@ simulations coverage under the reference method does not fall to the fixed trigg
 index rises.
 
 **Not changed by these results:** every threshold, the main model B, the index roles and the order of A3.9.
+
+### A3 amendment: cell layout of E_Lob for A3.3 and A3.4 (2026-11-13; additions only; tag `prereg-v1-a3-elob`)
+
+A3.3 and A3.4 register that their rules are also applied to the Lobell-transfer set E_Lob "if the data are
+usable", but they do not say how the four soils enter the cells. The data are usable (A3.5 run: 4 soils, 41
+spectra, none excluded; levels 5, 9, 16 and 23 vol% inside every soil's measured range). This amendment fixes the
+layout before the rules are applied to E_Lob. Layout decided by the user on 13 Nov 2026.
+
+**What was known when this was written.** Everything in "A3 outcome, part 1", and the results of the A3.5 run
+(runs/20261113_095914_v08_a3_lobell; results/v0.8/a3/analysis/lobell/20261113_095915/table.md). **The coverage of
+the 90% interval on the transfer copies had already been seen** for plain CV+, normalised CV+, the reference method
+and M1 with I_P: overall, per soil and level (mean over the four soils at 5 / 9 / 16 / 23 vol%: reference Cu
+0.877 / 0.893 / 0.912 / 0.916, Zn 0.860 / 0.859 / 0.876 / 0.880; M1 with I_P Cu 0.877 / 0.888 / 0.906 / 0.909, Zn
+0.877 / 0.876 / 0.894 / 0.893), with the interval widths. The same run wrote the split by S2 group to a file
+(elob_coverage.csv); those rows had not been read. Also known: in A3.4 no flag is set in any fold (τ = +∞), so no
+transfer copy can be flagged and the A3.4 check on E_Lob will be empty, as it was on E_KM. **Not known:** coverage
+by index bin on E_Lob, the cell counts of rule (a), the width ratios of rule (b) with the soils pooled.
+
+**Status.** I_P is not validated (A3.2 V2). **A3.3 and A3.4 remain exploratory on E_Lob as on E_KM: no success is
+claimed, for one set or for both, whatever the rules give.**
+
+**E_Lob.** The transfer copies of the A3.5 run, unchanged: per soil, R/R_d = a + (1 − a)·exp(−c·SMC) fitted per
+wavelength (A2.4); factor brought to the PRISMA and S2 bands with the band responses of A3.5; each test plot's
+as-observed PRISMA and S2 means (clipped at 0) multiplied by the factor; label unchanged. 4 soils × 4 levels = 16
+copies per test plot. Predictions: the saved units of the A3.5 run (results/v0.8/a3/lob_units); no new prediction,
+no fit.
+
+**A3.3 on E_Lob.**
+
+- *Cells:* 3 index bins × the four transfer levels (5, 9, 16, 23 vol%) = 12 cells per element and nominal level.
+  Bins: the tercile bins of o × I_P with **the same edges as in the Kubelka–Munk run** (per outer fold and S2 group,
+  from the MARMIT calibration set of A3.3; a copy is assigned by its own index value; S2 groups pooled in a cell).
+  **The four soils are pooled within each level**: a cell holds the copies of all four soils at that level that
+  fall into the bin.
+- *Coverage and CI:* as in A3.1 and the Kubelka–Munk run (pooled within a repeat, mean over the 3 repeats, mean of
+  the per-repeat Clopper–Pearson 95% bounds).
+- *Rule (a):* met if the CI contains the nominal level in at least 11 of the 12 cells and no cell's coverage is
+  more than 0.05 below nominal. **An empty cell counts as a miss, as for Kubelka–Munk**; the number of non-empty
+  cells is printed. A cell whose CI lies above nominal counts as a miss ("conservative").
+- *Rule (b):* mean width in mg/kg relative to the reference method: ≤ 1.25× on E_obs (the same number as in the
+  Kubelka–Munk run) and ≤ 2.0× on E_Lob, where the E_Lob ratio = (mean over the four levels of the level's mean
+  width, soils pooled; M1) / (the same for the reference method).
+- *Reported:* M1 with I_P at 90% (primary) and 80%; next to it the reference method on the same cells, M1 with
+  I_P2 and I_S2 (each with its own index bins) and M2. Rule = (a) and (b), reported per element next to the E_KM
+  result. No threshold is changed.
+- **Per-soil results are descriptive only:** the same 12 cells computed for each soil alone are reported (count
+  of cells whose CI contains nominal, lowest cell). They are not part of the rule.
+
+**A3.4 on E_Lob.** τ as set in the Kubelka–Munk run (MARMIT calibration copies only). The check is made at each of
+the four levels with the four soils pooled: (i) coverage of the unflagged copies ≥ 0.85; (ii) where at least 50
+copies are flagged (mean number per repeat), their coverage is at least 0.05 below that of the unflagged copies.
+Flag rate and coverage are also reported per soil (descriptive).
+
+**Limitation, stated with the result.** With the soils pooled, each test plot enters a level four times (once per
+soil). These copies share the plot's label and as-observed spectrum, so they are not independent and the
+Clopper–Pearson intervals are narrower than they should be; rule (a) is therefore harder to meet on E_Lob than on
+E_KM (a cell is more easily "below" or "above"). No correction is applied. The lab-vs-satellite limitation of
+A3.5 applies: the moisture response of four laboratory soils is assumed to hold for the HYPERVIEW2 plots
+(*unsourced*, our choice, A2.4).
