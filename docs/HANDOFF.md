@@ -1,4 +1,4 @@
-# Handoff: hv2bench (state on 2026-11-13)
+# Handoff: hv2bench (state on 2026-11-14)
 
 For a new session or collaborator. Read this, then CLAUDE.md (working rules) and PREREGISTRATION.md
 (registered analysis; amendments A1, A2, A3, the E_Lob layout amendment and A4; outcome notes for A2 and for A3
@@ -126,9 +126,36 @@ All paths are under `results/v0.8/a3/` unless the row gives another. Standing co
 A3.4 are exploratory everywhere and no success is claimed**; I_P2 is not promoted; no threshold has been
 changed.
 
+**Gap closure note (2026-11-14; "Gap closure, 14 Nov 2026" at the end of PREREGISTRATION.md, commit 6f1bf79, no
+tag; nothing was run for it).** It follows a read-only check of five items of the original proposal against the
+registration, the run index and the saved outputs:
+
+- A1.7 applicability-flag Mondrian group: not added (the proposed rule had undefined thresholds and flagged 0 of
+  1,876 plots; runs/20261107_161329_v05_mixing).
+- A1.2 LUCAS secondary proxy-validation table: not run (proxy route closed by the A2 fallback). Clay_BD was close
+  to the rule on OSSL (ρ 0.494 at SNR 100, 0.482 at SNR 200), so a LUCAS table could have changed clay's status.
+- A2.6 local recalibration at n = 25: not run (A2.6 not run).
+- Recorded as cut (never registered, never run): deep ensembles, MC dropout, EDL as an uncertainty baseline, a
+  standalone quantile-regression baseline, the grouping check over ≥ 10 partitions.
+- Model note: CQR, split conformal, the site-shift test, the weighted-conformal classifier and local recalibration
+  used the v0.4.1 winner; the proxy validation fitted no model (OSSL spectra and proxy formulas only); A3 and A4
+  used B.
+- Found by the same check, **not** in the note: no comparison of interval widths with Mehlich-3 critical ranges
+  exists anywhere (not registered, not run).
+
+**Post-hoc Friedman test (2026-11-14; POST-HOC, NOT REGISTERED; descriptive).** Final 15-model benchmark (T1 of
+runs/20261031_150634_phase0_final), saved fold-level nMSE of the five source runs, 15 folds; no fit, no prediction,
+no label file. Checks passed (15 configurations on identical folds; T1 means reproduced, largest difference
+2.2e-16). Score χ² 189.51, Cu 150.29, Zn 175.90 (df 14 each; p 7.58e-33, 6.28e-25, 4.39e-30). The in-fold winner
+has average rank 1.00 for all three targets (lowest nMSE in every fold). The winner row of T1 is the **v0.2**
+in-fold run, not the v0.4.1 winner and not B. Limit: the 15 folds are 5 folds × 3 repeats, so the blocks are not
+independent. Code commit 45c9d60 (before the run); table:
+runs/20261114_104813_posthoc_friedman_phase0/results/table.md (friedman.csv, avg_ranks.csv, checks.json). The older
+Friedman file (runs/20261030_122950_phase0_report_v2/stats_friedman.csv, 22 configurations) is the v0.2 set.
+
 ## 6. Still to run
 
-Nothing registered is waiting to run. State on 13 Nov 2026:
+Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 13 Nov):
 
 1. **"A3 outcome, part 2" is written** (PREREGISTRATION.md, additions only): A3.0 (h), A3.5 with its deviations,
    I_S2, E_Lob, A3.7, A4, the post-hoc diagnostic, tags, A3.6.
@@ -145,6 +172,10 @@ Nothing registered is waiting to run. State on 13 Nov 2026:
    The re-runs left second dated folders under results/v0.8/a3/analysis/{budget, lobfit, lobell, top3}/ (17:30-17:34)
    with identical content; stages that read "the latest folder" (lobboot) now read the re-run copy.
 5. Not to be started: A2.6; the cross-sensor test (A3.8 b, user's decision of 12 Nov 2026).
+6. **Next (not started, by the user's instruction of 14 Nov 2026): the paper-assets triage.** docs/paper_assets.md
+   is still the v0.7 list of 11 Nov 2026: it has no A3, A4 or post-hoc entry (B accuracy, A3.1 to A3.7, B budget
+   curve, E_Lob, A4, the diagnostic, A3.6, the Friedman table), and its pending rows P3 (LUCAS: now "not run" by the
+   registered rule) and P4 (Lobell & Asner: since run as A3.5) are out of date.
 
 ## 7. Where things live
 
@@ -164,6 +195,7 @@ Nothing registered is waiting to run. State on 13 Nov 2026:
 | Amendment drafts (records, as drafted) | reports/prereg-v1-a2_DRAFT*.md, reports/prereg-v1-a3_DRAFT*.md, reports/a4_draft.md |
 | Deviation 6 check (re-runs against the originals) | hv2bench/scripts/compare_outputs.py, launcher scripts/v08_dev6.sh; table in results/v0.8/dev6/analysis/compare/20261113_173537 |
 | A3.6 join check (no model) | hv2bench/scripts/a36_join.py, launcher scripts/v08_a36.sh; tables in results/v0.8/a36/analysis/{hash, inventory, join}/ |
+| Post-hoc Friedman on T1 (not registered) | hv2bench/scripts/posthoc_friedman.py, launcher scripts/posthoc_friedman.sh; table in runs/20261114_104813_posthoc_friedman_phase0/results/ |
 | Licence confirmations | docs/DATA_LICENCES.md |
 | A3 code | hv2bench/scripts/run_v08_a3.py (fits), analysis_v08_a3.py (A3.0–A3.4), analysis_v08_a3b.py (budget, A3.5, E_Lob), analysis_v08_a37.py (A3.7), analysis_v08_a4.py (A4; results in results/v0.8/a4/); launchers scripts/v08_a3*.sh, v08_a4.sh |
 
