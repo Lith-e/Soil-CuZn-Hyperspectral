@@ -1884,3 +1884,14 @@ This fills the gap left in the Tags paragraph of "A3 outcome, part 2". *Checked 
 `prereg-v1-a3-elob` points to 50bd0c6; the commit before 50bd0c6 is 0f40a7d; no git remote is configured. *Not
 checkable in the repository (the user's statement):* the first placement, the deletion and the time of the
 re-creation, because a lightweight tag keeps no date and tags have no reflog here.
+
+### Gap closure, 14 Nov 2026 (note added 2026-11-14; additions only, nothing above is changed)
+
+Items left open by earlier text, closed here at the user's instruction of 2026-11-14. Nothing was run for this note;
+every number is copied from a saved output.
+
+- **A1.7 applicability-flag Mondrian group: not added.** The proposed rule had undefined thresholds (NaN at SNR 100 and 200) and flagged 0 of 1,876 plots (results/v0.5/mixing/report.md and applicability_rule.json; runs/20261107_161329_v05_mixing). No amendment adds the group.
+- **A1.2 LUCAS secondary proxy-validation table: not run.** The proxy route was closed by the A2 fallback (pilot NOT SUCCESS; "A2 outcome"). Clay_BD was close to the |ρ| ≥ 0.5 rule on OSSL (ρ = 0.494 at SNR 100, 0.482 at SNR 200; results/v0.5/validation/report.md), so a LUCAS table could have changed the status of clay.
+- **A2.6 local recalibration at n = 25: not run** (A2.6 was not run; the item-10 set n ∈ {10, 20, 50, 100} was run, results/v0.5/site_shift/table_site_shift.md).
+- **Not registered and not run, recorded as cut:** deep ensembles, MC dropout, EDL as an uncertainty baseline (EDL is in the benchmark as a point model only), a standalone quantile-regression baseline (quantile models were fitted only inside CQR), and the grouping check over ≥ 10 partitions.
+- **Model note.** CQR, split conformal, the site-shift test (S2-coverage subpopulation shift, A2.2), the weighted-conformal classifier and local recalibration used the v0.4.1 winner (in the site-shift test fitted on the full-mask plots only). The proxy validation belongs to the same stage (v0.5) and fitted no model: it used OSSL spectra and the proxy formulas only. A3 and A4 used model B.
