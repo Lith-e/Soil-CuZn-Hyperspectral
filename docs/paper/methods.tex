@@ -1,0 +1,490 @@
+% methods.tex -- draft of the Methods section (no results, no discussion).
+% Source: docs/IMPLEMENTATION_REPORT.md (commit 5ff9c24) only.
+% Compiles inside an existing \documentclass{IEEEtran} document.
+% Needs in the preamble: amsmath, amssymb, booktabs, and a \todo macro, e.g.
+%   \newcommand{\todo}[1]{\textbf{[TODO: #1]}}
+% Citation keys are listed in docs/paper/refs_todo.md.
+
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Data}
+\label{sec:data}
+
+We used the training split of the HYPERVIEW2 benchmark~\cite{hyperview2}, which
+holds 1{,}876 field plots with laboratory values of six soil elements. We
+studied copper (Cu) and zinc (Zn), both reported in mg/kg.
+\todo{State the extraction method of the labels (Mehlich-3 according to the
+organisers, personal communication) once a citable source is agreed.}
+Each plot comes with a PRISMA hyperspectral image~\cite{prisma} of 230 bands
+between 402 and 2490~nm and a Sentinel-2 image of 12 bands with centres at
+443, 490, 560, 665, 705, 740, 783, 842, 865, 945, 1610 and 2190~nm. An
+airborne hyperspectral image is also provided; we did not use it in the main
+model. Every image has a mask that marks the pixels that are not bare soil.
+
+We reduced each image to one spectrum per plot in two ways: the \emph{patch
+mean}, which is the mean over all pixels, and the \emph{soil-pixel mean},
+which is the mean over the unmasked pixels (with the patch mean as a per-band
+fallback when no pixel was unmasked). Following the method that won the
+benchmark~\cite{hypespectral}, the main model read the PRISMA patch mean and
+the Sentinel-2 soil-pixel mean. A PRISMA plot had no soil pixel in 578 cases,
+one in 1{,}283 and two in 15.
+
+\paragraph{Sentinel-2 groups}
+For 374 plots the Sentinel-2 mask left at most two soil pixels (one pixel in
+368 plots, two in 6). We call these the \emph{one-pixel} group. The other
+1{,}502 plots had 11 to 18 soil pixels and form the \emph{full-mask} group.
+We treated the two groups as separate sub-populations in the calibration of
+the prediction intervals and report all coverage results per group.
+
+\paragraph{Band selection}
+We removed two sets of PRISMA bands from the Cu and Zn input. The first set
+is the 44 bands in the water-vapour windows at 1328--1512~nm and
+1813--2036~nm, as removed by the winning method~\cite{hypespectral}. The
+second set is 30 low-signal bands: a band was flagged when the median, over
+all training plots, of the plot's patch-mean reflectance was below 0.05, and
+a flagged band was removed, except the band at 411~nm, which an earlier data
+audit had kept. \todo{Give the wavelength ranges of the three runs of
+low-signal bands.} The rule used the spectra only and no label. It was
+computed once on all training plots and is therefore a fixed band list, not
+a choice made inside each training fold. The union of the two sets holds 50
+bands, which left 180 PRISMA bands.
+
+\paragraph{Laboratory spectra}
+For the moisture analyses we used the laboratory spectra of Lobell and
+Asner~\cite{lobell2002}, as distributed with the MARMIT
+model~\cite{bablet2018,dupiau2022}: 41 reflectance spectra of four soils at
+measured volumetric moisture contents, on a 1-nm grid from 350 to 2490~nm.
+\todo{State the permission under which these data were used.}
+
+\subsection{Cross-validation protocol}
+\label{sec:cv}
+
+Plots with identical label vectors or identical PRISMA patch-mean spectra
+were joined into groups that were never split between training and test
+data. This gave 1{,}788 groups (1{,}700 single plots and 88 pairs). We used
+grouped five-fold cross-validation, repeated three times with different
+random assignments of the groups to folds, which gave 15 folds of 375 or
+376 test plots. Groups were assigned to folds in a balanced way: in random
+order, largest groups first, each to the fold that held the fewest plots.
+
+All data-dependent steps of the model were fitted on the training fold only:
+the standardisation and the principal component analyses, the choice of raw
+bands, the feature ranking, the number of features, the tree hyperparameters
+and the final regressor. Where a choice was tuned, we used three inner
+grouped folds of the training fold. The calibration quantities of the
+prediction intervals (Section~\ref{sec:intervals}) were also computed from
+the training fold only. Three quantities were fixed once from the spectra of
+all training plots, without labels: the low-signal band list
+(Section~\ref{sec:data}), the levels of the second moisture model
+(Section~\ref{sec:moisture}) and the orientation sign of the moisture
+indices (Section~\ref{sec:indices}). All random number generators were
+seeded.
+
+\subsection{Regression model}
+\label{sec:model}
+
+The main model is the benchmark's winning method~\cite{hypespectral},
+rebuilt so that every choice is made inside the training fold, and
+restricted to the 180 PRISMA bands of Section~\ref{sec:data}. One model was
+fitted per element. Its steps were as follows.
+
+\begin{enumerate}
+\item \emph{PRISMA components.} The 180-band patch-mean spectra were
+centred and projected on their first 20 principal components (no scaling;
+exact singular value decomposition).
+\item \emph{Sentinel-2 components.} The 12 Sentinel-2 bands were
+standardised to zero mean and unit variance and rotated to 12 principal
+components.
+\item \emph{Raw bands.} The candidate bands were ranked by the absolute
+Pearson correlation between band reflectance and the element concentration.
+Going down the ranking, a band was kept if it lay at least six band
+positions from every band already kept, until seven bands were chosen. The
+band at 2214~nm was always added, as in the winning method.
+\item \emph{Feature ranking.} The up to 40 features (20, 12 and seven or
+eight raw bands) were ranked by recursive feature
+elimination~\cite{guyon2002} with an extremely randomised trees
+regressor~\cite{geurts2006} of 1{,}000 trees, removing one feature at a
+time.
+\item \emph{Number of features.} The number $k$ of top-ranked features was
+chosen from $\{24, 28, 32, 36\}$ by the mean squared error over the three
+inner folds, with regressors of 300 trees.
+\item \emph{Hyperparameters.} The maximum depth (none, 25, 30), the minimum
+number of samples per leaf (1, 2, 4) and the share of features tried at each
+split (0.6, 0.75, all) were chosen by grid search over the same inner folds,
+with 500 trees.
+\item \emph{Final regressor.} An extremely randomised trees regressor of
+5{,}000 trees without bootstrap was fitted on the $k$ selected features.
+\end{enumerate}
+
+The regressors were trained on the concentrations in mg/kg, without a
+transform of the target. The prediction is the mean over the trees. The two
+principal component analyses use the spectra only and were shared by the two
+elements; all other steps were separate per element. We used
+scikit-learn~\cite{sklearn}. \todo{Software versions for the final text:
+scikit-learn 1.9.1, Python 3.12.}
+
+\paragraph{Comparison models}
+Three variants of the same pipeline were fitted for the moisture analyses:
+(i) the main model trained on an augmented set in which every training plot
+was accompanied by three simulated wet copies carrying the plot's label and
+group (Section~\ref{sec:moisture}); (ii) the pipeline applied to
+centred-log-ratio spectra~\cite{aitchison1982}; and (iii) the pipeline
+applied to Savitzky--Golay first-derivative spectra~\cite{savitzky1964}.
+\todo{Window length and polynomial order of the derivative filter.}
+\todo{State which band set variants (ii) and (iii) used.}
+
+\subsection{Accuracy metrics and statistical tests}
+\label{sec:metrics}
+
+Accuracy was measured per element and test fold in mg/kg. The primary metric
+is the normalised mean squared error,
+\begin{equation}
+\mathrm{nMSE} =
+\frac{\sum_{i=1}^{n} (\hat{y}_i - y_i)^2}
+     {\sum_{i=1}^{n} (y_i - \bar{y}_{\mathrm{train}})^2},
+\label{eq:nmse}
+\end{equation}
+where $y_i$ and $\hat{y}_i$ are the measured and predicted concentrations of
+the $n$ test plots and $\bar{y}_{\mathrm{train}}$ is the mean concentration
+of the training fold. A value of 1 corresponds to predicting the
+training-fold mean. We report the mean and the sample standard deviation
+over the 15 folds.
+
+Differences between two models were computed per fold, $d_j$,
+$j = 1, \dots, J$ with $J = 15$. Because the training sets of repeated
+cross-validation overlap, we used the corrected resampled
+$t$-statistic~\cite{nadeau2003} with standard error
+\begin{equation}
+\mathrm{se} = \sqrt{\left(\frac{1}{J} +
+\frac{n_{\mathrm{test}}}{n_{\mathrm{train}}}\right) s_d^2},
+\label{eq:nb}
+\end{equation}
+where $s_d^2$ is the sample variance of the $d_j$ and
+$n_{\mathrm{test}}/n_{\mathrm{train}} = 0.25$, with $J - 1$ degrees of
+freedom. We report two-sided 95\% intervals $\bar{d} \pm t_{0.975,\,14}\,
+\mathrm{se}$. In the model benchmark we also used the Friedman
+test~\cite{friedman1937} over the folds, the Wilcoxon signed-rank
+test~\cite{wilcoxon1945} against a reference model and the Holm
+correction~\cite{holm1979}. \todo{Describe the benchmark of model families
+(models, inputs, tuning budgets); the implementation report covers it only
+in outline.}
+
+\subsection{Prediction intervals}
+\label{sec:intervals}
+
+\paragraph{Target space}
+All interval computations were made on the logarithm of the concentration,
+$z = \log y$, and the bounds were transformed back to mg/kg with the
+exponential function. Because this transform is monotone, a value lies
+inside an interval in log space exactly when it does in mg/kg. The
+target-space prediction of a plot is $\hat{\mu}(x) = \log \hat{y}(x)$. As a
+per-plot measure of difficulty we used $\hat{\sigma}(x)$, the standard
+deviation over the 5{,}000 trees of the logarithm of each tree's
+prediction. Intervals were built at miscoverage levels $\alpha = 0.2$ and
+$\alpha = 0.1$ (nominal coverage 80\% and 90\%).
+
+\paragraph{CV+}
+We used the CV+ method~\cite{barber2021} with $K = 5$. Within each outer
+training fold the full model pipeline was refitted five times, each time
+without one of five inner grouped folds. Let $k(i)$ be the inner fold of
+training plot $i$, $\hat{\mu}_{-k}$ the model fitted without fold $k$, and
+$n$ the number of training plots. With the out-of-fold residuals
+\begin{equation}
+R_i = \left| z_i - \hat{\mu}_{-k(i)}(x_i) \right|,
+\label{eq:resid}
+\end{equation}
+the interval for a test plot $x$ is
+\begin{align}
+\ell(x) &= q^{-}_{\alpha}\!\left\{ \hat{\mu}_{-k(i)}(x) - R_i \right\},
+\label{eq:cvlo}\\
+u(x) &= q^{+}_{1-\alpha}\!\left\{ \hat{\mu}_{-k(i)}(x) + R_i \right\},
+\label{eq:cvhi}
+\end{align}
+where $q^{-}_{\alpha}$ is the $\lfloor \alpha (n+1) \rfloor$-th smallest and
+$q^{+}_{1-\alpha}$ the $\lceil (1-\alpha)(n+1) \rceil$-th smallest of the
+$n$ values.
+
+\paragraph{Normalised CV+}
+To let the interval width follow the difficulty of a plot we used normalised
+scores~\cite{lei2018,papadopoulos2011},
+\begin{equation}
+S_i = \frac{R_i}{\hat{\sigma}_{-k(i)}(x_i) + \beta},
+\qquad
+\beta = 0.1 \cdot \operatorname{median}_i\, \hat{\sigma}_{-k(i)}(x_i),
+\label{eq:norm}
+\end{equation}
+and replaced $R_i$ in \eqref{eq:cvlo} and \eqref{eq:cvhi} by
+$S_i \left( \hat{\sigma}_{-k(i)}(x) + \beta \right)$. The difficulty of a
+calibration plot was always taken from the inner model that had not seen
+it. One constant $\beta$ was used per outer fold and element.
+
+\paragraph{Mondrian calibration by Sentinel-2 group}
+In the Mondrian variants~\cite{vovk2013} the computation was made separately
+within each Sentinel-2 group, so that a test plot was calibrated on training
+plots of its own group only. A group with fewer than 150 calibration plots
+would have been merged with its neighbour. We refer to Mondrian normalised
+CV+ by Sentinel-2 group as the \emph{reference method}. We compared four
+methods: CV+, normalised CV+, and the Mondrian variant of each.
+
+\paragraph{Coverage and its uncertainty}
+Coverage is the share of test plots whose measured value lies inside the
+interval. It was pooled over the plots of a repeat, in which every plot is
+tested once, and averaged over the three repeats. As an uncertainty we give
+the mean over the repeats of the per-repeat Clopper--Pearson 95\%
+bounds~\cite{clopper1934}. A cell of a coverage table is described as below,
+at or above the nominal level according to whether this interval lies below,
+contains or lies above it. These intervals are approximate, because plots
+within a repeat share fitted models and the wet copies of one plot are not
+independent. Interval widths are reported in mg/kg unless stated otherwise
+(Table~\ref{tab:spaces}).
+
+\paragraph{Moisture-aware calibration}
+We tested whether a moisture index read from the spectrum
+(Section~\ref{sec:indices}) can repair the intervals under moisture. In each
+outer training fold every training plot received three simulated wet copies
+(Section~\ref{sec:moisture}), each scored by the inner model that had not
+seen the plot. The calibration set then held four states per plot, all with
+the plot's label, and $\beta$ was recomputed on this set. In method M1
+(primary) the calibration was Mondrian by Sentinel-2 group and tercile of
+the oriented index $v = o \cdot I$, with tercile edges computed per outer
+fold and Sentinel-2 group on the calibration set; a test spectrum was
+assigned to a bin by its own index value. In method M2 (secondary) the index
+entered the scale: per outer fold and Sentinel-2 group we fitted $\gamma$ by
+least squares of $\log S_i$ on $v_i - \bar{v}$ and used the scores
+\begin{equation}
+S^{(2)}_i = \frac{R_i}
+{\left(\hat{\sigma}_{-k(i)}(x_i) + \beta\right)
+ \exp\!\left(\gamma\,(v_i - \bar{v})\right)},
+\label{eq:m2}
+\end{equation}
+with Mondrian calibration by Sentinel-2 group. Only one moisture model was
+used for calibration; the other moisture models were held out for
+evaluation.
+
+The success rule for M1 was fixed in advance. Coverage was computed in 12
+cells per element and nominal level (three index bins by four held-out
+moisture levels). The rule required that the interval of
+the coverage contain the nominal level in at least 11 cells, that no cell
+lie more than 0.05 below nominal, and that the mean width relative to the
+reference method not exceed 1.25 on the as-observed plots and 2.0 on the
+held-out wet copies. An empty cell counted as a miss.
+
+\paragraph{Flag for unreliable spectra}
+We also defined a flag for spectra that are too wet for the reference
+method's 90\% interval to be trusted. Per outer fold and Sentinel-2 group,
+the calibration points were sorted by $v$ into ten bins of equal size, and
+the threshold $\tau$ was set to the lower edge of the trailing run of bins
+in which the coverage of the reference method was below 0.80; without such a
+run no flag was set. On held-out moisture the flag was to pass if, at every
+level, coverage of the unflagged copies was at least 0.85 and, where at
+least 50 copies were flagged, their coverage was at least 0.05 lower.
+
+\subsection{Moisture simulation}
+\label{sec:moisture}
+
+The benchmark has no measurement of soil moisture. We therefore produced wet
+copies of the plot spectra with three moisture models and treated the
+spectra as delivered (\emph{as observed}) as the dry state, although their
+field moisture is unknown. A wet copy kept the label, group and fold of its
+plot.
+
+\paragraph{MARMIT}
+The MARMIT model~\cite{bablet2018} describes wet soil as dry soil partly
+covered by a thin water film. With dry reflectance $R_d$, film thickness
+$L$, covered fraction $\varepsilon$ and the absorption coefficient
+$\alpha_w(\lambda)$ of water,
+\begin{align}
+T_w^2 &= \exp\!\left(-2\,\alpha_w(\lambda)\,L\right),
+\label{eq:tw}\\
+R_w &= r_{12} + \frac{t_{12}\,t_{21}\,R_d\,T_w^2}
+                     {1 - r_{21}\,R_d\,T_w^2},
+\label{eq:rw}\\
+R_{\mathrm{wet}} &= \varepsilon\,R_w + (1 - \varepsilon)\,R_d ,
+\label{eq:marmit}
+\end{align}
+where $r_{12} = 1 - t_{12}$ and $t_{12}$ is the Fresnel transmission from
+air to water at an incidence angle of $15^{\circ}$, and $r_{21} = 1 -
+t_{21}$ is the internal reflection at the water--air interface. We
+implemented the model from the published equations. The refractive index of
+water was taken from~\cite{segelstein1981} and its absorption coefficient
+from~\cite{buiteveld1994} (400--784~nm), \cite{kou1993} (785--1350~nm)
+and~\cite{wieliczka1989} (1351--2500~nm). We used seven fixed levels: four
+in the main range, $(L, \varepsilon) = (0.021, 0.48)$, $(0.033, 0.75)$,
+$(0.042, 0.91)$ and $(0.052, 1)$, and three stress levels with
+$\varepsilon = 1$ and $L = 0.103$, $0.161$ and $0.205$ ($L$ in mm). For
+training-time augmentation and for the moisture-aware calibration, copies
+were drawn at random with $L$ uniform on $[0, 0.052]$~mm and $\varepsilon$
+uniform on $[0, 1]$.
+
+\paragraph{Kubelka--Munk}
+As a second, structurally different model we used the Kubelka--Munk wet-soil
+model of~\cite{sadeghi2015}, in which water adds absorption inside the soil
+volume:
+\begin{align}
+r &= \frac{(1 - R)^2}{2R}, \label{eq:kmr}\\
+r_{\mathrm{wet}} &= r_{\mathrm{dry}} + \alpha_w(\lambda)\,w, \label{eq:kmw}\\
+R_{\mathrm{wet}} &= \frac{1}{1 + r_{\mathrm{wet}} +
+  \sqrt{r_{\mathrm{wet}}^2 + 2\,r_{\mathrm{wet}}}} ,
+\label{eq:km}
+\end{align}
+with a severity parameter $w$ in cm. Four levels, $w = 0.0193$, $0.0383$,
+$0.0555$ and $0.0710$~cm, were chosen so that the median relative drop in
+reflectance at 2199~nm over the training plots equalled that of the four
+main MARMIT levels.
+
+For both models, the as-observed spectrum was clipped at zero and the model
+was evaluated at the band-centre wavelengths of each sensor, with the same
+parameters for PRISMA and Sentinel-2. No spectral response function was
+applied in this step.
+
+\paragraph{Laboratory spectra: direct and transfer routes}
+The laboratory spectra~\cite{lobell2002} were brought to the sensor bands
+with Gaussian response functions for PRISMA (full width at half maximum
+equal to the local band spacing) and with the Sentinel-2A spectral response
+functions~\cite{esa_s2srf} for Sentinel-2; the Sentinel-2B responses served
+as a sensitivity check. In the \emph{direct route} the resampled laboratory
+spectra were given to the fitted models. Since these soils lie outside the
+training domain and have no Cu or Zn label, only the change of the
+prediction with moisture was read. In the \emph{transfer route} we fitted,
+per soil and wavelength, the model
+\begin{equation}
+\frac{R(\lambda, \theta)}{R_d(\lambda)} =
+a_\lambda + (1 - a_\lambda)\,\exp\!\left(-c_\lambda\,\theta\right)
+\label{eq:transfer}
+\end{equation}
+to the measured spectra, where $\theta$ is the volumetric moisture content
+and $R_d$ the soil's driest spectrum. The resulting factor at $\theta = 5$,
+$9$, $16$ and $23$~vol\% was resampled to the sensor bands and multiplied
+with the clipped as-observed plot spectra. These copies stay inside the
+training domain and keep the plot's label, so that error and coverage can be
+measured. The assumption that the moisture response of four laboratory
+soils holds for the field plots is ours.
+\todo{Cite a source for this assumption or state it as a limitation.}
+
+\subsection{Moisture indices}
+\label{sec:indices}
+
+We computed normalised-difference indices from the spectra the model reads,
+\begin{equation}
+I = \frac{R_{\mathrm{short}} - R_{\mathrm{long}}}
+         {R_{\mathrm{short}} + R_{\mathrm{long}}} .
+\label{eq:index}
+\end{equation}
+The primary index $I_P$ used the PRISMA bands at 2078 and 2230~nm, following
+NINSOL~\cite{fabre2015}. A sensitivity index $I_{P2}$ used 1756 and
+2119~nm; it follows NSMI~\cite{haubrock2008} with the short band moved,
+because the band nearest to the published wavelength (1803~nm) failed a
+label-free quality check and is among the removed bands. A third index
+$I_{S2}$ used the Sentinel-2 bands at 1610 and 2190~nm. The orientation
+$o \in \{-1, +1\}$ of an index is the sign of its Spearman correlation with
+the simulated water amount $L\varepsilon$ over all plots and the main
+MARMIT levels; a larger $o \cdot I$ means a wetter spectrum.
+
+An index was called validated only if two checks held. Check V2 (simulated):
+within each Sentinel-2 group, the Spearman correlation between the index and
+the water amount, over plots and five levels pooled, had to reach
+$|\rho| \geq 0.5$ with sign $o$, for both simulation models. Check V3
+(measured): on the laboratory spectra, $|\rho| \geq 0.8$ with sign $o$
+between index and measured moisture in at least three of the four soils,
+and $|\rho| \geq 0.5$ pooled. A within-plot check V1 (median $|\rho| \geq
+0.9$ between index and level, with sign $o$ in at least 95\% of the plots)
+served as a sanity check only. It was fixed in advance that, if $I_P$ was
+not validated, the moisture-aware calibration and the flag would be reported
+as exploratory, and that $I_{P2}$ would not be promoted.
+
+\subsection{Analyses}
+\label{sec:analyses}
+
+The analysis plan, its thresholds and its amendments were registered before
+the corresponding analyses were run. \todo{Describe where the
+pre-registration is archived.} The main model was fitted once: 15 fits on
+the outer training folds and 75 inner fits for CV+. The fitted models were
+stored, and all later analyses used their predictions only. Each analysis
+that uses labels was first run with permuted labels as a check of the code.
+
+\paragraph{Accuracy}
+We compared the nMSE of the main model with that of the same pipeline
+without the low-signal band rule, with the interval of \eqref{eq:nb}.
+
+\paragraph{Coverage under simulated moisture}
+Intervals were calibrated on the as-observed training plots. For each test
+plot the PRISMA and Sentinel-2 inputs were replaced by a wet copy, while the
+label was unchanged. Coverage and mean width were computed for the four
+interval methods, per moisture level, overall and per Sentinel-2 group. The
+moisture models and levels were never pooled.
+
+\paragraph{Point error under moisture}
+For the main model and the three comparison models we computed the change in
+the mean of the Cu and Zn nMSE between each wet level and the as-observed
+state, per fold, and its difference from the main model with the interval
+of \eqref{eq:nb}. This comparison is descriptive.
+
+\paragraph{Sampling budget}
+To test whether the model's uncertainty identifies the plots with the
+largest errors, the test plots of a repeat were ranked by $\hat{\sigma}$ or
+by interval width. For $k$ from 0 to 50\% the top-ranked plots were treated
+as laboratory-tested, and we computed the share of the total squared error
+in log space that was left. The curve was compared with random selection
+(mean of 200 random orders) and with an oracle that ranks by the true
+error, and summarised by the area between the random curve and the ranking
+curve and by the area under the sparsification error~\cite{ilg2018}.
+
+\paragraph{Laboratory moisture}
+(a) MARMIT and the Kubelka--Munk model were fitted by least squares to every
+wet laboratory spectrum, with the soil's driest spectrum as $R_d$ ($L \in
+[0, 1]$~mm, $\varepsilon \in [0, 1]$, $w \in [0, 1]$~cm), on the 1-nm grid
+from 400 to 2490~nm and on the 180 PRISMA bands; we report the root mean
+squared error in reflectance. (b) Prediction drift was defined as the
+difference of the logarithm of the prediction between a moisture level and
+the driest state of the same soil (direct route) or the as-observed state of
+the same plot (transfer route), averaged over the five models of the first
+repeat. (c) The width of the 90\% interval in log space was reported
+relative to the driest or as-observed state. Coverage on the transfer copies
+was computed as above; for its split by Sentinel-2 group we also computed
+percentile bootstrap intervals from 2{,}000 resamples of plots within each
+group, keeping all copies of a plot together.
+
+\paragraph{Reliance on spectral zones}
+The 180 PRISMA bands were divided into 13 zones by wavelength and the
+Sentinel-2 bands into two zones (below and above 1000~nm). (a) For each zone
+we computed a grouped permutation
+importance~\cite{breiman2001,gregorutti2015}: the values of all bands of the
+zone were permuted jointly between test plots of the same Sentinel-2 group,
+10 times per zone and fold, and the importance was the mean increase in
+nMSE. (b) MARMIT at the fourth level was applied to the bands of one zone
+only. A zone was called \emph{relied on} if its mean importance was at least
+0.02 and \emph{moisture-sensitive} if the increase in nMSE in (b) was at
+least 0.02. The perturbations were applied to the raw inputs, so that the
+stored transforms of the fitted model were used unchanged. Zones are named
+by wavelength range only.
+
+\paragraph{Shapley attribution}
+Because a spectrum that is wet in one zone only is not a physical state and
+single-zone effects need not add up, we also split the whole-spectrum effect
+exactly. The inputs were divided into six groups: PRISMA 400--700~nm,
+700--1273~nm, 1273--1808~nm and 2040--2500~nm, and Sentinel-2 below and
+above 1000~nm. For a set $S$ of groups, $v(S)$ is the change in nMSE when
+the bands of the groups in $S$ are wet and all others as observed. The
+Shapley value~\cite{shapley1953} of group $i$ among the $n = 6$ groups $N$
+is
+\begin{equation}
+\varphi_i = \sum_{S \subseteq N \setminus \{i\}}
+\frac{|S|!\,(n - |S| - 1)!}{n!}
+\left[ v(S \cup \{i\}) - v(S) \right],
+\label{eq:shapley}
+\end{equation}
+computed exactly from all $2^6 = 64$ sets per fold and element, for MARMIT
+at the fourth level and for the transfer copies at 23~vol\%. The values sum
+to the whole-spectrum change. Shares were computed with the same formula
+applied to the change in the sum of squared errors. This analysis is
+exploratory and attributes the change in error to regions of the input, not
+to model features~\cite{strumbelj2014}.
+
+\paragraph{Analyses outside the registration}
+\todo{List the analyses that were not registered (the residual-and-scale
+diagnostic per Sentinel-2 group, the Friedman test on the final benchmark)
+and mark them as post hoc in the results.}
+
+The space (mg/kg or logarithm) of every reported quantity is given in
+Table~\ref{tab:spaces}.

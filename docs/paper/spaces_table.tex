@@ -1,0 +1,46 @@
+% spaces_table.tex -- space (mg/kg or logarithm) of every reported quantity.
+% Source: docs/IMPLEMENTATION_REPORT.md, section 12 (commit 5ff9c24).
+% Compiles inside an existing \documentclass{IEEEtran} document; needs booktabs.
+\begin{table}[!t]
+\caption{Space and unit of each quantity. ``log'' is the natural logarithm of
+the value in mg/kg.}
+\label{tab:spaces}
+\centering
+\begin{tabular}{@{}p{0.60\columnwidth}p{0.32\columnwidth}@{}}
+\toprule
+Quantity & Space or unit \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Model and accuracy}} \\
+Labels; training target of the regressors & mg/kg \\
+Band ranking, feature ranking and tuning of the model & mg/kg \\
+Point prediction & mg/kg \\
+nMSE and its changes under moisture & mg/kg \\
+Permutation importance and zone-wise change in nMSE & mg/kg \\
+Shapley values (nMSE); shares & mg/kg; (mg/kg)$^2$ \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Prediction intervals}} \\
+Target-space prediction $\hat{\mu}$ & log \\
+Per-tree standard deviation $\hat{\sigma}$; constant $\beta$ & log \\
+Calibration residuals $R_i$ & log \\
+Normalised scores $S_i$ & unitless (ratio in log) \\
+Interval bounds as computed & log \\
+Interval bounds as reported & mg/kg \\
+Coverage & identical in both \\
+Interval width, simulated moisture and calibration tables & mg/kg \\
+Interval width relative to the dry state, laboratory moisture & log \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Other analyses}} \\
+Squared error of the sampling-budget curve & log \\
+Prediction drift under laboratory moisture & log difference, shown in \% \\
+Residual and scale of the post hoc diagnostic & log \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Inputs and moisture models}} \\
+Reflectance & fraction (0--1) \\
+Moisture indices & unitless \\
+MARMIT film thickness $L$; covered fraction $\varepsilon$ & mm; fraction \\
+Water absorption coefficient $\alpha_w$ & cm$^{-1}$ \\
+Kubelka--Munk severity $w$ & cm \\
+Laboratory moisture content $\theta$ & vol\% \\
+\bottomrule
+\end{tabular}
+\end{table}
