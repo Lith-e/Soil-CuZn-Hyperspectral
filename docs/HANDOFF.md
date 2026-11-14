@@ -153,6 +153,19 @@ independent. Code commit 45c9d60 (before the run); table:
 runs/20261114_104813_posthoc_friedman_phase0/results/table.md (friedman.csv, avg_ranks.csv, checks.json). The older
 Friedman file (runs/20261030_122950_phase0_report_v2/stats_friedman.csv, 22 configurations) is the v0.2 set.
 
+**Multi-element diagnostic (2026-11-14; UNREGISTERED, EXPLORATORY; descriptive, no test, no claim).** Question:
+could the other four elements (B, Fe, S, Mn) help predict Cu and Zn? No refit of B, no threshold or method change.
+Code commit 1cb5614 (before the real run; permuted-label check first, runs/20261114_152551_v09_diag_multielement_smoke).
+Run runs/20261114_152613_v09_diag_multielement; table results/v0.9/diag_multielement/20261114_152615/table.md.
+(1) Label correlations (Spearman), all plots: Cu with B / Fe / S / Mn +0.19 / +0.32 / +0.26 / +0.20; Zn +0.38 /
++0.31 / −0.21 / −0.05; they differ by S2 group (Zn–B +0.65 full-mask, −0.45 one-pixel; Zn–Fe +0.06, +0.75).
+(2) Oracle ExtraTrees (500 trees, random_state 1) on the TRUE labels of the four elements, 15 folds: nMSE Cu
+0.680 ± 0.046, Zn 0.637 ± 0.072 (B from spectra on the same folds: 0.534 ± 0.032, 0.372 ± 0.029); one-pixel group:
+Cu 0.684 (B 0.761), Zn 0.316 (B 0.322). (3) Residuals of B against the predicted B, Fe, S, Mn of the saved
+six-element units (nozero = model A, the only six-element units with all 15 folds): |Spearman ρ| ≤ 0.08 in every
+cell. Caveat in the table: a step-3 correlation can be non-zero without any label link (permuted-label check
+reached |ρ| 0.47). No outcome note in PREREGISTRATION.md (not asked for).
+
 ## 6. Still to run
 
 Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 13 Nov):
@@ -196,6 +209,7 @@ Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 1
 | Deviation 6 check (re-runs against the originals) | hv2bench/scripts/compare_outputs.py, launcher scripts/v08_dev6.sh; table in results/v0.8/dev6/analysis/compare/20261113_173537 |
 | A3.6 join check (no model) | hv2bench/scripts/a36_join.py, launcher scripts/v08_a36.sh; tables in results/v0.8/a36/analysis/{hash, inventory, join}/ |
 | Post-hoc Friedman on T1 (not registered) | hv2bench/scripts/posthoc_friedman.py, launcher scripts/posthoc_friedman.sh; table in runs/20261114_104813_posthoc_friedman_phase0/results/ |
+| Multi-element diagnostic (not registered) | hv2bench/scripts/diag_multielement.py, launcher scripts/v09_diag_multielement.sh; table in results/v0.9/diag_multielement/20261114_152615/ |
 | Licence confirmations | docs/DATA_LICENCES.md |
 | A3 code | hv2bench/scripts/run_v08_a3.py (fits), analysis_v08_a3.py (A3.0–A3.4), analysis_v08_a3b.py (budget, A3.5, E_Lob), analysis_v08_a37.py (A3.7), analysis_v08_a4.py (A4; results in results/v0.8/a4/); launchers scripts/v08_a3*.sh, v08_a4.sh |
 
