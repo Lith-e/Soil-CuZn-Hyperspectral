@@ -104,7 +104,7 @@ the soil-pixel fraction. New columns enter B's design matrix before RFE; Cu and 
 observed only. Success (per candidate): nMSE improves by ≥ 0.02 for Cu or Zn with the 95% Nadeau–Bengio interval below
 0 (Holm over the two candidates), and the other element not worse by more than 0.01 (one-sided 95% NB upper bound).
 Per-S2-group results descriptive; G2 site-identification caveat stated whatever the outcome; B stays the main model.
-State: code done, real fits not started (waiting for the user's "go"; see §6 item 8).
+State: fits and analysis done 16 Nov 2026: **G1 not met, G2 not met**; outcome note not written (see §6 item 8).
 
 **prereg-v1 (2026-11-04):** items 1–12.
 
@@ -218,7 +218,7 @@ Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 1
    +0.025 / +0.023 > 0.02) and R < 0.25 on both environments (Lob +0.21 / +0.19 with ΔD below 0, Holm p 0.005); Zn passes
    (a) but R ≈ 0.10 on E_KM and ≈ 0.02–0.03 on E_Lob. A5.4 tables: results/v0.9/a5/analysis/secondary/20261116_145004.
    Next: not set (ask the user).
-8. **A6 (registered 16 Nov 2026, tag `prereg-v1-a6`): code done, real fits NOT started (waiting for the user's "go").**
+8. **A6 (registered 16 Nov 2026, tag `prereg-v1-a6`): fits and analysis done; outcome note NOT written (not asked yet).**
    Code: 4a0fd71 (+ fixes fbbeb73 prep path, ba9689c test sample, b7782be table columns): data.s2_within_plot /
    extract_s2_within / load_s2_within, hv2bench/scripts/prep_a6.py, HypeSpectralInFold(s2_extra, s2_extra_cols),
    run_v09_a6.py, analysis_v09_a6.py (readings in its docstring), tests test_a6.py, launcher scripts/v09_a6.sh.
@@ -227,7 +227,13 @@ Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 1
    **every masked S2 pixel is exactly 0 in all 12 bands (train 1,876 / test 1,888 plots), so G2's 12 non-soil mean
    columns are constant 0 and G2 = B + soil-pixel fraction (25 distinct values)**. Unit tests 5/5. A6.4 equivalence
    PASS (G1 and G2 with the new columns removed vs B r0f0, max 2.7e-15 mg/kg). Permuted-label check in
-   results/v0.9/a6_smoke/ (never reused). Next: `bash scripts/v09_a6.sh fit` (30 units) then `analysis`.
+   results/v0.9/a6_smoke/ (never reused). Real fits (user's "go"): 30 units, 4 workers, 0.95 h, results/v0.9/a6/{units,
+   models} (11 GB, git-ignored). Rule (results/v0.9/a6/analysis/rule/20261116_181942): **G1 not met, G2 not met.** d = cand − B (nMSE): G1 Cu −0.004
+   [−0.010, +0.003], Zn +0.001 [−0.011, +0.012]; G2 Cu −0.001 [−0.007, +0.006], Zn −0.002 [−0.018, +0.014]; no
+   improvement near 0.02; Zn's one-sided bound for the Cu path (+0.010 / +0.011) also above 0.01. RFE kept G1 6.9 (Cu) /
+   8.1 (Zn) of 36 new columns; G2 kept exactly the soil fraction in all 30 element fits. Per S2 group: no change
+   distinguishable; one-pixel Zn slightly worse (+0.014 / +0.008, intervals include 0). Check: B's fold nMSE = A3.0 (f)
+   (5.6e-17). Next: outcome note when the user asks.
 
 ## 7. Where things live
 
