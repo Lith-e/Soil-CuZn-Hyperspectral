@@ -1,7 +1,7 @@
 # Handoff: hv2bench (state on 2026-11-16)
 
 For a new session or collaborator. Read this, then CLAUDE.md (working rules) and PREREGISTRATION.md
-(registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4 and A5; outcome notes for A2, A5 and for A3
+(registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4, A5 and A6; outcome notes for A2, A5 and for A3
 parts 1 and 2). This is a working document, not a record of results: the numbers of record are in
 PREREGISTRATION.md and in the run folders. Code: `hv2bench/` (package), `hv2bench/scripts/` (runners),
 `scripts/` (wrappers, downloads). Environment: `.venv` only (Python 3.12, uv).
@@ -87,8 +87,8 @@ the main model whatever any later result is.
 ## 5. Pre-registration: tags and outcomes
 
 Tags (pushed to the GitHub remote on 2026-11-16, see §8 item 6): `prereg-v1`, `prereg-v1-a1`, `prereg-v1-a2`,
-`prereg-v1-a3`, `prereg-v1-a3-elob`, `prereg-v1-a4`, `prereg-v1-a5`. Annotated: `prereg-v1`, `-a1`, `-a2`, `-a3`,
-`-a5`; lightweight (no tag date): `-a3-elob`, `-a4`.
+`prereg-v1-a3`, `prereg-v1-a3-elob`, `prereg-v1-a4`, `prereg-v1-a5`, `prereg-v1-a6`. Annotated: `prereg-v1`, `-a1`, `-a2`,
+`-a3`, `-a5`, `-a6`; lightweight (no tag date): `-a3-elob`, `-a4`.
 
 **A5 (registered 16 Nov 2026; commit 58c33e1, annotated tag `prereg-v1-a5`):** mechanism-based moisture-robust
 features, designed after A4. Fixed candidates: B (comparator, saved units, no refit), F1 "no SWIR-1" (148 PRISMA
@@ -96,6 +96,15 @@ bands) and F2 "block PCA" (3 SWIR-1 + 17 other PRISMA components); Cu and Zn on 
 D_Lob and R; success needs accuracy within 0.02 of B and R ≥ 0.25 with the Nadeau–Bengio interval below 0 (Holm over
 the two candidates) on both E_KM and E_Lob, for Cu and Zn. MARMIT is descriptive only. B stays the main model.
 State: registered; implementation started 16 Nov 2026 (see §6).
+
+**A6 (registered 16 Nov 2026; commit f908374, annotated tag `prereg-v1-a6`, pushed):** unused within-plot
+information. Fixed candidates: G1 = B + S2 soil-pixel SD, 25th and 75th percentile per band (one-pixel plots: SD 0,
+percentiles = the pixel value); G2 = B + S2 non-soil mean spectrum (12 bands; B's soil mean if no non-soil pixel) and
+the soil-pixel fraction. New columns enter B's design matrix before RFE; Cu and Zn, same 15 folds, full fits only, as
+observed only. Success (per candidate): nMSE improves by ≥ 0.02 for Cu or Zn with the 95% Nadeau–Bengio interval below
+0 (Holm over the two candidates), and the other element not worse by more than 0.01 (one-sided 95% NB upper bound).
+Per-S2-group results descriptive; G2 site-identification caveat stated whatever the outcome; B stays the main model.
+State: registered; implementation not started.
 
 **prereg-v1 (2026-11-04):** items 1–12.
 
