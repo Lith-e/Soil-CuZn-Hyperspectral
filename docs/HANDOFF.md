@@ -1,7 +1,7 @@
-# Handoff: hv2bench (state on 2026-11-14)
+# Handoff: hv2bench (state on 2026-11-16)
 
 For a new session or collaborator. Read this, then CLAUDE.md (working rules) and PREREGISTRATION.md
-(registered analysis; amendments A1, A2, A3, the E_Lob layout amendment and A4; outcome notes for A2 and for A3
+(registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4 and A5; outcome notes for A2 and for A3
 parts 1 and 2). This is a working document, not a record of results: the numbers of record are in
 PREREGISTRATION.md and in the run folders. Code: `hv2bench/` (package), `hv2bench/scripts/` (runners),
 `scripts/` (wrappers, downloads). Environment: `.venv` only (Python 3.12, uv).
@@ -86,7 +86,16 @@ the main model whatever any later result is.
 
 ## 5. Pre-registration: tags and outcomes
 
-Tags (local): `prereg-v1`, `prereg-v1-a1`, `prereg-v1-a2`, `prereg-v1-a3`, `prereg-v1-a3-elob`, `prereg-v1-a4`.
+Tags (pushed to the GitHub remote on 2026-11-16, see §8 item 6): `prereg-v1`, `prereg-v1-a1`, `prereg-v1-a2`,
+`prereg-v1-a3`, `prereg-v1-a3-elob`, `prereg-v1-a4`, `prereg-v1-a5`. Annotated: `prereg-v1`, `-a1`, `-a2`, `-a3`,
+`-a5`; lightweight (no tag date): `-a3-elob`, `-a4`.
+
+**A5 (registered 16 Nov 2026; commit 58c33e1, annotated tag `prereg-v1-a5`):** mechanism-based moisture-robust
+features, designed after A4. Fixed candidates: B (comparator, saved units, no refit), F1 "no SWIR-1" (148 PRISMA
+bands) and F2 "block PCA" (3 SWIR-1 + 17 other PRISMA components); Cu and Zn on the same 15 folds; endpoints D_KM,
+D_Lob and R; success needs accuracy within 0.02 of B and R ≥ 0.25 with the Nadeau–Bengio interval below 0 (Holm over
+the two candidates) on both E_KM and E_Lob, for Cu and Zn. MARMIT is descriptive only. B stays the main model.
+State: registered; implementation started 16 Nov 2026 (see §6).
 
 **prereg-v1 (2026-11-04):** items 1–12.
 
@@ -189,6 +198,9 @@ Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 1
    is still the v0.7 list of 11 Nov 2026: it has no A3, A4 or post-hoc entry (B accuracy, A3.1 to A3.7, B budget
    curve, E_Lob, A4, the diagnostic, A3.6, the Friedman table), and its pending rows P3 (LUCAS: now "not run" by the
    registered rule) and P4 (Lobell & Asner: since run as A3.5) are out of date.
+7. **A5 (registered 16 Nov 2026, tag `prereg-v1-a5`): being implemented** by the user's instruction of 16 Nov 2026.
+   Order: code and A5.6 unit tests, then the permuted-label check (results/v0.9/a5_smoke/), then a disk check; the real
+   fits wait for the user's "go". Results go under results/v0.9/a5/.
 
 ## 7. Where things live
 
@@ -223,7 +235,10 @@ Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 1
    exist yet).
 4. USGS DS 801 (public domain, total Cu/Zn): candidate for a later satellite test; not part of A3.
 5. OSSL v1.2 has no sample with both VisNIR and Mehlich-3 Cu/Zn (inventory 4a).
-6. No git remote is configured; commits and tags are local. Nothing has been pushed.
+6. **Git remote (since 2026-11-16):** `origin` = https://github.com/YazhiniRaja27/Soil-CuZn-Hyperspectral.git,
+   a **private** repository (an unauthenticated API request returns 404). `main` and all tags were pushed on
+   2026-11-16. Only tracked files go there; everything in .gitignore (data/, results/, runs/* except RUNS.md, PDFs)
+   stays local, which keeps the HYPERVIEW2, LUCAS and Lobell terms. Push after each commit.
 
 ## 9. Data licences
 
