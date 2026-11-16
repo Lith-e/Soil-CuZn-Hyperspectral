@@ -198,11 +198,10 @@ def stage_rule(args, an, ctx):
             "cand − B [95% NB]": f"{X5.fmt(r.diff, 4, True)} [{X5.fmt(r.lo, 4, True)}, {X5.fmt(r.hi, 4, True)}]",
             "Holm p": X5.fmt(r.p_holm, 3),
             "improve ≥ 0.02, below 0": yn(r.improve_met),
-            f"other ({r.other_element}) one-sided 95% upper": X5.fmt(r.other_upper1, 4, True),
+            "other element: one-sided 95% upper": f"{r.other_element} {X5.fmt(r.other_upper1, 4, True)}",
             "other < 0.01": yn(r.other_met),
             "rule via this element": yn(r.path_met)})
     Tm = pd.DataFrame(rows)
-    Tm = Tm.rename(columns={c: "other element: one-sided 95% upper" for c in Tm.columns if c.startswith("other (")})
     G = group_table(N, ctx)
     G.to_csv(an / "group_nmse.csv", index=False)
     Rt = rfe_table(R)
