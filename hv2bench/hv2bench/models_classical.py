@@ -314,38 +314,74 @@ class HypeSpectralInFold(HypeSpectral):
                    ("Cu", "Zn"): only these per-element models are fitted. The transformers use the inputs only
                    and every element has its own picks, RFE, grid search and ExtraTrees (all with fixed seeds),
                    so the fitted elements do not depend on the others; predict() returns NaN for the rest.
+    v0.9 option (PREREGISTRATION.md Amendment A5, candidate F2 "block PCA"; tag prereg-v1-a5):
+      block_bands       PRISMA band indices (full numbering) of the block, e.g. the 32 SWIR-1 bands of B's input.
+                        Empty (default) = the single 20-component PCA, same code path as before.
+      block_components  (components of the block, components of all other bands), e.g. (3, 17). The filtered
+                        PRISMA PCA (pca_hsi_f, the PCA of Cu, Zn, Fe and S) is replaced by two PCAs fitted in-fold:
+                        one on the block bands of the filtered input, one on the remaining bands of that input. Their
+                        components are stacked in that order (block first) in place of the 20 PCA columns.
+                        The raw-band candidates are unchanged. The all-band PCA of B and Mn is not split, so the
+                        option refuses a fit that includes B or Mn. Every block band must be in the filtered input.
+      (Candidate F1 "no SWIR-1" needs no new option: drop_bands = B's drop list + the SWIR-1 bands.)
     """
 
     def __init__(self, n_estimators=5000, rfe_trees=1000, seed=1, n_jobs=-1, k_trees=300, grid_trees=500,
-                 inner_folds=3, min_gap=6, drop_bands=(), filter_all=False, elements=None):
+                 inner_folds=3, min_gap=6, drop_bands=(), filter_all=False, elements=None, block_bands=(),
+                 block_components=None):
         super().__init__(n_estimators=n_estimators, rfe_trees=rfe_trees, seed=seed, n_jobs=n_jobs)
         self.k_trees, self.grid_trees, self.inner_folds, self.min_gap = k_trees, grid_trees, inner_folds, min_gap
         self.drop_bands, self.filter_all = tuple(int(v) for v in drop_bands), bool(filter_all)
         self.elements = None if elements is None else tuple(elements)
         if self.elements is not None and not set(self.elements) <= set(HS_ORDER):
             raise ValueError(f"unknown elements {self.elements}")
+        self.block_bands = tuple(int(v) for v in block_bands)
+        self.block_components = None if block_components is None else tuple(int(v) for v in block_components)
+        if self.block_bands:
+            if self.block_components is None or len(self.block_components) != 2 or min(self.block_components) < 1:
+                raise ValueError("block_bands needs block_components = (block, rest), both >= 1")
+            if self.elements is None or {HS_ORDER[w] for w in HS_NO_FILTER} & set(self.elements):
+                raise ValueError("block PCA splits the filtered PCA only: elements must exclude B and Mn")
+        elif self.block_components is not None:
+            raise ValueError("block_components given without block_bands")
         self.keep_all = None  # None = all PRISMA bands for B and Mn (v0.4.1)
 
     def fit_transformers(self, hsi, msi):
         if not self.drop_bands and not self.filter_all:
             self.keep_all = None
-            return super().fit_transformers(hsi, msi)  # v0.4.1 path, unchanged
-        keep_all = np.ones(hsi.shape[1], bool)
-        keep_all[list(self.drop_bands)] = False
-        keep = keep_all.copy()
-        keep[PRISMA_DROP_WINNER] = False
-        self.keep, self.keep_all = keep, (keep.copy() if self.filter_all else keep_all)
-        self.msi_scaler = StandardScaler().fit(msi)
-        self.pca_msi = PCA(n_components=min(12, msi.shape[1])).fit(self.msi_scaler.transform(msi))
-        self.pca_hsi = PCA(n_components=20, svd_solver="full").fit(hsi[:, self.keep_all])
-        self.pca_hsi_f = PCA(n_components=20, svd_solver="full").fit(hsi[:, keep])
+            super().fit_transformers(hsi, msi)  # v0.4.1 path, unchanged
+        else:
+            keep_all = np.ones(hsi.shape[1], bool)
+            keep_all[list(self.drop_bands)] = False
+            keep = keep_all.copy()
+            keep[PRISMA_DROP_WINNER] = False
+            self.keep, self.keep_all = keep, (keep.copy() if self.filter_all else keep_all)
+            self.msi_scaler = StandardScaler().fit(msi)
+            self.pca_msi = PCA(n_components=min(12, msi.shape[1])).fit(self.msi_scaler.transform(msi))
+            self.pca_hsi = PCA(n_components=20, svd_solver="full").fit(hsi[:, self.keep_all])
+            self.pca_hsi_f = PCA(n_components=20, svd_solver="full").fit(hsi[:, keep])
+        if getattr(self, "block_bands", ()):      # v0.9 (A5, F2)
+            inb = np.zeros(hsi.shape[1], bool)
+            inb[list(self.block_bands)] = True
+            if (inb & ~self.keep).any():
+                raise ValueError(f"block bands outside the filtered input: {np.where(inb & ~self.keep)[0].tolist()}")
+            self.blk_in, self.blk_out = self.keep & inb, self.keep & ~inb
+            na, nb = self.block_components
+            self.pca_blk = (PCA(n_components=na, svd_solver="full").fit(hsi[:, self.blk_in]),
+                            PCA(n_components=nb, svd_solver="full").fit(hsi[:, self.blk_out]))
+            self.pca_hsi_f = None                  # replaced by the two block PCAs
 
     def _all(self, hsi):
         return hsi if self.keep_all is None else hsi[:, self.keep_all]
 
+    def _filtered_pca(self, hsi):
+        if getattr(self, "block_bands", ()):      # v0.9 (A5, F2); models pickled before v0.9 have no attribute
+            return np.hstack([self.pca_blk[0].transform(hsi[:, self.blk_in]), self.pca_blk[1].transform(hsi[:, self.blk_out])])
+        return self.pca_hsi_f.transform(hsi[:, self.keep])
+
     def design(self, hsi, msi, wi):
         m = self.pca_msi.transform(self.msi_scaler.transform(msi))
-        h = self.pca_hsi.transform(self._all(hsi)) if wi in HS_NO_FILTER else self.pca_hsi_f.transform(hsi[:, self.keep])
+        h = self.pca_hsi.transform(self._all(hsi)) if wi in HS_NO_FILTER else self._filtered_pca(hsi)
         return np.hstack([h, m, hsi[:, self.bands[wi]]])  # raw bands by FULL index (same values as winner's)
 
     def fit(self, b: Bundle, idx, Y, groups=None):
