@@ -131,6 +131,81 @@ def load_bundle(root: str | Path, split: str = "train", cache_dir: str | Path | 
     return b
 
 
+# --------------------------------------------------------------------------------------------
+# v0.9 (PREREGISTRATION.md Amendment A6, tag prereg-v1-a6): S2 within-plot information (inputs only)
+# --------------------------------------------------------------------------------------------
+S2_WITHIN_FILE = "{split}_s2_within.npz"
+
+
+def s2_within_plot(data: np.ndarray, mask: np.ndarray):
+    """A6.1 columns of one S2 cube (data (12, H, W) reflectance; mask True = NOT soil, same layout as the files).
+
+    G1 (36): per band SD (population SD, ddof = 0), 25th and 75th percentile (numpy linear interpolation) of the soil
+             pixels; order SD b1..b12, P25 b1..b12, P75 b1..b12. One soil pixel: SD 0 and both percentiles = the
+             pixel value (set explicitly; ddof = 0 and the linear rule give the same values).
+    G2 (13): per band mean of the masked (non-soil) pixels, b1..b12 (if the plot has no masked pixel: B's soil
+             mean, i.e. the mean of the soil pixels as in _plot_features), then the soil-pixel fraction
+             (soil pixels / all pixels of the patch).
+    The mask must be the same in every band (true for every HYPERVIEW2 S2 file; checked here).
+    Returns (g1, g2, n_soil, n_nonsoil, soil_mean)."""
+    data = np.asarray(data, np.float64)
+    mask = np.broadcast_to(np.asarray(mask, bool), data.shape)
+    if not (mask == mask[:1]).all():
+        raise ValueError("S2 mask differs between bands")
+    soil = ~mask[0]
+    n_soil, n_non = int(soil.sum()), int((~soil).sum())
+    if n_soil == 0:
+        raise ValueError("plot without S2 soil pixel: A6 G1 is not defined for it")
+    S = data[:, soil]                                  # (12, n_soil)
+    soil_mean = S.mean(1)
+    if n_soil == 1:
+        sd, p25, p75 = np.zeros(len(S)), S[:, 0].copy(), S[:, 0].copy()
+    else:
+        sd = S.std(1, ddof=0)
+        p25, p75 = np.percentile(S, [25, 75], axis=1)
+    non_mean = data[:, ~soil].mean(1) if n_non > 0 else soil_mean.copy()
+    g1 = np.concatenate([sd, p25, p75])
+    g2 = np.concatenate([non_mean, [n_soil / soil.size]])
+    return g1, g2, n_soil, n_non, soil_mean
+
+
+def s2_within_names(n_bands: int = 12):
+    b = [f"b{i + 1:02d}" for i in range(n_bands)]
+    g1 = [f"s2_sd_{x}" for x in b] + [f"s2_p25_{x}" for x in b] + [f"s2_p75_{x}" for x in b]
+    g2 = [f"s2_nonsoil_mean_{x}" for x in b] + ["s2_soil_fraction"]
+    return g1, g2
+
+
+def extract_s2_within(root: str | Path, split: str):
+    """A6.1 columns for every plot of a split, read from the raw S2 cubes (inputs only, no labels)."""
+    folder, _, scale = SENSORS["s2"]
+    files = sorted((Path(root) / split / folder).glob("*.npz"))
+    idx = np.array([int(f.stem) for f in files])
+    if not len(files) or not np.array_equal(idx, np.arange(len(files))):
+        raise ValueError(f"{split}/{folder}: sample indices are not contiguous 0..N-1")
+    out = {k: [] for k in ("g1", "g2", "n_soil", "n_nonsoil", "soil_mean", "nonsoil_all_zero")}
+    for f in files:
+        with np.load(f) as z:
+            data, mask = z["data"].astype(np.float64) * scale, z["mask"].astype(bool)
+        g1, g2, ns, nn, sm = s2_within_plot(data, mask)
+        for k, v in zip(("g1", "g2", "n_soil", "n_nonsoil", "soil_mean"), (g1, g2, ns, nn, sm)):
+            out[k].append(v)
+        m0 = np.broadcast_to(mask, data.shape)[0]
+        out["nonsoil_all_zero"].append(bool(nn > 0 and (data[:, m0] == 0).all()))
+    return {k: np.array(v) for k, v in out.items()}
+
+
+def load_s2_within(cache_dir: str | Path, split: str = "train") -> dict:
+    """Cached A6.1 columns (written by hv2bench/scripts/prep_a6.py): {"G1": (N, 36), "G2": (N, 13), names, signature}."""
+    p = Path(cache_dir) / S2_WITHIN_FILE.format(split=split)
+    if not p.exists():
+        raise FileNotFoundError(f"{p} missing: run hv2bench/scripts/prep_a6.py first")
+    with np.load(p, allow_pickle=False) as z:
+        d = {k: z[k] for k in z.files}
+    return {"G1": d["g1"], "G2": d["g2"], "G1_names": [str(v) for v in d["g1_names"]],
+            "G2_names": [str(v) for v in d["g2_names"]], "signature": str(d["signature"]), "path": str(p)}
+
+
 def prisma_keep(n_bands: int, drop: str = "audit") -> np.ndarray:
     drop_idx = {"audit": PRISMA_DROP_AUDIT, "winner": PRISMA_DROP_WINNER, "none": []}[drop]
     keep = np.ones(n_bands, bool)

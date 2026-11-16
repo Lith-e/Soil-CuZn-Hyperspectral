@@ -324,11 +324,20 @@ class HypeSpectralInFold(HypeSpectral):
                         The raw-band candidates are unchanged. The all-band PCA of B and Mn is not split, so the
                         option refuses a fit that includes B or Mn. Every block band must be in the filtered input.
       (Candidate F1 "no SWIR-1" needs no new option: drop_bands = B's drop list + the SWIR-1 bands.)
+    v0.9 option (PREREGISTRATION.md Amendment A6, candidates G1 and G2; tag prereg-v1-a6):
+      s2_extra          None (default) = B's code path. "G1" or "G2": per-plot S2 within-plot columns read from
+                        b.meta["s2_within"][name] (hv2bench.data.load_s2_within; attach them to the bundle before fit
+                        and predict). They travel with the S2 input (columns 13.. of msi), take no part in the S2
+                        scaler and PCA, and are appended unscaled after B's design columns [PRISMA PCA, S2 PCA, raw
+                        bands], i.e. they enter the design matrix before RFE. Everything else is unchanged.
+      s2_extra_cols     None = every column of the set; else the column indices used (A6.4 test: () = none, which
+                        must reproduce B).
     """
+    N_S2 = 12  # S2 bands in the masked S2 mean (B's S2 input)
 
     def __init__(self, n_estimators=5000, rfe_trees=1000, seed=1, n_jobs=-1, k_trees=300, grid_trees=500,
                  inner_folds=3, min_gap=6, drop_bands=(), filter_all=False, elements=None, block_bands=(),
-                 block_components=None):
+                 block_components=None, s2_extra=None, s2_extra_cols=None):
         super().__init__(n_estimators=n_estimators, rfe_trees=rfe_trees, seed=seed, n_jobs=n_jobs)
         self.k_trees, self.grid_trees, self.inner_folds, self.min_gap = k_trees, grid_trees, inner_folds, min_gap
         self.drop_bands, self.filter_all = tuple(int(v) for v in drop_bands), bool(filter_all)
@@ -345,8 +354,30 @@ class HypeSpectralInFold(HypeSpectral):
         elif self.block_components is not None:
             raise ValueError("block_components given without block_bands")
         self.keep_all = None  # None = all PRISMA bands for B and Mn (v0.4.1)
+        if s2_extra not in (None, "G1", "G2"):
+            raise ValueError(f"unknown s2_extra {s2_extra!r}")
+        if s2_extra is None and s2_extra_cols is not None:
+            raise ValueError("s2_extra_cols given without s2_extra")
+        self.s2_extra = s2_extra
+        self.s2_extra_cols = None if s2_extra_cols is None else tuple(int(v) for v in s2_extra_cols)
+
+    def _raw(self, b, idx):
+        hsi, msi = super()._raw(b, idx)
+        if getattr(self, "s2_extra", None) is None:   # models pickled before v0.9 (A6) have no attribute
+            return hsi, msi
+        if msi.shape[1] != self.N_S2:
+            raise ValueError(f"S2 input has {msi.shape[1]} bands, expected {self.N_S2}")
+        E = np.asarray(b.meta["s2_within"][self.s2_extra])
+        E = E[idx] if self.s2_extra_cols is None else E[idx][:, list(self.s2_extra_cols)]
+        return hsi, np.hstack([msi, E])
+
+    def _s2_split(self, msi):
+        if getattr(self, "s2_extra", None) is None:
+            return msi, None
+        return msi[:, :self.N_S2], msi[:, self.N_S2:]
 
     def fit_transformers(self, hsi, msi):
+        msi = self._s2_split(msi)[0]               # v0.9 (A6): the extra columns take no part in the S2 scaler / PCA
         if not self.drop_bands and not self.filter_all:
             self.keep_all = None
             super().fit_transformers(hsi, msi)  # v0.4.1 path, unchanged
@@ -380,9 +411,11 @@ class HypeSpectralInFold(HypeSpectral):
         return self.pca_hsi_f.transform(hsi[:, self.keep])
 
     def design(self, hsi, msi, wi):
+        msi, extra = self._s2_split(msi)
         m = self.pca_msi.transform(self.msi_scaler.transform(msi))
         h = self.pca_hsi.transform(self._all(hsi)) if wi in HS_NO_FILTER else self._filtered_pca(hsi)
-        return np.hstack([h, m, hsi[:, self.bands[wi]]])  # raw bands by FULL index (same values as winner's)
+        X = np.hstack([h, m, hsi[:, self.bands[wi]]])  # raw bands by FULL index (same values as winner's)
+        return X if extra is None else np.hstack([X, extra])  # v0.9 (A6): new columns last, before RFE
 
     def fit(self, b: Bundle, idx, Y, groups=None):
         hsi, msi = self._raw(b, idx)
