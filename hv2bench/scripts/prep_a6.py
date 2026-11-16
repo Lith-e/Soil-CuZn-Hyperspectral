@@ -80,7 +80,7 @@ def main():
         sm_diff = float(np.abs(d["soil_mean"] - b.masked["s2"]).max())
         one = d["n_soil"] == 1
         ns = d["n_soil"]
-        c = {"status": status, "file": str(p.relative_to(ROOT)).replace("\\", "/"), "signature": str(d["signature"]),
+        c = {"status": status, "file": str(p.resolve().relative_to(ROOT)).replace("\\", "/"), "signature": str(d["signature"]),
              "plots": int(len(g1)), "plots_no_nonsoil_pixel": int((d["n_nonsoil"] == 0).sum()),
              "plots_one_soil_pixel": int(one.sum()), "plots_two_soil_pixels": int((ns == 2).sum()),
              "plots_s2_one_pixel_group (n_soil <= 2)": int((ns <= 2).sum()),
