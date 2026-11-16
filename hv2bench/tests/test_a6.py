@@ -7,8 +7,8 @@ to a label here.
  1. s2_within_plot on synthetic cubes: one soil pixel (SD 0, percentiles = the pixel value), several pixels (numpy
     ddof 0 SD and linear percentiles), no masked pixel (G2 mean = soil mean), soil fraction; guards (no soil pixel,
     mask that differs between bands).
- 2. the cache (train): shapes, names, no NaN/inf, signature; 200 plots recomputed from the raw files (all one-pixel
-    plots among them) equal the cache; the soil mean equals B's cached masked S2 mean.
+ 2. the cache (train): shapes, names, no NaN/inf, signature; every one-pixel plot and 200 other random plots
+    recomputed from the raw files equal the cache; the soil mean equals B's cached masked S2 mean.
  3. model option: design width = B's + 36 (G1) / + 13 (G2) with the new columns last and equal to the cache; with the
     new columns removed (s2_extra_cols = ()) the design matrix and the S2 transformers equal B's exactly; guards; a
     saved B model (pickled before the option existed) still predicts its stored values (<= 1e-9 mg/kg).
@@ -75,7 +75,7 @@ def test_cache():
     assert prep_a6.signature(W["G1"], W["G2"]) == W["signature"]
     ns = B.n_soil["s2"]
     rng = np.random.default_rng(1)
-    pick = np.unique(np.concatenate([np.where(ns == 1)[0], rng.choice(B.n, 200 - int((ns == 1).sum()), replace=False)]))
+    pick = np.unique(np.concatenate([np.where(ns == 1)[0], rng.choice(np.where(ns != 1)[0], 200, replace=False)]))
     for i in pick:
         with np.load(ROOT / f"data/HYPERVIEW2/train/msi_satellite/{i:04d}.npz") as z:
             g1, g2, _, _, sm = s2_within_plot(z["data"].astype(np.float64), z["mask"].astype(bool))
