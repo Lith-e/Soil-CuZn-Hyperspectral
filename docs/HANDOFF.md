@@ -104,7 +104,7 @@ the soil-pixel fraction. New columns enter B's design matrix before RFE; Cu and 
 observed only. Success (per candidate): nMSE improves by ≥ 0.02 for Cu or Zn with the 95% Nadeau–Bengio interval below
 0 (Holm over the two candidates), and the other element not worse by more than 0.01 (one-sided 95% NB upper bound).
 Per-S2-group results descriptive; G2 site-identification caveat stated whatever the outcome; B stays the main model.
-State: registered; implementation not started.
+State: code done, real fits not started (waiting for the user's "go"; see §6 item 8).
 
 **prereg-v1 (2026-11-04):** items 1–12.
 
@@ -218,6 +218,16 @@ Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 1
    +0.025 / +0.023 > 0.02) and R < 0.25 on both environments (Lob +0.21 / +0.19 with ΔD below 0, Holm p 0.005); Zn passes
    (a) but R ≈ 0.10 on E_KM and ≈ 0.02–0.03 on E_Lob. A5.4 tables: results/v0.9/a5/analysis/secondary/20261116_145004.
    Next: not set (ask the user).
+8. **A6 (registered 16 Nov 2026, tag `prereg-v1-a6`): code done, real fits NOT started (waiting for the user's "go").**
+   Code: 4a0fd71 (+ fixes fbbeb73 prep path, ba9689c test sample, b7782be table columns): data.s2_within_plot /
+   extract_s2_within / load_s2_within, hv2bench/scripts/prep_a6.py, HypeSpectralInFold(s2_extra, s2_extra_cols),
+   run_v09_a6.py, analysis_v09_a6.py (readings in its docstring), tests test_a6.py, launcher scripts/v09_a6.sh.
+   Features: data/features/hv2bench/{train,test}_s2_within.npz (git-ignored; test extracted for checks only). Checks:
+   0 NaN/inf; soil mean = B's cached S2 mean (diff 0); 0 plots without non-soil pixels (fallback never used);
+   **every masked S2 pixel is exactly 0 in all 12 bands (train 1,876 / test 1,888 plots), so G2's 12 non-soil mean
+   columns are constant 0 and G2 = B + soil-pixel fraction (25 distinct values)**. Unit tests 5/5. A6.4 equivalence
+   PASS (G1 and G2 with the new columns removed vs B r0f0, max 2.7e-15 mg/kg). Permuted-label check in
+   results/v0.9/a6_smoke/ (never reused). Next: `bash scripts/v09_a6.sh fit` (30 units) then `analysis`.
 
 ## 7. Where things live
 
