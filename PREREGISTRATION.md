@@ -1895,3 +1895,53 @@ every number is copied from a saved output.
 - **A2.6 local recalibration at n = 25: not run** (A2.6 was not run; the item-10 set n ∈ {10, 20, 50, 100} was run, results/v0.5/site_shift/table_site_shift.md).
 - **Not registered and not run, recorded as cut:** deep ensembles, MC dropout, EDL as an uncertainty baseline (EDL is in the benchmark as a point model only), a standalone quantile-regression baseline (quantile models were fitted only inside CQR), and the grouping check over ≥ 10 partitions.
 - **Model note.** CQR, split conformal, the site-shift test (S2-coverage subpopulation shift, A2.2), the weighted-conformal classifier and local recalibration used the v0.4.1 winner (in the site-shift test fitted on the full-mask plots only). The proxy validation belongs to the same stage (v0.5) and fitted no model: it used OSSL spectra and the proxy formulas only. A3 and A4 used model B.
+
+## Amendment A5: mechanism-based moisture-robust features (registered 16 Nov 2026)
+
+Status of the evidence: designed after A4 (Shapley, MARMIT m4 primary) showed that SWIR-1
+(zones Z5-Z8, 1273-1808 nm, 32 of B's 180 PRISMA bands) carries the largest share of moisture
+damage, while B relies most on Z4 and Z11 (A3.7). The candidates below were chosen from that
+result; therefore MARMIT is NOT used to judge success.
+
+A5.1 Candidates (fixed; no others will be tried under this amendment)
+- B: comparator, unchanged (saved units reused, no refit).
+- F1 "no SWIR-1": B with the 32 SWIR-1 bands removed from every PRISMA input (PCA and
+  raw-band candidates); 148 bands; everything else identical to B (PCA 20, S2 PCA 12,
+  7 raw bands + band 191, RFE, k grid, tree grid, 5,000 trees, random_state = 1).
+- F2 "block PCA": B's 180 bands; two separate PRISMA PCAs fitted in-fold: SWIR-1 bands only
+  (3 components) and all other bands (17 components), so 20 PRISMA components in total;
+  everything else identical to B. Raw-band candidates unchanged from B.
+Elements: Cu and Zn. Folds: the same 15 folds (repeated_folds(groups,5,3,0)).
+For each candidate: full fit + 5 inner CV+ fits per fold (90 fits), with predictions under the
+same 12 conditions as B (as observed, m1-m7, k1-k4) and on the Lobell-transfer copies (E_Lob,
+4 soils x 5, 9, 16, 23 vol%), as for B.
+
+A5.2 Endpoints
+Moisture damage D = nMSE(wet) - nMSE(as observed), per fold and element, mg/kg.
+- D_KM: mean over k1-k4. D_Lob: mean over the 4 soils and 4 transfer levels.
+- Reduction R = 1 - D(candidate) / D(B), from the 15-fold means.
+
+A5.3 Success rule (all must hold, for the candidate, for Cu AND for Zn)
+(a) Accuracy: as-observed nMSE not worse than B by more than 0.02 (one-sided 95% Nadeau-Bengio
+    upper bound of candidate - B < 0.02).
+(b) Robustness on E_KM: R >= 0.25 and the 95% Nadeau-Bengio interval of D(candidate) - D(B)
+    lies below 0, Holm-adjusted over the two candidates.
+(c) Robustness on E_Lob: same as (b).
+A candidate meeting (a)-(c) is "SUCCESS". If both succeed, the one with the larger R on E_Lob
+(mean of Cu and Zn) is reported first. Any other outcome is reported as not met.
+Thresholds 0.02 and 0.25 are set by judgement before any run.
+
+A5.4 Secondary (descriptive, no rule)
+- Coverage of the reference method (Mondrian normalised CV+ by S2 group, 90%) per S2 group on
+  E_Lob and E_KM, with the plot bootstrap of A3 (2,000 resamples, seed 130000).
+- D on MARMIT m1-m4 and m5-m7 (descriptive only, because the candidates were designed on MARMIT).
+- Shapley split (A4 code, MARMIT m4) for any candidate that succeeds.
+
+A5.5 Consequences
+B stays the main model of the paper whatever the outcome. A succeeding candidate is reported as
+a moisture-robust variant; earlier A3/A4 results are not recomputed.
+
+A5.6 Checks before the real run
+Unit tests: F1 has 148 PRISMA bands; F2 has 3 + 17 PRISMA components; with an empty SWIR-1 set,
+F1 reproduces B's saved predictions on one fold to <= 1e-9 mg/kg. Permuted-label check of the
+analysis stage first. Code committed before the real run.
