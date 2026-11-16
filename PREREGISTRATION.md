@@ -2040,3 +2040,22 @@ Commits: 58c33e1 registration (tag prereg-v1-a5); 5693117 HANDOFF; 8d28899 A5 co
 
 **Consequences (A5.5):** B stays the main model of the paper. No candidate is reported as a moisture-robust variant.
 Earlier A3 and A4 results are not recomputed. No threshold or registered method was changed.
+
+## Amendment A6: unused within-plot information (registered 16 Nov 2026)
+Motivation: B uses only plot-mean spectra; within-plot S2 variation and non-soil pixels are unused.
+A6.1 Candidates (fixed; no others):
+- G1 = B + S2 soil-pixel statistics: per band SD, 25th and 75th percentile (one-pixel plots: SD 0,
+  percentiles = the pixel value).
+- G2 = B + S2 non-soil context: mean spectrum of masked pixels (12 bands; B's soil mean if none)
+  and the soil-pixel fraction.
+New columns enter B's design matrix before RFE; everything else identical to B. Cu and Zn, same 15
+folds, full fits only (no CV+ fits), as-observed data only.
+A6.2 Rule (per candidate): SUCCESS if for Cu or Zn the nMSE improves by >= 0.02 with the 95%
+Nadeau-Bengio interval of (candidate - B) below 0 (Holm over the two candidates), and the other
+element is not worse by more than 0.01 (one-sided 95% NB upper bound). Thresholds set by judgement.
+A6.3 Reporting: results per S2 group (descriptive). G2 may partly identify sites rather than soil;
+this is stated whatever the outcome. B stays the main model for all reliability analyses (A3-A5);
+a succeeding candidate is reported as an accuracy variant only.
+A6.4 Checks: unit test that G1 and G2 with the new columns removed reproduce B's saved predictions
+on one fold (<= 1e-9 mg/kg); permuted-label check before the real run; code committed and pushed
+before the real run.
