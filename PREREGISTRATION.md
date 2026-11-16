@@ -1945,3 +1945,98 @@ A5.6 Checks before the real run
 Unit tests: F1 has 148 PRISMA bands; F2 has 3 + 17 PRISMA components; with an empty SWIR-1 set,
 F1 reproduces B's saved predictions on one fold to <= 1e-9 mg/kg. Permuted-label check of the
 analysis stage first. Code committed before the real run.
+
+### A5 outcome (note added 2026-11-16, after the A5 runs; additions only, nothing above is changed)
+
+Every number below is copied from the saved outputs of the logged runs listed at the end; nothing was run for this note.
+Rule outputs: results/v0.9/a5/analysis/rule/20261116_144952 (table.md, rule_table.csv, fold_nmse.csv, fold_damage.csv).
+A5.4 outputs: results/v0.9/a5/analysis/secondary/20261116_145004 (table.md, coverage_bootstrap.csv, marmit_damage.csv).
+The readings of details the A5 text leaves open (Holm step, one-sided bound, R interval, column order of F2) are written
+in the docstring of hv2bench/scripts/analysis_v09_a5.py, committed in 8d28899 before the real run.
+
+**1. Verdict (A5.3): F1 "no SWIR-1": NOT MET. F2 "block PCA": NOT MET.**
+
+15 folds (repeated_folds(groups, 5, 3, 0)); B = saved A3 units, not refitted. Differences are candidate − B per fold.
+NB = Nadeau–Bengio corrected resampled t (n_test/n_train = 0.25, 14 df). (a): one-sided 95% upper bound, met if < 0.02.
+(b), (c): met if R ≥ 0.25 and the mean ΔD < 0 with Holm-adjusted two-sided p < 0.05 (Holm over the two candidates, per
+element and environment). R interval: descriptive only (NB interval of ΔD divided by −mean D(B)).
+
+| Cand. | El. | nMSE obs B / cand | Δ [1-sided 95% NB upper] | (a) | D_KM B / cand | R_KM [int.] | ΔD_KM [95% NB]; Holm p | (b) | D_Lob B / cand | R_Lob [int.] | ΔD_Lob [95% NB]; Holm p | (c) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| F1 | Cu | 0.534 / 0.550 | +0.016 [+0.025] | not met | 0.432 / 0.406 | +0.06 [−0.01, +0.13] | −0.026 [−0.056, +0.004]; 0.176 | not met | 0.602 / 0.475 | +0.21 [+0.09, +0.34] | −0.128 [−0.204, −0.052]; 0.005 | not met |
+| F2 | Cu | 0.534 / 0.546 | +0.012 [+0.023] | not met | 0.432 / 0.411 | +0.05 [−0.01, +0.11] | −0.021 [−0.047, +0.005]; 0.176 | not met | 0.602 / 0.486 | +0.19 [+0.08, +0.31] | −0.116 [−0.185, −0.048]; 0.005 | not met |
+| F1 | Zn | 0.372 / 0.381 | +0.009 [+0.020] | met | 0.500 / 0.447 | +0.11 [+0.03, +0.19] | −0.053 [−0.093, −0.013]; 0.028 | not met | 0.584 / 0.572 | +0.02 [−0.03, +0.07] | −0.012 [−0.038, +0.015]; 0.350 | not met |
+| F2 | Zn | 0.372 / 0.383 | +0.011 [+0.018] | met | 0.500 / 0.449 | +0.10 [+0.01, +0.19] | −0.051 [−0.096, −0.007]; 0.028 | not met | 0.584 / 0.564 | +0.03 [−0.01, +0.08] | −0.019 [−0.046, +0.008]; 0.290 | not met |
+
+F1 Zn upper bound: +0.0195 (below 0.02 before rounding).
+
+Reasons for each failed part:
+- **Cu (F1 and F2):** (a) the accuracy upper bound is above 0.02 (+0.025, +0.023). (b) on E_KM the difference is not
+  significant (interval contains 0; Holm p 0.176) and R is far below 0.25 (+0.06, +0.05). (c) on E_Lob the damage is
+  lower than B's (interval below 0; Holm p 0.005) but R is below 0.25 (+0.21, +0.19).
+- **Zn (F1 and F2):** (a) met. (b) on E_KM the difference is below 0 (Holm p 0.028) but R is below 0.25 (+0.11, +0.10).
+  (c) on E_Lob the difference is not significant (Holm p 0.350, 0.290) and R is below 0.25 (+0.02, +0.03).
+
+A5.4 Shapley split: not run (it is registered only for a candidate that succeeds).
+
+**2. A5.4 descriptive results (no rule)**
+
+Coverage of the reference method (Mondrian normalised CV+ by S2 group, 90%), point = mean over plots of the plot's share
+of covered copies, [95% plot bootstrap, 2,000 resamples, seed 130000]; ↓ interval below 0.90, ↑ above, no mark: contains
+0.90. E_KM = mean of k1–k4; E_Lob = mean of the 16 copies (per-level values in table.md).
+
+| El. | S2 group | Model | As observed | E_KM | E_Lob |
+|---|---|---|---|---|---|
+| Cu | full-mask | B | 0.909 [0.894, 0.923] | 0.882 [0.868, 0.897] ↓ | 0.886 [0.872, 0.899] ↓ |
+| Cu | full-mask | F1 | 0.907 [0.892, 0.921] | 0.895 [0.880, 0.909] | 0.910 [0.897, 0.923] |
+| Cu | full-mask | F2 | 0.907 [0.892, 0.921] | 0.894 [0.880, 0.909] | 0.908 [0.894, 0.921] |
+| Cu | one-pixel | B | 0.914 [0.886, 0.939] | 0.956 [0.934, 0.974] ↑ | 0.956 [0.939, 0.971] ↑ |
+| Cu | one-pixel | F1 | 0.912 [0.884, 0.938] | 0.956 [0.935, 0.975] ↑ | 0.967 [0.950, 0.981] ↑ |
+| Cu | one-pixel | F2 | 0.915 [0.889, 0.943] | 0.959 [0.938, 0.977] ↑ | 0.969 [0.952, 0.983] ↑ |
+| Zn | full-mask | B | 0.911 [0.898, 0.925] | 0.868 [0.853, 0.884] ↓ | 0.842 [0.827, 0.857] ↓ |
+| Zn | full-mask | F1 | 0.912 [0.899, 0.925] | 0.868 [0.852, 0.883] ↓ | 0.849 [0.833, 0.864] ↓ |
+| Zn | full-mask | F2 | 0.913 [0.900, 0.926] | 0.874 [0.859, 0.890] ↓ | 0.853 [0.836, 0.868] ↓ |
+| Zn | one-pixel | B | 0.907 [0.880, 0.931] | 0.964 [0.948, 0.978] ↑ | 0.976 [0.963, 0.988] ↑ |
+| Zn | one-pixel | F1 | 0.904 [0.875, 0.929] | 0.955 [0.936, 0.972] ↑ | 0.971 [0.955, 0.985] ↑ |
+| Zn | one-pixel | F2 | 0.902 [0.873, 0.928] | 0.957 [0.939, 0.973] ↑ | 0.972 [0.956, 0.986] ↑ |
+
+D on MARMIT (descriptive only, because the candidates were designed on MARMIT): mean over 15 folds; difference from B
+with its 95% NB interval. No change is distinguishable from zero (every interval contains 0).
+
+| El. | MARMIT | D: B | D: F1 (Δ [95% NB]) | D: F2 (Δ [95% NB]) |
+|---|---|---|---|---|
+| Cu | m1–m4 | 0.434 | 0.412 (−0.022 [−0.056, +0.012]) | 0.420 (−0.014 [−0.048, +0.021]) |
+| Cu | m5–m7 | 0.484 | 0.522 (+0.038 [−0.069, +0.144]) | 0.508 (+0.024 [−0.072, +0.120]) |
+| Zn | m1–m4 | 0.564 | 0.545 (−0.019 [−0.080, +0.042]) | 0.535 (−0.029 [−0.083, +0.025]) |
+| Zn | m5–m7 | 0.593 | 0.573 (−0.021 [−0.099, +0.058]) | 0.559 (−0.034 [−0.106, +0.037]) |
+
+**3. Post-hoc reading (not registered)**
+
+Removing SWIR-1 (F1) lowers the Cu moisture damage on E_Lob by about 20% (R +0.21; F2 +0.19) and brings the 90% coverage
+of the Cu full-mask plots back to the nominal level on both environments (E_Lob 0.910, E_KM 0.895, both intervals
+containing 0.90, against B's 0.886 and 0.882), at a cost of about +0.016 in as-observed Cu nMSE (F2: +0.012). Zn barely
+changes (R_Lob +0.02 / +0.03; full-mask coverage still below nominal). The S2-group coverage split persists under both
+candidates: under-coverage in the full-mask group, over-coverage in the one-pixel group. A plausible reason, *not tested
+here*, is that a refitted model shifts its reliance to the regions the wetting leaves untouched or that remain in the
+input (for example VIS and S2-VNIR, which A4 found to carry the rest of B's moisture change), so the A4 attribution
+describes model B and does not by itself identify what to remove. Testing this would need the A4 Shapley code applied to
+F1 or F2, which A5.4 does not register for candidates that fail.
+
+**4. Runs, commits, consequences**
+
+Runs (runs/, one line each in runs/RUNS.md): unit tests 20261116_112608_v09_a5_unit_test (7/7 passed; the first attempt
+20261116_112519_v09_a5_unit_test failed on a bug in the new bootstrap helper and is marked superseded); A5.6 equivalence
+20261116_112600_v09_a5_equiv_fit and 20261116_112932_v09_a5_equiv_check (PASS, 28 conditions, max |difference|
+3.6e-15 mg/kg); permuted-label check 20261116_112959_v09_a5_smoke_fit, 20261116_114317_v09_a5_smoke_rule,
+20261116_114321_v09_a5_smoke_secondary (results/v0.9/a5_smoke/, never used for the real analysis); real fits
+20261116_114701_v09_a5_fit_w1, 20261116_114721_v09_a5_fit_w2, 20261116_114742_v09_a5_fit_w3,
+20261116_114802_v09_a5_fit_w4 (180 units, 3.0 h; every saved model reproduced its stored predictions); analysis
+20261116_144941_v09_a5_rule and 20261116_145001_v09_a5_secondary. Checks in the analysis: B's as-observed fold nMSE equals
+the A3.0 (f) table (max |difference| 5.6e-17); B's E_Lob coverage and bootstrap intervals equal the A3 lobboot table
+(1.1e-16).
+
+Commits: 58c33e1 registration (tag prereg-v1-a5); 5693117 HANDOFF; 8d28899 A5 code and tests (before the real run);
+348f8cf permuted-label check in RUNS.md; f778f5c RUNS.md and HANDOFF after the real run.
+
+**Consequences (A5.5):** B stays the main model of the paper. No candidate is reported as a moisture-robust variant.
+Earlier A3 and A4 results are not recomputed. No threshold or registered method was changed.

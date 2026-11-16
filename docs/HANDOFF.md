@@ -1,7 +1,7 @@
 # Handoff: hv2bench (state on 2026-11-16)
 
 For a new session or collaborator. Read this, then CLAUDE.md (working rules) and PREREGISTRATION.md
-(registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4 and A5; outcome notes for A2 and for A3
+(registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4 and A5; outcome notes for A2, A5 and for A3
 parts 1 and 2). This is a working document, not a record of results: the numbers of record are in
 PREREGISTRATION.md and in the run folders. Code: `hv2bench/` (package), `hv2bench/scripts/` (runners),
 `scripts/` (wrappers, downloads). Environment: `.venv` only (Python 3.12, uv).
@@ -198,14 +198,17 @@ Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 1
    is still the v0.7 list of 11 Nov 2026: it has no A3, A4 or post-hoc entry (B accuracy, A3.1 to A3.7, B budget
    curve, E_Lob, A4, the diagnostic, A3.6, the Friedman table), and its pending rows P3 (LUCAS: now "not run" by the
    registered rule) and P4 (Lobell & Asner: since run as A3.5) are out of date.
-7. **A5 (registered 16 Nov 2026, tag `prereg-v1-a5`): fits and analysis done 16 Nov 2026; outcome note NOT written
-   yet** (by the user's instruction). Code 8d28899 (committed before the real run): run_v09_a5.py, analysis_v09_a5.py,
+7. **A5 (registered 16 Nov 2026, tag `prereg-v1-a5`): done; "A5 outcome" written** (PREREGISTRATION.md, note of
+   16 Nov 2026, additions only): F1 and F2 NOT MET; B stays the main model (A5.5); A5.4 Shapley not run (no success).
+   Post-hoc reading (not registered): removing SWIR-1 lowers Cu damage on E_Lob by about 20% and brings Cu full-mask
+   coverage back to nominal at about +0.016 nMSE; Zn barely changes; the S2-group split persists; the A4 attribution
+   describes B and does not by itself say what to remove (reliance shift of a refitted model: plausible, not tested). Code 8d28899 (committed before the real run): run_v09_a5.py, analysis_v09_a5.py,
    test_a5.py, scripts/v09_a5.sh. Unit tests 7/7; A5.6 equivalence PASS (3.6e-15 mg/kg); permuted-label check in
    results/v0.9/a5_smoke/. Real fits: 180 units, 4 workers, 3.0 h, results/v0.9/a5/{units, models} (~55 GB, git-ignored).
    Rule (results/v0.9/a5/analysis/rule/20261116_144952): **F1 not met, F2 not met.** Cu fails (a) (one-sided upper bound
    +0.025 / +0.023 > 0.02) and R < 0.25 on both environments (Lob +0.21 / +0.19 with ΔD below 0, Holm p 0.005); Zn passes
    (a) but R ≈ 0.10 on E_KM and ≈ 0.02–0.03 on E_Lob. A5.4 tables: results/v0.9/a5/analysis/secondary/20261116_145004.
-   Next: the A5 outcome note in PREREGISTRATION.md, wording from the user.
+   Next: not set (ask the user).
 
 ## 7. Where things live
 
