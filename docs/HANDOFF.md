@@ -137,7 +137,7 @@ five rows; "A3 outcome, part 2", added 13 Nov 2026, for the later rows):
 | A3.5 follow-up: plot bootstrap of the S2-group coverage | done, descriptive | intervals that keep a plot's soil copies together confirm the S2-group split; not applied to the A3.3 rule | analysis/lobboot/20261113_105619 |
 | A3.7 reliance analysis | done | every one of the 15 zones passes both 0.02 thresholds for Cu and Zn, so the thresholds do not single out zones; single-zone wetting adds up to far more than whole-spectrum wetting | analysis/reliance/20261113_110119 |
 | A3.7 follow-up: top-3 counts per zone | done, descriptive | Cu: Z4 and Z11 lead; Zn: Z11, Z4, S2-VNIR; one-pixel Zn differs (Z1, Z2) | analysis/top3/20261113_111513 |
-| **A4 (exploratory; tag `prereg-v1-a4`)**: Shapley split of the whole-spectrum moisture effect over six band groups | done, descriptive | SWIR-1 (1273–1808 nm) carries about half to two thirds of the change, S2-VNIR about a quarter to a third, VIS 9–18 %; no threshold, no claim | results/v0.8/a4/analysis/shapley/20261113_115606 |
+| **A4 (exploratory; tag `prereg-v1-a4`)**: Shapley split of the whole-spectrum moisture effect over six band groups | done, descriptive | SWIR-1 (1273–1808 nm) carries about half to two thirds of the change, S2-VNIR about a quarter to a third, VIS 9–18 %; no threshold, no claim | results/v0.8/a4/analysis/shapley/20261113_115607 (run 20261113_115605_v08_a4_shapley; path corrected 17 Nov 2026, was "…_115606") |
 | **Post-hoc diagnostic, not registered** (residual and scale per S2 group, reference method) | done, descriptive | wet full-mask Zn: residuals grow slightly faster than the scale (90th percentile of the score 1.40–1.46 against a calibrated quantile of 1.28); one-pixel: the scale grows faster than the upper residuals (score percentile falls below the quantile); no claim | analysis/diag/20261113_120445 |
 
 | **A3.6 / A2.9 LUCAS join check** (no model) | done: **A3.6 not run** | the file has no point identifier or coordinates; 0 of 21,507 (2009) and 238 (2018) Cu rows join; below the registered 1,000 | results/v0.8/a36/analysis/join/20261113_161315 |
@@ -205,10 +205,15 @@ Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 1
    The re-runs left second dated folders under results/v0.8/a3/analysis/{budget, lobfit, lobell, top3}/ (17:30-17:34)
    with identical content; stages that read "the latest folder" (lobboot) now read the re-run copy.
 5. Not to be started: A2.6; the cross-sensor test (A3.8 b, user's decision of 12 Nov 2026).
-6. **Next (not started, by the user's instruction of 14 Nov 2026): the paper-assets triage.** docs/paper_assets.md
-   is still the v0.7 list of 11 Nov 2026: it has no A3, A4 or post-hoc entry (B accuracy, A3.1 to A3.7, B budget
-   curve, E_Lob, A4, the diagnostic, A3.6, the Friedman table), and its pending rows P3 (LUCAS: now "not run" by the
-   registered rule) and P4 (Lobell & Asner: since run as A3.5) are out of date.
+6. **Paper-assets triage: done 17 Nov 2026** (docs/paper_assets.md §10–12; nothing run). A3, A4, post-hoc, A5, A6 and
+   the mask-zero check added as T38–T60 and F15, each pinned to its run folder (the deviation-6 re-run copies are not
+   the source); P3 and P4 updated. §11 maps the user's proposed main text (M-T1–M-T4, M-F1–M-F6): M-T4 and M-F6
+   exist; the rest are to be made from saved outputs. §12 places every other asset (supplement / drop, one-line
+   reason), as a proposal. Open decisions for the user: (1) M-F2 needs the MARMIT / K-M transform re-applied to a saved
+   dry spectrum and the saved fit parameters evaluated on the raw Lobell spectra (wet copies are not saved); (2) whether
+   a figure of Lobell spectra fits the permission ("do not redistribute"; unverified); (3) whether T24 (bottleneck) and
+   T27 / T28 (transforms) become rows of M-T3; (4) M-T1 caption: T1's winner row is the v0.2 in-fold run (Cu 0.536),
+   not the v0.4.1 winner (0.538) nor B (0.534).
 7. **A5 (registered 16 Nov 2026, tag `prereg-v1-a5`): done; "A5 outcome" written** (PREREGISTRATION.md, note of
    16 Nov 2026, additions only): F1 and F2 NOT MET; B stays the main model (A5.5); A5.4 Shapley not run (no success).
    Post-hoc reading (not registered): removing SWIR-1 lowers Cu damage on E_Lob by about 20% and brings Cu full-mask
@@ -242,9 +247,9 @@ Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 1
    distinguishable; one-pixel Zn slightly worse (+0.014 / +0.008, intervals include 0). Check: B's fold nMSE = A3.0 (f)
    (5.6e-17).
 9. **Next (user's instruction of 17 Nov 2026): the writing phase.** First the paper skeleton (section outline) and
-   the choice of tables and figures for the main text and the supplement. The paper-assets triage of item 6
-   (docs/paper_assets.md, still the v0.7 list) feeds this choice; it now also needs the A5 and A6 outcomes. Nothing
-   registered is left to run.
+   the choice of tables and figures for the main text and the supplement. The asset map is done (item 6); next: the
+   user's answers to the open decisions of item 6, then the figure / table code for the "to make" items (saved outputs
+   only), then the paper skeleton. Nothing registered is left to run.
 
 ## 7. Where things live
 

@@ -1,4 +1,9 @@
-# Paper assets: tables and figures produced so far (hv2bench v0.7, 2026-11-11)
+# Paper assets: tables and figures produced so far (hv2bench v0.7, 2026-11-11; extended 2026-11-17)
+
+**Update of 2026-11-17:** sections 10 (A3, A4, post-hoc, A5, A6 and the S2 mask-zero check; IDs T38–T60, F15), 11 (map of
+the proposed main-text list to these assets) and 12 (proposed place of every other asset) were added. The **Place**
+column of sections 1–8 is the v0.7 suggestion of 11 Nov 2026 and is **superseded by sections 11 and 12** (a proposal; the
+user decides). Section 9 rows P3 and P4 were brought up to date. Nothing was run for this update.
 
 Tracked copy of results/v0.7/paper_assets.md (copied 2026-11-11). One change from the source: row T9b's place, by the user's decision of 2026-11-11 (the paper cites the winner table T9 only).
 
@@ -122,10 +127,133 @@ Fits behind T32–T34 and F12: runs 20261110_163210_v06_a2_fit_w1, 20261110_1632
 |---|---|---|---|---|---|
 | P1 | Cross-sensor test: PRISMA resampled to EnMAP, Sentinel-2 and Landsat-9 bands, refit on repeat 0 (A2.6 design) | table + figure | user approval and an amendment (A2.6 runs only on SUCCESS); the three spectral response functions (HANDOFF open item 3); resampling code; a rule for Landsat-9 (too few bands for the winner's PCA and band picks) | 1.4 h (winner only) to 7.9 h (winner + CLR + SG derivative + augmentation only), wall clock, 4 workers | pending |
 | P2 | A2 pilot design on repeats 1–2 (10 more folds per model) | table (T33 with 15 folds) | user approval and an amendment (not covered by A2.5; A2.6 runs only on SUCCESS) | 4.3 h (augmentation only + comparator + winner + CLR) to 10.2 h (all seven models), wall clock, 4 workers | pending |
-| P3 | A2.9 LUCAS lab ceiling (PLSR and tuned ExtraTrees on lab VisNIR at PRISMA / S2 bands) | table | LUCAS Heavy Metals file (ESDAC) and the written licence confirmation (A1.2); S2 spectral response functions | ≈ 0.2–1.3 h (results/v0.6/prep/C_estimate_a28_a29/20261110_153654/table.md) | pending |
-| P4 | Lobell & Asner (2002) extra moisture test (A2.4, conditional) | table | written data permission | not estimated | pending (optional) |
+| P3 | A2.9 LUCAS lab ceiling (PLSR and tuned ExtraTrees on lab VisNIR at PRISMA / S2 bands) | table | LUCAS Heavy Metals file (ESDAC) and the written licence confirmation (A1.2); S2 spectral response functions | ≈ 0.2–1.3 h (results/v0.6/prep/C_estimate_a28_a29/20261110_153654/table.md) | **not run by the registered rule** (2026-11-13: the LUCAS file has no point identifier or coordinates; 0 joined samples; A3.6 / T53) |
+| P4 | Lobell & Asner (2002) extra moisture test (A2.4, conditional) | table | written data permission | not estimated | **done as A3.5** (permission 10 Nov 2026; T43–T45, T48) |
 | P5 | E1 wavelength-aware encoder (A2.7, as in the approved research plan) | table | user's go-ahead; not started | not estimated | pending |
 | – | A2.6 full run of MARMIT-EPO | – | – | – | **not planned**: runs only on SUCCESS, and the pilot was NOT SUCCESS |
 
 Time estimates for P1 and P2: results/v0.7/estimates/20261111_115553/table.md (run 20261111_115553_v07_EST), from the
 unit times saved by the A2 runs.
+
+## 10. Assets added 2026-11-17: A3, A4, post-hoc, A5, A6 (model B unless stated)
+
+Paths are under `results/v0.8/a3/analysis/` unless the row gives another. Each output folder is pinned to the run that
+wrote it. The deviation-6 re-runs of 13 Nov 2026 (17:30–17:34) left byte-identical second folders for budget, lobfit,
+lobell and top3 (runs 20261113_173034, _173044, _173100, _173416); they are **not** the pinned source.
+
+| ID | Item | Type | File | Source run | Status |
+|---|---|---|---|---|---|
+| T38 | A3.0 (f) accuracy of B per fold (Cu 0.534 ± 0.032, Zn 0.372 ± 0.029) and A3.8 (a) moisture table of B and the repeat-0 models | table | tables/20261112_155401/table.md (accuracy_folds.csv, moisture_table.csv) | 20261112_155359_v08_a3_tables | final |
+| T39 | A3.1 coverage and width under simulated moisture (MARMIT m1–m7, K-M k1–k4), 4 conformal methods × S2 group, 80% and 90% | table | coverage/20261112_155404/table.md (coverage_mean.csv) | 20261112_155402_v08_a3_coverage | final |
+| T40 | A3.2 index validation (I_P not validated, I_P2 fails, I_S2 holds) | table | index/20261112_155439/table.md | 20261112_155437_v08_a3_index | final |
+| T41 | A3.3 / A3.4 on Kubelka–Munk (exploratory: Cu met, Zn not met at 90%; no flag set) | table | calib/20261112_155821/table.md | 20261112_155820_v08_a3_calib | final, exploratory |
+| T42 | A3.0 (h) sampling-budget curve of B and AUSE | table | budget/20261113_094430/table.md (budget.csv, ause.csv) | 20261113_094429_v08_a3_budget | final |
+| F15 | A3.0 (h) sampling-budget curve of B | figure | budget/20261113_094430/fig_budget.png | 20261113_094429_v08_a3_budget | final |
+| T43 | A3.5 (a) MARMIT and K-M fits to measured wet Lobell spectra; transfer factors; V3 index values | table | lobfit/20261113_094438/table.md (a_fit_per_spectrum.csv, transfer_factors.npz) | 20261113_094436_v08_a3_lobfit | final |
+| T44 | A3.5 (b), (c) prediction drift and interval width on Lobell spectra (direct and transfer) | table | lobell/20261113_095915/table.md | 20261113_095914_v08_a3_lobell | final |
+| T45 | A3.5 follow-up: per-plot change and coverage / width by S2 group on the transfer copies | table | lobdesc/20261113_102420/table.md | 20261113_102418_v08_a3_lobdesc | final, descriptive |
+| T46 | A3.3 / A3.4 on E_Lob (exploratory; rule not met) and coverage by Lobell moisture level for 5 methods | table | elob/20261113_102254/table.md (coverage_by_level.csv) | 20261113_102253_v08_a3_elob | final, exploratory |
+| T47 | Band check for the direct route (bands 227–229 reach no model) | table | bands/20261113_102615/table.md | 20261113_102614_v08_a3_bands | final |
+| T48 | E_Lob coverage by S2 group with plot bootstrap (reference method and plain CV+, 5 / 9 / 16 / 23 vol%) | table | lobboot/20261113_105619/table.md (table_bootstrap.csv, bootstrap_coverage.csv) | 20261113_105617_v08_a3_lobboot | final, descriptive |
+| T49 | A3.7 reliance analysis (15 zones; thresholds single out no zone) | table | reliance/20261113_110119/table.md | 20261113_110117_v08_a37_reliance | final |
+| T50 | A3.7 follow-up: top-3 zone counts | table | top3/20261113_111513/table.md | 20261113_111511_v08_a37_top3 | final, descriptive |
+| T51 | A4 Shapley split of the whole-spectrum moisture effect over six band groups (exploratory) | table | results/v0.8/a4/analysis/shapley/20261113_115607/table.md (shapley_mean.csv, table_m4.csv, table_lob23.csv) | 20261113_115605_v08_a4_shapley | final, exploratory |
+| T52 | Post-hoc tail diagnostic, not registered: residual vs scale growth per S2 group and condition (reference method) | table | diag/20261113_120445/table.md (diag_by_condition.csv, per_plot.parquet) | 20261113_120444_v08_a3_diag | final, post hoc |
+| T53 | A3.6 / A2.9 LUCAS join check (0 joined; not run by the rule) | table | results/v0.8/a36/analysis/join/20261113_161315/table.md (+ hash/20261113_161249, inventory/20261113_161254) | 20261113_161315_v08_a36_join (+ 20261113_161249_v08_a36_hash, 20261113_161254_v08_a36_inventory) | final |
+| T54 | Post-hoc Friedman test on T1 (not registered; winner row = v0.2 in-fold run) | table | runs/20261114_104813_posthoc_friedman_phase0/results/table.md | 20261114_104813_posthoc_friedman_phase0 | final, post hoc |
+| T55 | Multi-element diagnostic (unregistered, exploratory): label correlations, oracle on true B/Fe/S/Mn labels, residual correlations | table | results/v0.9/diag_multielement/20261114_152615/table.md (step2_oracle_summary.csv) | 20261114_152613_v09_diag_multielement | final, exploratory |
+| T56 | A5.3 rule: F1 "no SWIR-1" and F2 "block PCA" NOT MET | table | results/v0.9/a5/analysis/rule/20261116_144952/table.md (rule_table.csv) | 20261116_144941_v09_a5_rule | final |
+| T57 | A5.4 descriptive: coverage by S2 group (B, F1, F2; E_KM, E_Lob, bootstrap) and MARMIT damage | table | results/v0.9/a5/analysis/secondary/20261116_145004/table.md | 20261116_145001_v09_a5_secondary | final, descriptive |
+| T58 | A6.2 rule (G1, G2 NOT MET), A6.3 per S2 group, RFE new columns | table | results/v0.9/a6/analysis/rule/20261116_181942/table.md (rule_table.csv, group_nmse.csv, rfe_table.csv) | 20261116_181940_v09_a6_rule | final |
+| T59 | S2 masked-pixel zero check (inputs only): every masked S2 pixel is 0 (29,096 / 29,096); PRISMA keeps values | table | runs/20261117_094825_a6_s2_mask_zero_check/results/table.md (check.json) | 20261117_094825_a6_s2_mask_zero_check | final |
+| T60 | Deviation-6 check: re-runs byte-identical to the originals | table | results/v0.8/dev6/analysis/compare/20261113_173537/table.md | 20261113_173537_v08_dev6_compare | final |
+
+Outcome notes for all of these are in PREREGISTRATION.md (A3 outcome parts 1 and 2, A5 outcome, A6 outcome); T52, T54
+and T55 are described in docs/HANDOFF.md §5 (no outcome note).
+
+## 11. Proposed main text (user's list of 2026-11-17) mapped to assets
+
+"To make" means new table or figure code that reads only the saved outputs named here (no fit, no prediction, no
+change to any analysis). Main-text IDs carry the prefix M- to avoid clashing with the asset IDs above.
+
+| Item | Source assets | Pinned run folder(s) | Exists / to make |
+|---|---|---|---|
+| M-T1 Benchmark, condensed, + model B row | T1 (+ T54 ranks); B row from T38 | 20261031_150634_phase0_final; 20261112_155359_v08_a3_tables (+ 20261114_104813_posthoc_friedman_phase0) | **to make** (condense table1_main_benchmark.csv; add B from accuracy_folds.csv). Caveat: T1's winner row is the **v0.2** in-fold run (Cu 0.536), not the v0.4.1 winner (T7, Cu 0.538) nor B (Cu 0.534); the caption must say which rows are which. B has no six-element score. |
+| M-T2 Coverage under moisture by method × S2 group | T39 (MARMIT, K-M; 4 methods), T48 (E_Lob bootstrap; reference and plain CV+) | 20261112_155402_v08_a3_coverage; 20261113_105617_v08_a3_lobboot | **to make** (condensed table from coverage_mean.csv and table_bootstrap.csv; both exist as long tables) |
+| M-T3 All improvement attempts and ceiling tests, with registered status | T33 (A2 pilot), T34 (A2.8), T55 (multi-element oracle), T56 (A5), T58 (A6); T59 for the G2 footnote | 20261110_232116_v06_a2_analyse; 20261114_152613_v09_diag_multielement; 20261116_144941_v09_a5_rule; 20261116_181940_v09_a6_rule; 20261117_094825_a6_s2_mask_zero_check | **to make** (one row per attempt from the saved CSVs; status column: registered NOT SUCCESS / NOT MET / exploratory). Not in the proposed list but also improvement attempts: T24 (E4 bottleneck, NI failed) and T27 / T28 (transforms); **user's call** whether they become rows. |
+| M-T4 Shapley split (A4) | T51 | 20261113_115605_v08_a4_shapley | **exists** (table.md, table_m4.csv, table_lob23.csv); may need condensing |
+| M-F1 Study overview diagram | none (design figure) | none | **to make** (drawn; no data) |
+| M-F2 Dry vs wet spectra (MARMIT, K-M, Lobell transfer) + MARMIT fit to measured spectra | T29, T30 (levels), T43 (fit parameters, transfer factors) | 20261109_102935_v052_C3; 20261109_172004_v06_prep_KM; 20261113_094436_v08_a3_lobfit | **to make; not purely from saved outputs.** The wet copies are not saved, only their predictions: panel (a) needs the registered MARMIT / K-M transform re-applied to a saved dry spectrum (deterministic, no fit), and panel (b) the saved fit parameters evaluated on the raw Lobell spectra. Two decisions for the user: (1) is that allowed under "saved outputs only"; (2) does showing Lobell spectra in a figure fit the permission ("do not redistribute"; docs/HANDOFF.md §9); *unverified*, ask S. Jacquemoud |
+| M-F3 Coverage vs moisture level per S2 group and method | T39 (m/k levels × 4 methods × group), T48 (E_Lob by group) | 20261112_155402_v08_a3_coverage; 20261113_105617_v08_a3_lobboot | **to make** (line plot from coverage_mean.csv and bootstrap_coverage.csv) |
+| M-F4 Tail diagnostic (post hoc) | T52 | 20261113_120444_v08_a3_diag | **to make** (from diag_by_condition.csv / per_plot.parquet); labelled post hoc, not registered |
+| M-F5 Shapley bars | T51 | 20261113_115605_v08_a4_shapley | **to make** (bars from shapley_mean.csv) |
+| M-F6 Sampling-budget curve | F15 (T42) | 20261113_094429_v08_a3_budget | **exists** (fig_budget.png; restyle only if needed). Not F5 (v0.5, winner) |
+
+## 12. Proposed place of every other asset (2026-11-17; user decides)
+
+| ID | Place | Reason |
+|---|---|---|
+| T1b | supplement | significance of T1; M-T1 carries the ranks |
+| T2 | supplement | input ablation; one sentence in the text |
+| T3, F4 | supplement | leakage decomposition; protocol point cited in Methods |
+| T4 | supplement | winner-era subgroups; B's per-group results are in M-T2 / T58 |
+| T5 | supplement | full leaderboard behind M-T1 |
+| T6 | supplement | deep-model tuning detail |
+| F1 | supplement | same numbers as M-T1 |
+| F2, F3 | supplement | perturbation robustness of the benchmark, not the moisture story |
+| T7 | supplement | v0.4.1 winner accuracy; B replaces it as main model |
+| T8 | supplement | conformal methods under the winner; T39 does this for B |
+| T9 | supplement | winner per-S2-group coverage; superseded for the main text by T39 under B |
+| T9b | drop | user decision of 2026-11-11 (not cited) |
+| T10, F5 | drop | winner budget curve; superseded by B's curve (F15 / T42) |
+| T11, F6 | supplement | S2-group shift with local recalibration; the main text carries the group split via M-T2 / M-F3 |
+| F7 | supplement | mean spectra of the S2 groups |
+| T12 | supplement | shift classifier (AUC 1.000 from mask artefacts); context for T59 |
+| T13, T14 | supplement | error and interval decomposition under the shift |
+| T15, T16 | supplement | metadata and test composition checks |
+| T17, T18 | supplement | group-mean baseline and between / within skill |
+| T19 | supplement | proxy–Cu/Zn signal check |
+| T20 | supplement | OSSL proxy validation; proxy route closed after A2 |
+| T21 | drop | endmember selection, method detail of the closed proxy route |
+| T22, F8 | supplement | proxy failure limits under cover and moisture |
+| T23 | drop | repeats T19 within subgroups; closed route |
+| T24 | supplement | bottleneck NI failed (E4 v1); or a row in M-T3 (user's call) |
+| T25, F9 | drop | OM_vis under moisture; closed route |
+| T26 | supplement | moisture attribution, supports the simulation method |
+| T27 | supplement | simple-fix transforms NI; or a row in M-T3 (user's call) |
+| F10 | drop | v0.4 version superseded by F11 |
+| T28 | supplement | item-9 hypotheses table |
+| F11 | supplement | robustness Cu + Zn |
+| F11b | drop | six-element score version; the paper uses Cu and Zn |
+| T29, T30 | supplement | MARMIT and K-M level definitions (also feed M-F2) |
+| T31 | supplement | zero bands; defines B's dropped bands |
+| T32 | supplement | fixed by A2.3 |
+| T33 | supplement (full) | condensed in M-T3 |
+| T34, F12 | supplement | learning curve; condensed in M-T3 |
+| T35, F13 | supplement | winner band picks; B's interpretability is A3.7 / A4 |
+| T36 | supplement | OSSL has 0 samples with VisNIR and Cu/Zn (why no external lab test) |
+| T37, F14 | drop | DS 801 inventory and distributions; not used in any analysis |
+| T38 | supplement (moisture table) | accuracy part feeds M-T1 |
+| T39 | supplement (full) | condensed in M-T2 / M-F3 |
+| T40 | supplement | I_P not validated, which makes A3.3 / A3.4 exploratory |
+| T41 | supplement | exploratory A3.3 / A3.4 on K-M |
+| T42 | supplement (table) | figure is M-F6 |
+| T43 | supplement (table) | feeds M-F2 |
+| T44, T45 | supplement | Lobell drift / width and S2-group follow-up |
+| T46 | supplement | exploratory E_Lob rule; coverage by level |
+| T47 | supplement | band check, one line in Methods |
+| T48 | supplement (full) | condensed in M-T2 / M-F3 |
+| T49, T50 | supplement | A3.7 reliance and top-3 counts |
+| T51 | main (M-T4, M-F5) | the A4 Shapley split itself |
+| T52 | supplement (table) | figure is M-F4 |
+| T53 | supplement | why A3.6 / A2.9 was not run |
+| T54 | supplement | Friedman ranks behind M-T1 |
+| T55 | supplement (full) | condensed in M-T3 |
+| T56 | supplement (full) | condensed in M-T3 |
+| T57 | supplement | A5.4 descriptive coverage and MARMIT damage |
+| T58 | supplement (full) | condensed in M-T3 |
+| T59 | supplement | explains why G2 was not evaluable as intended |
+| T60 | drop | process check; recorded in PREREGISTRATION.md (deviation 6) |
+| P1, P2, P5 | drop | not run (P1, P2 need amendments; P5 not started) |
+| P3 | drop | not run by the registered rule; reported via T53 |
+| P4 | n/a | done as A3.5 (T43–T45, T48) |
