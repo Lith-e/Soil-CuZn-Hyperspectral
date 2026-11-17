@@ -2059,3 +2059,82 @@ a succeeding candidate is reported as an accuracy variant only.
 A6.4 Checks: unit test that G1 and G2 with the new columns removed reproduce B's saved predictions
 on one fold (<= 1e-9 mg/kg); permuted-label check before the real run; code committed and pushed
 before the real run.
+
+### A6 outcome (note added 2026-11-17, after the A6 runs; additions only, nothing above is changed)
+
+Every number below is copied from the saved outputs of the logged runs listed at the end; the only thing run for this
+note is the read-only input check in point 1 (no fit, no labels).
+Rule outputs: results/v0.9/a6/analysis/rule/20261116_181942 (table.md, rule_table.csv, fold_nmse.csv, group_nmse.csv,
+rfe_table.csv, rfe_new_columns.csv). Readings of details the A6 text leaves open (Holm step, one-sided bound, S2 groups)
+are in the docstring of hv2bench/scripts/analysis_v09_a6.py, committed before the real run (4a0fd71; table fix b7782be).
+
+**1. Verdict (A6.2): G1 "S2 soil-pixel statistics": NOT MET. G2 "S2 non-soil context": NOT MET (and not evaluable as
+intended, see point 2).**
+
+15 folds (repeated_folds(groups, 5, 3, 0)); B = saved A3 full units, not refitted. d = nMSE(candidate) − nMSE(B) per
+fold. NB = Nadeau–Bengio corrected resampled t (n_test/n_train = 0.25, 14 df); interval two-sided 95%; Holm over the two
+candidates per element. Rule: for Cu or Zn, mean d ≤ −0.02 with Holm p < 0.05 and interval below 0, and the other
+element's one-sided 95% upper bound < 0.01.
+
+| Cand. | El. | nMSE B / cand | d [95% NB] | Holm p | improve ≥ 0.02, below 0 | other element: 1-sided 95% upper | other < 0.01 | rule via this element |
+|---|---|---|---|---|---|---|---|---|
+| G1 | Cu | 0.534 / 0.530 | −0.0037 [−0.0103, +0.0029] | 0.507 | not met | Zn +0.0103 | not met | not met |
+| G2 | Cu | 0.534 / 0.533 | −0.0008 [−0.0072, +0.0056] | 0.786 | not met | Zn +0.0107 | not met | not met |
+| G1 | Zn | 0.372 / 0.373 | +0.0008 [−0.0108, +0.0123] | 1.000 | not met | Cu +0.0018 | met | not met |
+| G2 | Zn | 0.372 / 0.370 | −0.0023 [−0.0182, +0.0136] | 1.000 | not met | Cu +0.0044 | met | not met |
+
+- **G1: NOT MET.** No accuracy change: both differences are far smaller than 0.02 and every interval contains 0. RFE
+  kept on average 6.9 ± 1.6 (Cu) and 8.1 ± 1.8 (Zn) of the 36 new columns per fold (at least one in each of the 15
+  folds), so the columns entered the models but did not change accuracy.
+- **G2: NOT MET; NOT EVALUABLE AS INTENDED.** Every masked (non-soil) S2 pixel in the HYPERVIEW2 training cubes is
+  stored as exactly 0 in all 12 bands (29,096 of 29,096 masked pixels; all 1,876 plots), while no soil pixel is all-zero
+  (0 of 23,242). PRISMA keeps real values under its mask (0 of 6,397 masked pixels all-zero), so this is specific to how
+  the S2 cubes were stored. Hence G2's 12 non-soil mean columns were 0 for every plot and carried no information. G2
+  effectively tested B + the soil-pixel fraction, the only new column RFE kept (1.0 ± 0.0 in every fold, Cu and Zn);
+  that did not improve accuracy either (rule not met). The intended question (does the non-soil context help?) remains
+  untested with S2 from these files. This is not a code bug: the feature code reads mask == True as not soil
+  (hv2bench/hv2bench/data.py:155, soil = ~mask) and takes the plain mean over the raw masked pixels (data.py:166); the
+  values are 0 in the files themselves. Source: run 20261117_094825_a6_s2_mask_zero_check
+  (hv2bench/scripts/check_s2_mask_zeros.py, commit 449b5ba; table in its results/table.md). The same fact had been
+  recorded by the A6 prep checks before the real fits (run 20261116_170611_v09_a6_prep: "masked pixels all exactly 0
+  in 1876 plots"; commit b7447a0); the registered G2 was run unchanged.
+
+**2. A6.3 descriptive results (no rule)**
+
+nMSE mean ± SD over the 15 folds; difference from B with its 95% NB interval. S2 groups as in A3: one-pixel = at most 2
+S2 soil pixels (374 plots), full-mask = the rest (1,502 plots).
+
+| El. | S2 group | B | G1 (d [95% NB]) | G2 (d [95% NB]) |
+|---|---|---|---|---|
+| Cu | overall (1876) | 0.534 ± 0.032 | 0.530 (−0.004 [−0.010, +0.003]) | 0.533 (−0.001 [−0.007, +0.006]) |
+| Cu | full-mask (1502) | 0.494 ± 0.036 | 0.489 (−0.005 [−0.012, +0.002]) | 0.492 (−0.002 [−0.009, +0.006]) |
+| Cu | one-pixel (374) | 0.761 ± 0.100 | 0.765 (+0.004 [−0.010, +0.018]) | 0.764 (+0.003 [−0.014, +0.019]) |
+| Zn | overall (1876) | 0.372 ± 0.029 | 0.373 (+0.001 [−0.011, +0.012]) | 0.370 (−0.002 [−0.018, +0.014]) |
+| Zn | full-mask (1502) | 0.384 ± 0.040 | 0.381 (−0.003 [−0.014, +0.008]) | 0.379 (−0.005 [−0.023, +0.012]) |
+| Zn | one-pixel (374) | 0.322 ± 0.063 | 0.337 (+0.014 [−0.013, +0.042]) | 0.330 (+0.008 [−0.011, +0.028]) |
+
+In the one-pixel group Zn is slightly worse with both candidates (G1 +0.014, G2 +0.008; descriptive, both intervals
+include 0). No other group difference stands out; every interval contains 0. As registered (A6.3): G2 may partly
+identify sites rather than soil; here its only varying column was the soil-pixel fraction.
+
+**3. Runs, commits, consequences**
+
+Runs (runs/, one line each in runs/RUNS.md): features 20261116_170611_v09_a6_prep (the first attempt
+20261116_170600_v09_a6_prep failed in the report step and is marked superseded); unit tests
+20261116_170630_v09_a6_unit_test (5/5 passed; the first attempt 20261116_170619_v09_a6_unit_test failed on a test bug
+and is marked superseded); A6.4 equivalence 20261116_170646_v09_a6_equiv_fit and 20261116_171212_v09_a6_equiv_check
+(PASS, max |difference| 2.66e-15 mg/kg); permuted-label check 20261116_171222_v09_a6_smoke_fit,
+20261116_171540_v09_a6_smoke_fit, 20261116_171542_v09_a6_smoke_rule (results/v0.9/a6_smoke/, never used for the real
+analysis; the first smoke analysis 20261116_171527_v09_a6_smoke_rule failed and is marked superseded); real fits
+20261116_172229_v09_a6_fit_w1, 20261116_172249_v09_a6_fit_w2, 20261116_172310_v09_a6_fit_w3,
+20261116_172330_v09_a6_fit_w4 (30 units, 0.95 h); analysis 20261116_181940_v09_a6_rule; input check
+20261117_094825_a6_s2_mask_zero_check. Check in the analysis: B's as-observed fold nMSE equals the A3.0 (f) table (max
+|difference| 5.6e-17).
+
+Commits: f908374 registration (tag prereg-v1-a6); 0359f94 HANDOFF; 4a0fd71 A6 code (before any A6 run); fixes fbbeb73,
+ba9689c, b7782be (before the real fits); b7447a0 RUNS.md and HANDOFF after prep, tests and checks; 5ffae8d RUNS.md and
+HANDOFF after the real run; 449b5ba mask-zero check.
+
+**Consequences (A6.3):** B stays the main model of the paper and for all reliability analyses (A3–A5). Neither
+candidate is reported as an accuracy variant. Earlier results are not recomputed. No threshold or registered method was
+changed.
