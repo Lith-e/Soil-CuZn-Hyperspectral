@@ -26,7 +26,9 @@ descriptive analyses around one fixed model.
   README). Cu and Zn are reported in 0.1 mg/kg steps (Cu has 28 distinct values).
 - Known artefacts: 15 PRISMA bands with exact zeros (`epo.ZERO_BANDS`); 30 low-signal bands on the audit
   list (`data.PRISMA_DROP_AUDIT`, contains all 15); S2 "one-pixel" plots (374) form a separate
-  subpopulation ("S2-coverage subpopulation shift"; the other 1,502 are "full-mask").
+  subpopulation ("S2-coverage subpopulation shift"; the other 1,502 are "full-mask"). The name is loose: the rule is
+  **at most 2 S2 soil pixels** (`n_soil_s2 <= 2`, hv2bench/hv2bench/data.py:89), i.e. 368 plots with one soil pixel
+  and 6 with two (docs/IMPLEMENTATION_REPORT.md §2.3; corrected 17 Nov 2026).
 - **Lobell & Asner (2002) laboratory spectra: now in use.** `data/Lobell_2002/` (git-ignored; 4 soils, 41
   spectra, 350–2490 nm, moisture in vol%). From the MARMIT repository, with permission (personal
   communication, S. Jacquemoud, 10 Nov 2026; A3.5). Never commit or redistribute; cite Bablet et al. 2018,
@@ -60,12 +62,13 @@ the main model whatever any later result is.
 
 | Model (grouped 5×3, nMSE mean ± SD) | Bands | Cu | Zn | Score |
 |---|---|---|---|---|
-| v0.4.1 winner (benchmark row; sensitivity model) | 186 | 0.538 ± 0.032 | 0.374 ± 0.031 | 0.422 ± 0.014 |
+| v0.4.1 winner (sensitivity model; **not** the T1 benchmark row, see below) | 186 | 0.538 ± 0.032 | 0.374 ± 0.031 | 0.422 ± 0.014 |
 | A: zero bands removed (A2.3) | 183 | 0.534 ± 0.035 | 0.377 ± 0.030 | 0.420 ± 0.014 |
 | **B (main model)** | 180 | 0.534 ± 0.032 | 0.372 ± 0.029 | not computed |
 
 - The one B refit (15 full + 75 inner CV+ fits) saved every fitted model: `results/v0.8/a3/models/`
-  (106 joblib files, 34 GB, git-ignored) and its predictions `results/v0.8/a3/units/`. **Everything after
+  (105 joblib files: 90 for B and 15 for the repeat-0 comparison models; 34 GB, git-ignored; corrected
+  17 Nov 2026, was "106") and its predictions `results/v0.8/a3/units/`. **Everything after
   it is prediction only. Do not refit.**
 - Also saved (repeat 0): augmentation only, winner + CLR, winner + SG derivative (the A3.8a models).
 
@@ -73,14 +76,17 @@ the main model whatever any later result is.
 
 | Quantity | Space | Where |
 |---|---|---|
-| Tree training target (ExtraTrees, band picks, RFE, grid search) | mg/kg (raw labels; no log) | hv2bench/hv2bench/models_classical.py:365, :374-389 |
+| Tree training target (ExtraTrees, band picks, RFE, grid search) | mg/kg (raw labels; no log) | hv2bench/hv2bench/models_classical.py:434 (target `y`), :442-458 (RFE to final fit), both in `HypeSpectralInFold.fit_infold`; lines re-checked 17 Nov 2026 (were :365, :374-389 before 8d28899 / 4a0fd71 moved them) |
 | nMSE (A3.0, A3.1 tables, A3.7, A3.8a) | mg/kg | hv2bench/hv2bench/metrics.py:12-22; hv2bench/scripts/analysis_v08_a3.py:121-122 |
 | Conformal residuals, σ̂ and scores | log (log of the mg/kg prediction; each tree's prediction is logged before the SD) | hv2bench/hv2bench/conformal.py:3-7, :39-41, :231-237; item 3 |
 | Conformal intervals | built in log, back-transformed to mg/kg; coverage is the same in both; widths in the A3.1 and A3.3 tables are mg/kg, widths in A3.5 (c) are log | hv2bench/hv2bench/conformal.py:183-188 |
 | Budget curve (A3.0 h) | log (squared error of the log prediction) | hv2bench/scripts/run_budget.py:54; analysis_v08_a3b.py:228 |
 | A4 Shapley | mg/kg (nMSE; shares from squared-error sums in (mg/kg)²) | hv2bench/scripts/analysis_v08_a4.py:200-207 |
 | Post-hoc diagnostic | log (residual and scale σ̂ + β) | hv2bench/scripts/analysis_v08_a3b.py:1356-1358, :1380 |
-- The 15-model benchmark stays as run; its winner row is the v0.4.1 model.
+- The 15-model benchmark stays as run. Its winner row (T1, runs/20261031_150634_phase0_final/tables/
+  table1_main_benchmark.csv, row 2) is the **v0.2** in-fold run 20261029_120422_hv2v2_B2_hs_infold: Cu 0.536, Zn 0.375,
+  score 0.422. It is not the v0.4.1 winner (Cu 0.538, Zn 0.374, table above) and not B (corrected 17 Nov 2026; the
+  earlier text said "the v0.4.1 model").
 - Reference points: tuned ExtraTrees score 0.488, best deep model (Grouped Mamba) 0.547 (Phase-0 report,
   runs/20261031_150634_phase0_final).
 
@@ -95,7 +101,8 @@ features, designed after A4. Fixed candidates: B (comparator, saved units, no re
 bands) and F2 "block PCA" (3 SWIR-1 + 17 other PRISMA components); Cu and Zn on the same 15 folds; endpoints D_KM,
 D_Lob and R; success needs accuracy within 0.02 of B and R ≥ 0.25 with the Nadeau–Bengio interval below 0 (Holm over
 the two candidates) on both E_KM and E_Lob, for Cu and Zn. MARMIT is descriptive only. B stays the main model.
-State: registered; implementation started 16 Nov 2026 (see §6).
+State: **done.** Fits and analysis 16 Nov 2026; "A5 outcome" written 16 Nov 2026 (PREREGISTRATION.md, additions
+only): **F1 NOT MET, F2 NOT MET**; B stays the main model (A5.5; see §6 item 7).
 
 **A6 (registered 16 Nov 2026; commit f908374, annotated tag `prereg-v1-a6`, pushed):** unused within-plot
 information. Fixed candidates: G1 = B + S2 soil-pixel SD, 25th and 75th percentile per band (one-pixel plots: SD 0,
@@ -188,7 +195,8 @@ reached |ρ| 0.47). No outcome note in PREREGISTRATION.md (not asked for).
 
 ## 6. Still to run
 
-Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 13 Nov):
+Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 13–14 Nov; items 6 to 9 added
+16–17 Nov):
 
 1. **"A3 outcome, part 2" is written** (PREREGISTRATION.md, additions only): A3.0 (h), A3.5 with its deviations,
    I_S2, E_Lob, A3.7, A4, the post-hoc diagnostic, tags, A3.6.
@@ -271,6 +279,7 @@ Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 1
 | A3.6 join check (no model) | hv2bench/scripts/a36_join.py, launcher scripts/v08_a36.sh; tables in results/v0.8/a36/analysis/{hash, inventory, join}/ |
 | Post-hoc Friedman on T1 (not registered) | hv2bench/scripts/posthoc_friedman.py, launcher scripts/posthoc_friedman.sh; table in runs/20261114_104813_posthoc_friedman_phase0/results/ |
 | Multi-element diagnostic (not registered) | hv2bench/scripts/diag_multielement.py, launcher scripts/v09_diag_multielement.sh; table in results/v0.9/diag_multielement/20261114_152615/ |
+| A5 code and outputs | hv2bench/scripts/run_v09_a5.py (fits), analysis_v09_a5.py (rule, secondary), tests hv2bench/tests/test_a5.py, launcher scripts/v09_a5.sh (code commit 8d28899); units and models in results/v0.9/a5/{units, models} (~55 GB, git-ignored); rule table results/v0.9/a5/analysis/rule/20261116_144952; A5.4 tables results/v0.9/a5/analysis/secondary/20261116_145004; tests and A5.6 equivalence results/v0.9/a5/tests/20261116_112933; permuted-label check results/v0.9/a5_smoke/ |
 | A6 code and outputs | hv2bench/scripts/prep_a6.py, run_v09_a6.py, analysis_v09_a6.py, launcher scripts/v09_a6.sh; units in results/v0.9/a6/; rule tables in results/v0.9/a6/analysis/rule/20261116_181942 |
 | S2 masked-pixel zero check (read-only) | hv2bench/scripts/check_s2_mask_zeros.py; table in runs/20261117_094825_a6_s2_mask_zero_check/results/table.md |
 | Licence confirmations | docs/DATA_LICENCES.md |

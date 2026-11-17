@@ -2138,3 +2138,23 @@ HANDOFF after the real run; 449b5ba mask-zero check.
 **Consequences (A6.3):** B stays the main model of the paper and for all reliability analyses (A3–A5). Neither
 candidate is reported as an accuracy variant. Earlier results are not recomputed. No threshold or registered method was
 changed.
+
+### Record corrections (17 Nov 2026; note added 2026-11-17; additions only, nothing above is changed; nothing was run)
+
+Two corrections of the record, found by the read-only audit docs/IMPLEMENTATION_REPORT.md §13.2 (items D4 and D18).
+No registered rule, threshold, method or result is changed.
+
+(a) **Phase-0 winner row (A3.0 (f)).** A3.0 (f) says that the winner row of the 15-model benchmark "is the v0.4.1
+model". It is not. The winner row of T1 (runs/20261031_150634_phase0_final/tables/table1_main_benchmark.csv, row 2) is
+the **v0.2** in-fold run 20261029_120422_hv2v2_B2_hs_infold: Cu nMSE 0.536, Zn 0.375, score 0.422 (grouped 5×3). The
+v0.4.1 winner, the sensitivity model of A3.0 (f), has Cu 0.538, Zn 0.374, score 0.422 (A3.0 (f) table). The benchmark
+stays as run; only the label of its winner row is corrected. The post-hoc Friedman note (HANDOFF §5) already used v0.2.
+
+(b) **A5 code commit and the A5 checks (D18).** A5.6 ("Code committed before the real run") and the message of commit
+8d28899 ("committed before any real A5 fit") say the A5 code was committed before the real run.
+That holds for the real fits, which recorded commit 348f8cf (results/v0.9/a5/config_fit_*.json, git_dirty false). The
+A5 unit tests and the A5.6 equivalence fit and check, however, ran minutes **before** commit 8d28899 (committed
+2026-11-16 11:29:49 +0800) and recorded the earlier commit 5693117 with a dirty tree
+(results/v0.9/a5/config_test_20261116_112603_pid23508.json; tests folder results/v0.9/a5/tests/20261116_112933). So
+the code that passed the tests and A5.6 cannot be shown from git to equal 8d28899. No registered rule is affected: the
+fits and the A5 rule were run from committed code, and A5.6 passed (3.6e-15 mg/kg). A6 did not have this gap.

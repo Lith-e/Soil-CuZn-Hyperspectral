@@ -18,6 +18,11 @@ Project background: [TEEP_Research_Context (1).md](TEEP_Research_Context%20(1).m
    - the command used, start/end time, and the exit status
 
    I add a single line for each run to `runs/RUNS.md` (date, name, purpose, main result, folder).
+
+   *Note (17 Nov 2026):* since v0.4 the result files (units, models, `table.md`, CSVs, `meta.json`) go to
+   `results/<version>/…` through the `--results` argument; the `runs/<timestamp>_<name>/` folder holds the record
+   (config, env, log, command, status), and its `metrics.json` can be empty. A few read-only checks still keep their
+   results inside the run folder. See docs/IMPLEMENTATION_REPORT.md §13.2 (D11).
 7. **Pause and resume.** Long jobs save checkpoints or partial results as they go, and skip work that is already done when restarted. A crash or Ctrl+C never loses finished work. Downloads resume too.
 8. **Understand before suggesting.** I read the prompt carefully and look at the relevant code and data before I propose anything. If the request is ambiguous, I ask.
 
@@ -36,7 +41,12 @@ Project background: [TEEP_Research_Context (1).md](TEEP_Research_Context%20(1).m
 | Path | Contents |
 |---|---|
 | `data/HYPERVIEW2/` | raw dataset (downloaded from EOTDL; never edit) |
-| `data/features/` | cached derived features |
-| `scripts/` | runnable scripts |
-| `runs/` | one folder per experiment run + `RUNS.md` index |
-| `reports/` | figures and write-ups |
+| `data/features/` | cached derived features (`data/features/hv2bench/` for the package) |
+| `hv2bench/` | the Python package (`hv2bench/hv2bench/`), its runners (`hv2bench/scripts/`) and tests (`hv2bench/tests/`); most code since v0.4 |
+| `scripts/` | wrappers (`run_hv2bench.py`), shell launchers (`v0*_*.sh`), downloads, Phase-0 scripts |
+| `runs/` | one folder per experiment run (the record) + `RUNS.md` index |
+| `results/` | result outputs since v0.4, one folder per version (`results/v0.4/` … `results/v0.9/`); git-ignored |
+| `docs/` | HANDOFF.md, IMPLEMENTATION_REPORT.md, paper_assets.md, DATA_LICENCES.md (working documents) |
+| `docs/paper/` | paper drafts (LaTeX: `methods.tex`, `spaces_table.tex`, `refs_todo.md`) |
+| `reports/` | figures, amendment drafts and earlier write-ups |
+| `PREREGISTRATION.md` | registered analysis plan, amendments and outcome notes (additions only) |
