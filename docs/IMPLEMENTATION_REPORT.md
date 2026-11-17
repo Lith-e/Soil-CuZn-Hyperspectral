@@ -1,13 +1,33 @@
 # hv2bench implementation report (read-only audit)
 
-Written 2026-11-14 from the code at commit `3457d8c`. Nothing was run, refitted or edited for this report.
-Every technical statement cites the code as `path/file.py:function (lines)`. Three labels are used:
+First written 2026-11-14 from the code at commit `3457d8c`. **Updated 2026-11-17 from commit `993e582`** (the head
+of `main` and of `origin/main` before this update). Nothing was run, refitted or edited for this report or its
+update; only this file was changed. Every technical statement cites the code as `path/file.py:function (lines)`;
+line numbers refer to commit `993e582`. Labels:
 
 - **verified (code)**: read in the cited file.
 - **verified (data)**: checked on the cached files with a read-only load (no fit).
+- **verified (files)**: read in a saved output, run folder or the git history (nothing recomputed).
 - **from the docs**: taken from HANDOFF.md, PREREGISTRATION.md or RUNS.md and not re-checked.
 
 Where the documents and the code disagree, the difference is listed in section 13 and is not resolved here.
+
+### Changes since 3457d8c (14 Nov → 17 Nov 2026)
+
+| What | Commits | Where in this report |
+|---|---|---|
+| Multi-element diagnostic (unregistered, exploratory): could B, Fe, S, Mn help predict Cu and Zn? | 1cb5614 (code), dfe69f6 (record) | §1.3, §9.4 |
+| A5 registered (tag `prereg-v1-a5`), coded, run; outcome: F1 and F2 **not met** | 58c33e1, 8d28899, 348f8cf, f778f5c, 5d3be3c | §1, §4.5, §9.5 |
+| A6 registered (tag `prereg-v1-a6`), coded, run; outcome: G1 **not met**, G2 **not met and not evaluable as intended** | f908374, 4a0fd71, fbbeb73, ba9689c, b7782be, b7447a0, 5ffae8d, f58ece1 | §1, §4.5, §9.6 |
+| Data finding: every masked S2 pixel is stored as exactly 0; PRISMA keeps real values under its mask | 449b5ba (check script and run) | §2.7 |
+| New feature cache `data/features/hv2bench/{train,test}_s2_within.npz` | 4a0fd71 (code) | §2.8 |
+| Two new options of `HypeSpectralInFold` (block PCA; extra S2 columns) and four new functions in `data.py`; **model B's code path is unchanged** | 8d28899, 4a0fd71 | §4.5 |
+| `models_classical.py` lines after 314 moved (by +18 to +69 lines); every citation in §2–§4 and §12 updated | – | §3, §4, §12 |
+| Paper drafts `docs/paper/` (methods, spaces table, reference list) | 7ed33cc | §1.5, D19 |
+| Private GitHub remote since 16 Nov 2026; `main` and all eight tags pushed | – | §10.5, §15 |
+| `runs/RUNS.md`: 31 rows added; line endings normalised to LF; failed rows marked "SUPERSEDED" | 8d28899, b7447a0 | D13 |
+| HANDOFF: A4 table path corrected; paper-assets triage | 993e582 | D3 |
+| §13: status column for every earlier item; new items D15–D19, S12–S14 | – | §13 |
 
 ---
 
@@ -38,6 +58,9 @@ intervals are when the soil is wet, and why. The steps are:
    plots.
 5. Find which parts of the spectrum the model relies on and which carry the moisture effect (zone permutation,
    Shapley split).
+6. Test two changes of B's PRISMA input designed to lower the moisture damage (A5: drop SWIR-1, or compress it
+   separately), and two sets of extra Sentinel-2 columns from inside the plot for accuracy (A6). None met its
+   registered rule, so B stays the main model (§9.5, §9.6).
 
 ### Data flow
 
@@ -62,8 +85,10 @@ flowchart TD
 |---|---|
 | Which file does what | §1 |
 | What a "plot spectrum" is, and the two S2 groups | §2 |
+| Why masked S2 pixels are all 0 and what that changes | §2.7 |
 | How the folds are made and what is leak-free | §3 |
 | Exactly how model B is built | §4 |
+| How the A5 and A6 candidates differ from B | §4.5 |
 | What nMSE, Nadeau–Bengio etc. mean here | §5 |
 | How the intervals are computed | §6 |
 | How wet spectra are simulated | §7 |
@@ -73,13 +98,15 @@ flowchart TD
 | Units (mg/kg or log) of every quantity | §12 |
 | Where the documents and the code disagree; the 0.891 trace | §13 |
 | What a term means | §14 |
+| Where the code is hosted and what is not pushed | §15.1 |
 
 ---
 
 ## 1. Repository map
 
-Legend: **core** = used by model B and the A3/A4 analyses; **phase** = used only by an earlier phase;
-**legacy** = superseded or no longer called (list in §13.6).
+Legend: **core** = used by model B and the A3–A6 analyses; **phase** = used only by an earlier phase;
+**legacy** = superseded or no longer called (list in §13.6); **diagnostic** = unregistered, exploratory.
+Files added since `3457d8c` are marked **(new)**.
 
 ### 1.1 Folders
 
@@ -87,24 +114,28 @@ Legend: **core** = used by model B and the A3/A4 analyses; **phase** = used only
 |---|---|---|
 | `hv2bench/hv2bench/` | the Python package (data, folds, models, intervals, moisture) | yes |
 | `hv2bench/scripts/` | runners and analyses; each is a command-line program | yes |
-| `hv2bench/tests/` | 12 test files on synthetic data; run as plain scripts | yes |
+| `hv2bench/tests/` | 14 test files (12 on synthetic data; `test_a5.py` and `test_a6.py` also read the real data and saved B outputs); run as plain scripts | yes |
 | `hv2bench/tools/` | synthetic-data generator | yes |
 | `scripts/` | run logger, downloads, dataset audits, Phase-0 report builders, launchers (`.sh`, `.ps1`) | yes |
 | `docs/` | HANDOFF.md, paper_assets.md, DATA_LICENCES.md, this report | yes |
+| `docs/paper/` **(new)** | draft Methods section, spaces table and reference to-do list (LaTeX, Markdown); no results | yes |
 | `reports/` | early dataset reports, amendment drafts, literature queries | yes |
 | `runs/` | one folder per logged run; only `RUNS.md` is in git | `RUNS.md` only |
-| `results/` | analysis outputs by version (`v0.4` … `v0.8`), fitted models, prediction units | no |
+| `results/` | analysis outputs by version (`v0.4` … `v0.9`), fitted models, prediction units | no |
 | `data/` | raw datasets and cached features | no |
+
+Source for "in git": `.gitignore` (verified, files): `data/`, `results/`, `runs/*` except `runs/RUNS.md`, and every
+`*.npz`, `*.parquet`, `*.pdf`, `*.pptx`, `*.docx`, `*.zip` are ignored.
 
 ### 1.2 Package `hv2bench/hv2bench/`
 
 | File | Purpose | Main entry points | Called by | Status |
 |---|---|---|---|---|
 | `__init__.py` | element order `TARGETS = [B, Cu, Zn, Fe, S, Mn]`, version string | `TARGETS`, `__version__` | everything | core |
-| `data.py` | reads the image cubes, makes per-plot means, caches them | `load_bundle`, `Bundle`, `prisma_keep`, `PRISMA_DROP_AUDIT`, `PRISMA_DROP_WINNER` | all runners | core |
+| `data.py` | reads the image cubes, makes per-plot means, caches them; **(new)** A6 within-plot S2 columns (`s2_within_plot (140-169)`, `s2_within_names (172-176)`, `extract_s2_within (179-195)`, `load_s2_within (198-206)`, `S2_WITHIN_FILE (137)`) | `load_bundle`, `Bundle`, `prisma_keep`, `PRISMA_DROP_AUDIT`, `PRISMA_DROP_WINNER` | all runners; the A6 functions by `prep_a6`, `run_v09_a6`, `analysis_v09_a6`, `test_a6` | core |
 | `cv.py` | groups and folds | `make_groups`, `repeated_folds`, `inner_split` | all runners | core |
 | `features.py` | feature matrix for the generic models | `matrix`, `sensor_block` | `models_classical.SkModel`, `models_deep` | phase (benchmark) |
-| `models_classical.py` | ridge, PLSR, SVR, RF, ExtraTrees, boosting; the winner and its in-fold version | `SkModel`, `HypeSpectral`, `HypeSpectralInFold`, `pick_bands` | `registry`, runners | core |
+| `models_classical.py` | ridge, PLSR, SVR, RF, ExtraTrees, boosting; the winner and its in-fold version; **(new)** options `block_bands` / `block_components` (A5, F2) and `s2_extra` / `s2_extra_cols` (A6) of `HypeSpectralInFold` (§4.5) | `SkModel`, `HypeSpectral`, `HypeSpectralInFold`, `pick_bands` | `registry`, runners | core |
 | `models_deep.py` | PyTorch models (1D-CNN, GRU, transformer, two Mamba variants, evidential) | `TorchModel` | `registry` | phase (benchmark) |
 | `registry.py` | model name → constructor | `build` | `run_benchmark`, `run_conformal`, others | core |
 | `metrics.py` | nMSE, RMSE, MAE, R², RPIQ, score | `element_metrics`, `flatten` | `run_benchmark`, `run_conformal` | core |
@@ -143,6 +174,13 @@ Legend: **core** = used by model B and the A3/A4 analyses; **phase** = used only
 | `a36_join.py` | LUCAS file record, inventory, join check | core (A3.6, not run as an analysis) |
 | `compare_outputs.py` | file-by-file comparison of two output folders | core (deviation 6 check) |
 | `posthoc_friedman.py` | post-hoc Friedman test on the Phase-0 table | post-hoc |
+| `diag_multielement.py` **(new)** | multi-element diagnostic: label correlations, oracle ExtraTrees on the true B, Fe, S, Mn labels, residuals of B against saved six-element predictions (§9.4) | diagnostic |
+| `run_v09_a5.py` **(new)** | A5 fits of F1 and F2: stages `test` (A5.6 equivalence fit), `check` (compare with B → `tests/PASS.json`), `fit` (180 units; refuses to start without PASS) | core (A5) |
+| `analysis_v09_a5.py` **(new)** | A5 stages `rule` (A5.2, A5.3) and `secondary` (A5.4); also the helpers `nb_stats`, `holm`, `check_b_accuracy`, `fmt`, `yn` that A6 imports | core (A5, A6) |
+| `prep_a6.py` **(new)** | A6 features: writes the within-plot S2 cache for train and test, with checks (§2.8) | core (A6) |
+| `run_v09_a6.py` **(new)** | A6 fits of G1 and G2: stages `test`, `check`, `fit` (30 full units, no inner fits) | core (A6) |
+| `analysis_v09_a6.py` **(new)** | A6 stage `rule` (A6.2 rule, A6.3 per S2 group, RFE counts of the new columns) | core (A6) |
+| `check_s2_mask_zeros.py` **(new)** | read-only count of masked and soil pixels that are exactly 0 in the raw S2 and PRISMA cubes (§2.7); no launcher, run through `scripts/run_hv2bench.py` | check (A6 outcome) |
 
 ### 1.4 Tests and tools
 
@@ -158,6 +196,8 @@ Legend: **core** = used by model B and the A3/A4 analyses; **phase** = used only
 | `tests/test_pca_determinism.py` | the two PRISMA PCAs give identical components on repeated fits |
 | `tests/test_proxies.py`, `tests/test_site_shift.py` | proxies; weighted CV+ |
 | `tests/test_scan_equivalence.py` | fast Mamba scan vs reference loop (Linux + CUDA only) |
+| `tests/test_a5.py` **(new)** | SWIR-1 set = the 32 bands of A4 group "SWIR-1"; F1 has 148 PRISMA bands; F2 has 3 + 17 components; option guards; a B model pickled before v0.9 still reproduces its stored predictions (≤ 1e-9 mg/kg); `nb_stats` equals `analysis_v08_a3.nb_ci`, Holm on known values; the A5 code reproduces B's A3.0 (f) fold nMSE and the lobboot table (docstring, 1-17; tests at 56-170) |
+| `tests/test_a6.py` **(new)** | `s2_within_plot` on synthetic cubes (one pixel, several, no masked pixel, guards); the cache against the raw files for all 368 one-pixel plots plus 200 random others; design width B + 36 / + 13 with the new columns last; with the columns removed the design equals B's; pre-v0.9 pickle; A6.2 rule logic on constructed differences; B's A3.0 (f) reproduced (docstring, 1-20; tests at 44-179) |
 | `tools/make_synthetic.py` | fake data in the HYPERVIEW2 layout for smoke tests |
 
 ### 1.5 Top-level `scripts/` and other files
@@ -174,8 +214,12 @@ Legend: **core** = used by model B and the A3/A4 analyses; **phase** = used only
 | `lit_search.py`, `verify_refs.py`, `web_check.py` | literature search, DOI check, page fetch | support |
 | `v04_orchestrate.ps1`, `v05_site_shift.ps1`, `v05_bottleneck.sh`, `v05_robustness.sh`, `v052_check.sh`, `v053_check.sh`, `v06_prep.sh`, `v06_inventory.sh`, `v06_a2.sh`, `v07_check.sh`, `a3_prep.sh` | launchers of earlier phases | phase |
 | `v08_a3.sh`, `v08_a3_analysis.sh`, `v08_a3b.sh`, `v08_a37.sh`, `v08_a4.sh`, `v08_a36.sh`, `v08_dev6.sh`, `posthoc_friedman.sh` | launchers of the A3, A4 and post-hoc stages | core |
+| `v09_a5.sh` **(new)** | A5 launcher: `unit`, `test`, `smoke`, `fit` (4 claiming workers, 20 s apart), `analysis` | core (A5) |
+| `v09_a6.sh` **(new)** | A6 launcher: `prep`, `unit`, `test`, `smoke`, `fit`, `analysis` | core (A6) |
+| `v09_diag_multielement.sh` **(new)** | diagnostic launcher: `smoke`, `run` | diagnostic |
+| `docs/paper/methods.tex`, `spaces_table.tex`, `refs_todo.md` **(new)** | draft Methods section and spaces table written from this report at commit 5ff9c24 (header comments, lines 1-2 of each `.tex`); citation keys with VERIFY marks. They predate A5 and A6 (D19) | paper draft |
 | `wsl_setup.sh`, `wsl_run.sh` | Linux (WSL2) environment for the fast Mamba scan only | phase 0 |
-| `starter_pack.py` (root) | the organisers' starter notebook | legacy (not imported by any hv2bench file) |
+| `starter_pack.py` (root) | the organisers' starter notebook; byte-identical to `data/HYPERVIEW2/starter_pack.py` (verified, files: `cmp`), which `check_s2_mask_zeros.py` cites for the mask convention (docstring, 4) | legacy (not imported by any hv2bench file) |
 | `requirements.txt`, `requirements-wsl.txt` | pinned package lists | core |
 
 ---
@@ -229,6 +273,11 @@ The winner's choice follows the original competition code, which ignores the PRI
 (`models_classical.py:HypeSpectral` docstring, 204-208). A PRISMA plot has at most 2 soil pixels, so the
 soil-pixel mean is often a single pixel or falls back to the patch mean.
 
+**The S2 patch mean is read by no model** (verified, code). Because every masked S2 pixel is stored as 0 (§2.7),
+the S2 patch mean equals the soil-pixel mean times the soil-pixel fraction. `HypeSpectral._raw (215-216)` reads
+`masked["s2"]`, `Bundle.spectrum (78-81)` returns the soil-pixel mean for S2, and a search of `hv2bench/` finds
+`patch` for S2 only where bundles are copied or built (`data.py (93, 120)`, `analysis_v08_a3b.py:lab_bundle (337)`).
+
 ### 2.3 The two S2 groups ("full-mask" and "one-pixel")
 
 **What it is and why it matters.** For 374 plots the Sentinel-2 mask leaves almost no soil pixel. Their S2
@@ -265,7 +314,7 @@ All band numbers are 0-based positions in the 230-band PRISMA list.
 | Domain band | 191 (2214.3 nm) | 1 | `models_classical.py:HS_DOMAIN_BAND (280)` | always offered as a raw band |
 
 Model B removes the union of the first two lists from the Cu and Zn input: 44 + 6 new bands (142, 143,
-226–229) = 50 removed, **180 kept**. `models_classical.py:HypeSpectralInFold.fit_transformers (333-337)`;
+226–229) = 50 removed, **180 kept**. `models_classical.py:HypeSpectralInFold.fit_transformers (385-389)`;
 the count is asserted in `analysis_v08_a3b.py:b_input_bands (350-355)` (verified, data: 180).
 
 **The quality rule behind the audit list.** A band is *flagged* if the median, over all 1,876 training plots,
@@ -291,6 +340,60 @@ Two points a reader should know:
 | LUCAS heavy metals | `data/LUCAS/HeavyMetals (1).xlsx` | `a36_join.py:read_tables`, `stage_hash`, `stage_inventory`, `stage_join` | A3.6 join check only; no model |
 | OSSL v1.2 | `data/OSSL/raw/` | `ossl.py:load_ccby`; `a36_join.py:ossl_lucas` | A1 proxy validation; the LUCAS join |
 | USGS splib07, USGS DS 801 | `data/USGS_splib07/`, `data/USGS_DS801/` | `usgs.py`; `inventory_v06.py` | A1 cover mixing; inventory only |
+
+### 2.7 Masked pixels in the raw cubes: S2 stores them as 0, PRISMA does not (new)
+
+**What was found.** In the Sentinel-2 cubes every pixel the mask marks as "not soil" holds exactly 0 in all 12
+bands. PRISMA keeps real reflectance under its mask. Soil pixels are never all zero. So for S2 the files carry no
+information about the non-soil part of a plot.
+
+| Count (training split, 1,876 plots) | S2 | PRISMA |
+|---|---|---|
+| masked pixels (`mask == True`) exactly 0 in all bands | **29,096 / 29,096** | 0 / 6,397 |
+| plots in which every masked pixel is 0 | 1,876 / 1,876 | 0 / 1,862 |
+| soil pixels (`mask == False`) exactly 0 in all bands | 0 / 23,242 | 0 / 1,313 |
+| plots with no / one soil pixel | 0 / 368 | 578 / 1,283 |
+| plots whose mask differs between bands | 0 | 0 |
+
+Source (verified, files): `runs/20261117_094825_a6_s2_mask_zero_check/results/table.md`, produced by
+`hv2bench/scripts/check_s2_mask_zeros.py:scan (22-47)` (counts per file; raw values, no scaling, inputs only) and
+`main (60-112)`; code commit 449b5ba; run time 1.5 s. The test split shows the same for S2: all 1,888 plots have
+only zeros under the mask (A6 prep check, `runs/20261116_170611_v09_a6_prep/results/table.md`, row
+`plots_with_all_masked_pixels_exactly_zero`; computed by `data.py:extract_s2_within (193-194)`). The A6 prep run of
+16 Nov had already recorded the training-split fact before the A6 fits (from the docs: RUNS.md row of
+`20261116_170611_v09_a6_prep`; "A6 outcome", point 1).
+
+**How the code reads the mask** (verified, code). `True` = not soil in every reader: `data.py:_plot_features (34)`
+(`soil = ~mask`), `data.py:s2_within_plot (155)`, `check_s2_mask_zeros.py:scan (32-33)`. The zeros are in the files,
+not produced by the code.
+
+**What it changes.**
+
+| Quantity | Effect |
+|---|---|
+| Model B and every earlier result | none: B reads the PRISMA patch mean (real values under the mask) and the S2 soil-pixel mean (§2.2) |
+| S2 patch mean | = soil-pixel mean × soil-pixel fraction; read by no model (§2.2) |
+| A6 candidate G2 | its 12 "non-soil mean" columns are 0 for every plot; G2 reduced to B + soil-pixel fraction (§9.6) |
+
+### 2.8 A6 feature cache (new)
+
+| Item | Detail | Where (verified, code) |
+|---|---|---|
+| Files | `data/features/hv2bench/train_s2_within.npz`, `test_s2_within.npz` (git-ignored) | `data.py:S2_WITHIN_FILE (137)` |
+| Keys | `g1` (N × 36), `g2` (N × 13), `n_soil`, `n_nonsoil`, `soil_mean` (N × 12), `nonsoil_all_zero`, `g1_names`, `g2_names`, `signature`, `version`, `git_hash` | `extract_s2_within (179-195)`; `prep_a6.py:main (68-70)` |
+| Column definitions | G1: per band SD (ddof 0), 25th and 75th percentile (numpy linear) of the soil pixels, order SD b01–b12, P25, P75; one soil pixel → SD 0 and both percentiles = the pixel value. G2: per band mean of the masked pixels (B's soil mean if none), then soil pixels / all pixels | `s2_within_plot (140-169)`, `s2_within_names (172-176)` |
+| Signature | SHA-256 of `g1` and `g2` as float64 bytes; stored in every A6 unit and compared by the analysis, which stops on a mismatch | `prep_a6.py:signature (42-46)`; `run_v09_a6.py:run_unit (100)`; `analysis_v09_a6.py:load_full (87-88)` |
+| Never overwritten | an existing file is reused, not rebuilt | `prep_a6.py:main (62-66)` |
+| Checks | the recomputed soil mean must equal B's cached S2 soil-pixel mean to 1e-12, else stop; NaN / inf counts; one-pixel rules | `prep_a6.py:main (79-96)` |
+| Read by | `load_s2_within (198-206)`, attached to the bundle as `b.meta["s2_within"]` | `run_v09_a6.py:attach (86-88)` |
+| Test split | extracted for the checks only; no A6 analysis reads it | `prep_a6.py` docstring (12-13) |
+
+Recorded values (verified, files: `runs/20261116_170611_v09_a6_prep/results/table.md`): train 1,876 plots,
+signature `4d6381af…77dcb`, 0 plots without a masked pixel (the G2 fallback is never used), 368 one-pixel and 6
+two-pixel plots, NaN 0, inf 0, soil mean vs B's cache 0.0, G2 non-soil mean max |value| 0.0. The train file was
+written by the first, failed run `20261116_170600_v09_a6_prep` (it stopped in the report step, after the write)
+and reused unchanged by the rerun (status "existing file reused"; from the docs: RUNS.md marks the first run
+superseded).
 
 ---
 
@@ -324,10 +427,19 @@ Fold sizes are 375 or 376 plots (verified, data).
 | A3.7 zone permutations | `110000 + 100·r + f` | `analysis_v08_a37.py (98)` |
 | Plot bootstrap (lobboot) | `130000` | `analysis_v08_a3b.py:BOOT_SEED (1250)` |
 | Label permutation for `--smoke` checks | `12345` | `analysis_v08_a3.py:setup (179)` |
-| All ExtraTrees inside the winner | `random_state = 1`, fixed | `models_classical.py (248, 254, 373, 379, 385, 387)` |
+| All ExtraTrees inside the winner | `random_state = 1`, fixed | `models_classical.py (248, 254, 442, 448, 454, 457)` |
+| **(new)** A5 inner CV+ folds of F1 and F2 | `10000 + 100·r + f` (B's scheme, reused) | `run_v09_a5.py:run_unit (111)` → `run_conformal.unit_indices` |
+| **(new)** A5 and A6 permuted-label fits and analyses | `12345` | `run_v09_a5.py:PERM_SEED (73)`, `main (252)`; `run_v09_a6.py:PERM_SEED (63)`, `main (230)`; analyses through `analysis_v08_a3.setup` |
+| **(new)** A5.4 plot bootstrap | `130000`, 2,000 resamples, same draw order as A3 lobboot | `analysis_v09_a5.py:boot_draws (323-331)` (`Q.BOOT_SEED`, `Q.BOOT_N`) |
+| **(new)** Multi-element diagnostic, oracle ExtraTrees | `random_state = 1`, 500 trees | `diag_multielement.py:N_TREES, SEED (74)`, `main (158)` |
+| **(new)** Multi-element diagnostic, `--smoke` | rows `12345`; Cu and Zn columns against the other four `12346` | `diag_multielement.py:main (115-119)` |
+| **(new)** Synthetic data in the A5 / A6 unit tests | `default_rng(3)`; `default_rng(0)`, `(1)`, `rule_case(seed=0)` | `test_a5.py (129)`; `test_a6.py (45, 77, 135-137)` |
+
+The A5 and A6 candidates add no new random step to the model: every ExtraTrees inside `HypeSpectralInFold` keeps
+`random_state = 1`, and the two block PCAs of F2 use the exact solver (`fit_transformers (401-402)`).
 
 **What is fitted inside each training fold only** (model B; `models_classical.py:HypeSpectralInFold.fit_infold
-(357-392)` and `fit_transformers (329-341)`):
+(426-461)` and `fit_transformers (379-403)`):
 
 | Fitted in the training fold | Fixed for the whole project (not fitted per fold) |
 |---|---|
@@ -340,7 +452,7 @@ Fold sizes are 375 or 376 plots (verified, data).
 | the conformal calibration residuals, β, the Mondrian groups, the tercile edges, γ and τ (§6) | |
 
 Inside the fit, three **inner** folds are made from the training fold's groups with scikit-learn's `GroupKFold`
-(no randomness): `models_classical.py:fit_infold (359)`. They are used to choose k and the tree settings.
+(no randomness): `models_classical.py:fit_infold (428)`. They are used to choose k and the tree settings.
 
 Two guarantees are checked by assertion at analysis time: the five inner calibration folds together equal the
 outer training fold, and the test rows equal the outer test fold
@@ -385,25 +497,25 @@ flowchart TD
 | # | Step | Input → output | Space | Where |
 |---|---|---|---|---|
 | 1 | Inputs | PRISMA patch mean (n × 230), S2 soil-pixel mean (n × 12) | reflectance | `HypeSpectral._raw (215-216)` |
-| 2 | Band mask | `keep` = 230 bands minus audit list minus winner list → 180 | – | `fit_transformers (333-337)` |
-| 3 | PRISMA PCA | 180 bands → 20 components. `PCA(n_components=20, svd_solver="full")`. scikit-learn's PCA subtracts the mean of each band (centred); there is no scaling step | reflectance | `fit_transformers (341)` |
-| 4 | S2 PCA | `StandardScaler` (mean 0, SD 1 per band), then `PCA(n_components=12)` → 12 components. With 12 of 12 components this is a rotation, not a reduction | standardised | `fit_transformers (338-339)` |
-| 5 | Raw band picks | absolute Pearson correlation of each of the 180 candidate bands with y; walk down the ranking and keep a band if it is at least 6 positions (in the 230-band numbering) from every band already kept; stop at 7 | y in mg/kg | `pick_bands (285-300)`; called at `fit_infold (366-370)` |
-| 6 | Domain band | add band 191 unless already picked → 7 or 8 raw bands | – | `fit_infold (371)` |
-| 7 | Design matrix | `[20 PRISMA components, 12 S2 components, raw bands]`; raw bands are taken by their full index from the unfiltered spectrum | mixed | `HypeSpectralInFold.design (346-349)` |
-| 8 | RFE ranking | recursive feature elimination: fit ExtraTrees (1,000 trees, `max_features=0.8`), drop the least important column, repeat down to 1; this gives a full ranking | y in mg/kg | `fit_infold (373-374)` |
-| 9 | Choose k | for k in (24, 28, 32, 36): take the top-k columns, fit ExtraTrees (300 trees, default settings) on 2 inner folds, score MSE on the third; keep the k with the lowest mean MSE | mg/kg | `fit_infold (375-384)` |
-| 10 | Grid search | `GridSearchCV` over 27 settings, ExtraTrees with 500 trees, same 3 inner folds, score = negative MSE | mg/kg | `fit_infold (385-386)` |
-| 11 | Final fit | ExtraTrees, 5,000 trees, best settings, on all training rows and the k selected columns | **mg/kg, no log** | `fit_infold (387-389)` |
+| 2 | Band mask | `keep` = 230 bands minus audit list minus winner list → 180 | – | `fit_transformers (385-389)` |
+| 3 | PRISMA PCA | 180 bands → 20 components. `PCA(n_components=20, svd_solver="full")`. scikit-learn's PCA subtracts the mean of each band (centred); there is no scaling step | reflectance | `fit_transformers (393)` |
+| 4 | S2 PCA | `StandardScaler` (mean 0, SD 1 per band), then `PCA(n_components=12)` → 12 components. With 12 of 12 components this is a rotation, not a reduction | standardised | `fit_transformers (390-391)` |
+| 5 | Raw band picks | absolute Pearson correlation of each of the 180 candidate bands with y; walk down the ranking and keep a band if it is at least 6 positions (in the 230-band numbering) from every band already kept; stop at 7 | y in mg/kg | `pick_bands (285-300)`; called at `fit_infold (435-439)` |
+| 6 | Domain band | add band 191 unless already picked → 7 or 8 raw bands | – | `fit_infold (440)` |
+| 7 | Design matrix | `[20 PRISMA components, 12 S2 components, raw bands]`; raw bands are taken by their full index from the unfiltered spectrum | mixed | `HypeSpectralInFold.design (413-418)` |
+| 8 | RFE ranking | recursive feature elimination: fit ExtraTrees (1,000 trees, `max_features=0.8`), drop the least important column, repeat down to 1; this gives a full ranking | y in mg/kg | `fit_infold (442-443)` |
+| 9 | Choose k | for k in (24, 28, 32, 36): take the top-k columns, fit ExtraTrees (300 trees, default settings) on 2 inner folds, score MSE on the third; keep the k with the lowest mean MSE | mg/kg | `fit_infold (444-453)` |
+| 10 | Grid search | `GridSearchCV` over 27 settings, ExtraTrees with 500 trees, same 3 inner folds, score = negative MSE | mg/kg | `fit_infold (454-455)` |
+| 11 | Final fit | ExtraTrees, 5,000 trees, best settings, on all training rows and the k selected columns | **mg/kg, no log** | `fit_infold (456-458)` |
 | 12 | Predict | same transforms on the test rows; mean of the trees | mg/kg | `HypeSpectral.predict_arrays (259-268)` |
 
 The same two PCA blocks serve both elements (they use inputs only). The picks, RFE, k, grid search and trees
-are separate per element (`fit_infold (362-365)`), which is why fitting only Cu and Zn gives the same Cu and Zn
+are separate per element (`fit_infold (431-434)`), which is why fitting only Cu and Zn gives the same Cu and Zn
 predictions as fitting all six (tested in `tests/test_elements.py`).
 
 ### 4.2 Target space
 
-The trees are trained on the raw labels in mg/kg (`y = Y[:, TARGETS.index(t)]`, `fit_infold (365)`; no
+The trees are trained on the raw labels in mg/kg (`y = Y[:, TARGETS.index(t)]`, `fit_infold (434)`; no
 transform anywhere in the class). The logarithm appears only later, when intervals are built: the mg/kg
 prediction is logged, and each tree's prediction is logged before the spread is computed
 (`conformal.py:base_outputs (231, 237-238)`). See §6 and §12.
@@ -416,29 +528,29 @@ generic `SkModel` only. Model B does not use it and does not clip.
 | Setting | Value | Where |
 |---|---|---|
 | PRISMA input bands (Cu, Zn) | 180 | §2.5 |
-| PRISMA PCA components / solver | 20 / `"full"` (exact, deterministic) | `fit_transformers (341)` |
-| S2 scaler | `StandardScaler()` defaults | `fit_transformers (338)` |
-| S2 PCA components / solver | `min(12, n_bands)` = 12 / default `"auto"` | `fit_transformers (339)` |
-| Raw band picks | 7, `min_gap = 6`, by absolute Pearson r | `fit_infold (370)`, `__init__ (320)` |
+| PRISMA PCA components / solver | 20 / `"full"` (exact, deterministic) | `fit_transformers (393)` |
+| S2 scaler | `StandardScaler()` defaults | `fit_transformers (390)` |
+| S2 PCA components / solver | `min(12, n_bands)` = 12 / default `"auto"` | `fit_transformers (391)` |
+| Raw band picks | 7, `min_gap = 6`, by absolute Pearson r | `fit_infold (439)`, `__init__ (339)` |
 | Domain band | 191 | `HS_DOMAIN_BAND (280)` |
-| RFE estimator | ExtraTrees, 1,000 trees, `max_features=0.8`, `random_state=1`, step 1, down to 1 feature | `fit_infold (373-374)`; `rfe_trees` default 1000 |
+| RFE estimator | ExtraTrees, 1,000 trees, `max_features=0.8`, `random_state=1`, step 1, down to 1 feature | `fit_infold (442-443)`; `rfe_trees` default 1000 |
 | k grid | (24, 28, 32, 36) | `HS_K_GRID (281)` |
-| k-selection trees | 300, default ExtraTrees settings, `random_state=1` | `fit_infold (379)`; `k_trees=300` |
-| Inner folds | 3, `GroupKFold` | `fit_infold (359)`; `inner_folds=3` |
+| k-selection trees | 300, default ExtraTrees settings, `random_state=1` | `fit_infold (448)`; `k_trees=300` |
+| Inner folds | 3, `GroupKFold` | `fit_infold (428)`; `inner_folds=3` |
 | Grid | `max_depth` ∈ {None, 25, 30}; `min_samples_leaf` ∈ {1, 2, 4}; `max_features` ∈ {0.6, 0.75, None} | `HS_GRID (282)` |
-| Grid-search trees | 500, `bootstrap=False`, `random_state=1` | `fit_infold (385)`; `grid_trees=500` |
-| Final trees | 5,000, `bootstrap=False`, `min_samples_split=2`, `ccp_alpha=0.0`, `random_state=1` | `fit_infold (387-388)` |
+| Grid-search trees | 500, `bootstrap=False`, `random_state=1` | `fit_infold (454)`; `grid_trees=500` |
+| Final trees | 5,000, `bootstrap=False`, `min_samples_split=2`, `ccp_alpha=0.0`, `random_state=1` | `fit_infold (456-457)` |
 | Elements fitted | Cu, Zn (others return NaN) | `run_v08_a3.py:main (260, 265)`; `predict_arrays (261-262)` |
 | Parallelism | `n_jobs=6`, joblib backend `threading` | `run_v08_a3.py:main (256-257)`, launcher `scripts/v08_a3.sh` |
 
 What each fit stores: the picked bands, k, the MSE for each k and the chosen tree settings, in `self.info`
-(`fit_infold (390-391)`), written into the unit file as JSON (`run_v08_a3.py:run_unit (136)`).
+(`fit_infold (459-460)`), written into the unit file as JSON (`run_v08_a3.py:run_unit (136)`).
 
 ### 4.4 How B differs from the original winner and from `hypespectral_infold`
 
 | Item | Original winner (`HypeSpectral`) | In-fold winner (`HypeSpectralInFold`, defaults = "v0.4.1 winner") | **Model B** |
 |---|---|---|---|
-| Class | `models_classical.py (203-274)` | `models_classical.py (303-392)` | same class, `drop_bands=PRISMA_DROP_AUDIT` |
+| Class | `models_classical.py (203-274)` | `models_classical.py (303-461)` | same class, `drop_bands=PRISMA_DROP_AUDIT` |
 | PRISMA bands for Cu, Zn | 230 − 44 = 186 | 186 | **180** |
 | Raw bands | fixed lists from the winner's notebook (`HS_RAW_BANDS`, 168-175) | picked per training fold | picked per training fold, from the 180 |
 | Number of features after RFE | fixed per element (`HS_N_SELECT`, 176) | k chosen per fold from the grid | same |
@@ -459,6 +571,61 @@ Other models that appear next to B in the A3 tables (`run_v08_a3.py:make_model (
 | `aug_only` | `HypeSpectralInFoldEPO(use_epo=False, K_aug=3, drop_bands=PRISMA_DROP_AUDIT, filter_all=True)`: B's band set, plus 3 MARMIT wet copies of every training plot added to the training set with the plot's label and group (`epo.py:HypeSpectralInFoldEPO.fit (205-234)`, `_augment (150-156)`) |
 | `winner_clr` | `Transformed(HypeSpectralInFold(), "clr")`: centred log-ratio of the spectrum before the winner |
 | `winner_sgd1` | `Transformed(HypeSpectralInFold(), "sgd1")`: Savitzky–Golay first derivative before the winner |
+
+### 4.5 The A5 and A6 candidates: what differs from B (new)
+
+**What they are and why.** A5 asked whether B can be made less sensitive to wet soil by changing how it sees the
+SWIR-1 region (1273–1808 nm), which A4 found to carry most of the moisture damage. A6 asked whether information
+inside the plot that B ignores (spread of the S2 soil pixels; the non-soil pixels) improves accuracy. Each
+candidate is B with one change; everything else is B's code with B's settings.
+
+Constructor since v0.9: `HypeSpectralInFold(..., block_bands=(), block_components=None, s2_extra=None,
+s2_extra_cols=None)` (`models_classical.py:__init__ (338-362)`; docstring of the class, 317-335).
+
+| Candidate | How it is built (verified, code) | What changes compared with B | Where |
+|---|---|---|---|
+| **F1 "no SWIR-1"** (A5) | `HypeSpectralInFold(drop_bands = PRISMA_DROP_AUDIT ∪ SWIR-1, elements=("Cu","Zn"))` | the 32 SWIR-1 bands are dropped from both the PRISMA PCA input and the raw-band candidates: **148** bands instead of 180. No new code path: it is B's `drop_bands` option with a longer list | `run_v09_a5.py:make_model (86-87)` |
+| **F2 "block PCA"** (A5) | `HypeSpectralInFold(drop_bands = PRISMA_DROP_AUDIT, block_bands = SWIR-1, block_components = (3, 17))` | B's 180 bands; B's single 20-component PCA is replaced by two PCAs fitted in the training fold (exact solver): **3 components** on the 32 SWIR-1 bands and **17** on the other 148; stacked block first, in place of B's 20 PCA columns. Raw-band candidates as in B | `run_v09_a5.py:make_model (90-91)`; `fit_transformers (394-403)`, `_filtered_pca (408-411)`, `design (416)` |
+| **G1 "S2 soil-pixel statistics"** (A6) | `HypeSpectralInFold(drop_bands = PRISMA_DROP_AUDIT, s2_extra="G1")` | **36 columns** (per S2 band: SD, P25, P75 of the soil pixels) appended after B's columns `[PRISMA PCA 20, S2 PCA 12, raw bands]`, before RFE; unscaled; not part of the S2 scaler or PCA | `run_v09_a6.py:make_model (68-72)`; `_raw (364-372)`, `_s2_split (374-377)`, `fit_transformers (380)`, `design (414, 418)` |
+| **G2 "S2 non-soil context"** (A6) | same with `s2_extra="G2"` | **13 columns**: per S2 band the mean of the masked pixels, and the soil-pixel fraction; same placement as G1. In this dataset the 12 means are 0 for every plot (§2.7) | same |
+
+**The SWIR-1 band set.** It is not typed in: `run_v09_a5.py:swir1_bands (76-81)` takes the PRISMA columns of A4
+group "SWIR-1" (`analysis_v08_a4.group_cols`, zones Z5–Z8 on B's 180 bands) and asserts there are 32 of them and
+no S2 band. The band numbers and wavelengths are written into each fit's `config_*.json` (`main (258-259)`).
+
+**Guards** (verified, code): block PCA refuses B or Mn among the elements, components without bands, bands
+without two component counts ≥ 1 (`__init__ (349-355)`), and block bands outside the filtered input
+(`fit_transformers (397-398)`); `s2_extra` must be `None`, `"G1"` or `"G2"`, and `s2_extra_cols` needs `s2_extra`
+(357-360); the S2 input must have 12 bands before the extra columns are appended (368-369).
+
+**Points a reader should know.**
+
+- The k grid is not changed: k ∈ (24, 28, 32, 36) (`HS_K_GRID (281)`, used at `fit_infold (445-446)`). With G1 the
+  design has up to 76 columns (40 + 36) and with G2 up to 53, but RFE can keep at most 36. This follows
+  "everything else identical to B" in A6.1; it limits how many new columns can enter (S13).
+- The raw-band picks see PRISMA only (`fit_infold (439)`), so the new A6 columns cannot displace a picked band
+  except through RFE.
+- Each A6 unit records, per element, the selected design columns, B's design width and how many new columns RFE
+  kept (`run_v09_a6.py:run_unit (104-112)`; the width is asserted at 110).
+
+**Model B itself is unchanged** (verified, code). With the defaults (`block_bands=()`, `s2_extra=None`) every new
+branch is skipped: `_raw` returns the parent's inputs (366-367), `_s2_split` returns the S2 input unchanged
+(375-376), the block step is skipped (394), `_filtered_pca` falls back to `pca_hsi_f.transform(hsi[:, keep])`
+(411) and `design` returns B's matrix (418). The only edit on the old path is that the no-drop-bands branch
+(381-383; used by the v0.4.1 winner, not by B, which has `drop_bands`) no longer returns early; its return value
+was never used (`fit_infold (429)`). Models saved before v0.9 have none of the new attributes; every new branch
+reads them with `getattr(..., default)` (366, 375, 394, 409), so old pickles load and predict as before.
+
+Checks of this (verified, files):
+
+| Check | Result | Source |
+|---|---|---|
+| A5.6: F1 with an **empty** SWIR-1 set vs B's saved r0f0 full unit, 12 conditions + 16 Lobell copies | PASS, 28 conditions, max \|difference\| 3.55e-15 mg/kg; 180 PRISMA bands | `results/v0.9/a5/tests/PASS.json`; `run_v09_a5.py:check (163-208)` |
+| A6.4: G1 and G2 with the new columns removed (`s2_extra_cols=()`) vs B's saved r0f0 full unit, as observed | PASS, max \|difference\| 2.66e-15 mg/kg | `results/v0.9/a6/tests/PASS.json`; `run_v09_a6.py:check (139-184)` |
+| A B model pickled before v0.9 reproduces its stored predictions with the new code | ≤ 1e-9 mg/kg (test passed; from the docs: RUNS.md unit-test rows) | `tests/test_a5.py:test_old_pickle (115-126)`; `tests/test_a6.py` item 3 |
+| B's as-observed fold nMSE recomputed by the A5 and A6 analyses equals the A3.0 (f) table | max \|difference\| 5.6e-17 (from the docs: outcome notes) | `analysis_v09_a5.py:check_b_accuracy (186-194)` |
+
+The fits are not bit-identical to B (differences near 1e-15 mg/kg), but far inside the registered 1e-9 tolerance.
 
 ---
 
@@ -873,6 +1040,9 @@ RUNS.md and PREREGISTRATION.md (from the docs), not recomputed.
 | A4 | How is the whole-spectrum moisture effect split over six band groups? | exact Shapley values over 64 coalitions; MARMIT m4 and Lobell-transfer 23 vol% | 15 saved full models |
 | Post-hoc diagnostic | Why do the two S2 groups err in opposite directions? | ratio wet / as-observed of residual and scale; 90th percentile of the score vs the calibrated quantile | B units, `lob_units` |
 | Post-hoc Friedman | Do the 15 final benchmark models differ? | Friedman test on saved fold nMSE | Phase-0 final tables |
+| Multi-element diagnostic (new) | Could B, Fe, S, Mn help predict Cu and Zn? | label correlations; oracle ExtraTrees on true labels; residual correlations | labels; saved B and model-A units (§9.4) |
+| A5 (new) | Does dropping or separately compressing SWIR-1 lower B's moisture damage without losing accuracy? | refit F1, F2 (full + 5 inner per fold); damage D on E_KM and E_Lob; NB + Holm rule | HYPERVIEW2; B's saved units (§9.5) |
+| A6 (new) | Do within-plot S2 statistics or non-soil S2 pixels improve accuracy? | refit G1, G2 (full fits only); fold nMSE; NB + Holm rule | HYPERVIEW2; A6 feature cache; B's saved units (§9.6) |
 
 ### 9.2 Where each analysis lives and its status
 
@@ -902,9 +1072,14 @@ RUNS.md and PREREGISTRATION.md (from the docs), not recomputed.
 | Post-hoc diagnostic | `scripts/v08_a3b.sh diag` → `stage_diag` | `a3/analysis/diag/20261113_120445/` | `20261113_120444_v08_a3_diag` | **not registered** | – |
 | Post-hoc Friedman | `scripts/posthoc_friedman.sh` → `posthoc_friedman.py:main` | `runs/20261114_104813_posthoc_friedman_phase0/results/` | same | **not registered** | – |
 | Deviation 6 check | `scripts/v08_dev6.sh` → `compare_outputs.py:main` | `results/v0.8/dev6/analysis/compare/20261113_173537/` | `20261113_173537_v08_dev6_compare` | check of procedure | – |
+| Multi-element diagnostic (new) | `scripts/v09_diag_multielement.sh smoke, run` → `diag_multielement.py:main` | `results/v0.9/diag_multielement/20261114_152615/` | `20261114_152613_v09_diag_multielement` (smoke `…_152551_…_smoke`) | **not registered** | – (code 1cb5614) |
+| A5 (new) | `scripts/v09_a5.sh unit, test, smoke, fit, analysis` → `run_v09_a5.py:main`; `analysis_v09_a5.py:stage_rule`, `stage_secondary` | `results/v0.9/a5/analysis/rule/20261116_144952/`, `…/secondary/20261116_145004/` | §9.5 | registered | `prereg-v1-a5` (58c33e1) |
+| A6 (new) | `scripts/v09_a6.sh prep, unit, test, smoke, fit, analysis` → `prep_a6.py:main`, `run_v09_a6.py:main`, `analysis_v09_a6.py:stage_rule` | `results/v0.9/a6/analysis/rule/20261116_181942/` | §9.6 | registered | `prereg-v1-a6` (f908374) |
+| S2 mask-zero check (new) | `scripts/run_hv2bench.py … -- hv2bench/scripts/check_s2_mask_zeros.py` (no launcher) | `runs/20261117_094825_a6_s2_mask_zero_check/results/` | same | input check (no label, no fit) | – (code 449b5ba) |
 
 Permuted-label checks of each stage wrote to `results/v0.8/a3_smoke_analysis/` and
-`results/v0.8/a4_smoke_analysis/` (run names `v08_a3_smoke_*`, `v08_a37_smoke_*`, `v08_a4_smoke_*`). They are
+`results/v0.8/a4_smoke_analysis/` (run names `v08_a3_smoke_*`, `v08_a37_smoke_*`, `v08_a4_smoke_*`), and since
+16 Nov to `results/v0.9/a5_smoke/`, `results/v0.9/a6_smoke/` and `results/v0.9/diag_multielement_smoke/`. They are
 code checks and hold no result.
 
 ### 9.3 Notes on four analyses that need more than a table row
@@ -949,13 +1124,65 @@ the 90th percentile of the score next to the calibrated quantile of the plot's S
 summaries were chosen for the diagnostic; CV+ itself uses the five inner models one by one (docstring,
 1355-1358).
 
+### 9.4 Multi-element diagnostic (new; unregistered, exploratory)
+
+| Item | Detail |
+|---|---|
+| Question | Could the other four labelled elements (boron B, Fe, S, Mn) help predict Cu and Zn? |
+| Status | **not registered** (not in PREREGISTRATION.md); descriptive; no threshold, no test, no claim; no refit of model B; no outcome note (from the docs: HANDOFF §5) |
+| Method | (1) Spearman ρ and Pearson r between Cu or Zn and each of B, Fe, S, Mn, on mg/kg and on log labels, all plots and per S2 group (`diag_multielement.py:main (127-137)`). (2) "Oracle": per outer fold and element, `ExtraTreesRegressor(500 trees, random_state=1)` on the **true** labels of B, Fe, S, Mn only; nMSE in mg/kg as item 1, per S2 group with the whole-training-fold mean (`main (140-169)`). Not a usable model: those labels do not exist at prediction time. (3) Residuals of B (observed − predicted, mg/kg, saved full units) against the predicted B, Fe, S, Mn of the saved six-element units `results/v0.6/a2/units/nozero__r*f*.npz` (model A of A2.3, 183 bands, not B), pooled per repeat, mean over the 3 repeats (`main (191-208)`) |
+| Stop rules | test plots of every unit must equal the folds; B's saved units must give Cu 0.534, Zn 0.372 within 6e-4 (`main (148-150, 171-175)`, `B_PUBLISHED (73)`) |
+| Entry point | `bash scripts/v09_diag_multielement.sh smoke`, then `run` → `diag_multielement.py:main` |
+| Inputs | `data/HYPERVIEW2` labels (cache `data/features/hv2bench`); `results/v0.8/a3/units/B__r*f*__full.npz`; `results/v0.6/a2/units/nozero__r*f*.npz` |
+| Outputs | `<out>/<timestamp>/{table.md, step1_label_corr.csv, step2_oracle_folds.csv, step2_oracle_summary.csv, step3_resid_corr.csv, checks.json, meta.json}` (docstring, 42-43) |
+| Run folders | permuted-label check `runs/20261114_152551_v09_diag_multielement_smoke` (5.2 s); real run `runs/20261114_152613_v09_diag_multielement` (9.3 s) → `results/v0.9/diag_multielement/20261114_152615/` |
+| Tag / commit | no tag; code 1cb5614, record dfe69f6. The real run recorded git 1cb5614 in its `meta.json`, so it ran on the committed code; the permuted-label check ran 22 s before the commit and recorded 7ed33cc (verified, files) |
+| Reading (from the docs: HANDOFF §5, copied, not recomputed) | Label correlations (Spearman), all plots: Cu with B / Fe / S / Mn +0.19 / +0.32 / +0.26 / +0.20; Zn +0.38 / +0.31 / −0.21 / −0.05; they differ by S2 group. Oracle nMSE Cu 0.680 ± 0.046, Zn 0.637 ± 0.072 (B on the same folds 0.534 ± 0.032, 0.372 ± 0.029). Residuals of B against the predicted elements: \|ρ\| ≤ 0.08 in every cell. Caveat printed in the table: a step-3 correlation can be non-zero without any label link (the permuted-label check reached \|ρ\| 0.47) |
+
+### 9.5 A5: mechanism-based moisture-robust features (new; registered)
+
+| Item | Detail |
+|---|---|
+| Question | Can B's moisture damage be cut by at least a quarter, on both held-out moisture models, without losing more than 0.02 nMSE, by removing SWIR-1 (F1) or compressing it separately (F2)? (PREREGISTRATION A5, 1899-1947) |
+| Candidates | B (comparator, saved A3 units, not refitted), F1, F2 (§4.5). Cu and Zn; the same 15 folds |
+| Fits | per candidate and fold: full fit + 5 inner CV+ fits (B's inner scheme) = 90 fits; 180 units in total, claimed in the order F1 full, F2 full, F1 inner, F2 inner (`run_v09_a5.py:fit_units (95-98)`). Each unit stores predictions under B's 12 conditions (as observed, m1–m7, k1–k4) and the 16 Lobell-transfer copies, made exactly as for B (`run_unit (121-131)`), plus the calibration-fold outputs of inner units (132-134). Every fitted model is saved, reloaded and must reproduce its predictions to 1e-9 mg/kg, else a STOP file (138-153) |
+| Endpoints (code readings in the docstring, 16-46) | nMSE per fold in mg/kg. Damage **D** = nMSE(wet) − nMSE(as observed) per fold and element; **D_KM** = mean over k1–k4, **D_Lob** = mean over the 16 copies (`damages (174-183)`). Reduction **R** = 1 − mean₁₅ D(candidate) / mean₁₅ D(B) (`rule_table (211)`) |
+| Rule A5.3 (code) | (a) one-sided 95% NB upper bound of nMSE_obs(cand) − nMSE_obs(B) < 0.02, no multiplicity adjustment (`rule_table (203-206)`). (b) on E_KM and (c) on E_Lob: R ≥ 0.25 **and** mean ΔD < 0 **and** Holm-adjusted two-sided NB p < 0.05, Holm over the two candidates per element and environment (`rule_table (219-226)`, `holm (103-115)`, `nb_stats (87-100)`). SUCCESS = (a), (b), (c) for Cu **and** Zn (`verdicts (230-241)`). The R interval is descriptive only |
+| Secondary A5.4 (descriptive) | reference-method 90% coverage per S2 group on E_KM and E_Lob with the A3 plot bootstrap (`ref_frames (303-320)`, `boot_cells (334-365)`); D on MARMIT m1–m4 and m5–m7 (`stage_secondary (405-424)`) |
+| Built-in checks | B's fold nMSE must equal the A3.0 (f) table (`check_b_accuracy (186-194)`); B's E_Lob coverage and bootstrap must equal the A3 lobboot table (`check_b_lobboot (368-381)`); every candidate unit must carry B's Lobell input signature and the right smoke flag (`load_fold (126-146)`) |
+| Entry points | `bash scripts/v09_a5.sh unit`, `test`, `smoke`, `fit`, `analysis` → `tests/test_a5.py`; `run_v09_a5.py --stage test / check / fit`; `analysis_v09_a5.py --stage rule / secondary` |
+| Inputs | `data/HYPERVIEW2`, `data/features/hv2bench`, Lobell spectra and S2 response file (through `analysis_v08_a3b.lob_setup`), `results/v0.8/a3/units`, `results/v0.8/a3/lob_units`, `results/v0.8/a3/analysis/{tables, lobboot}` |
+| Outputs | `results/v0.9/a5/units/` (180 `.npz`), `results/v0.9/a5/models/` (181 `.joblib` = 180 + the A5.6 test model; 53 GiB on disk, verified, files), `tests/PASS.json`, `analysis/rule/20261116_144952/` (`table.md`, `rule_table.csv`, `fold_nmse.csv`, `fold_damage.csv`), `analysis/secondary/20261116_145004/` (`table.md`, `coverage_bootstrap.csv`, `marmit_damage.csv`, `intervals_ref90.parquet`, `table_coverage_E_*.csv`) |
+| Run folders | unit tests `20261116_112608_v09_a5_unit_test` (first try `…_112519_…` failed, superseded); A5.6 `20261116_112600_v09_a5_equiv_fit`, `20261116_112932_v09_a5_equiv_check`; permuted labels `20261116_112959_v09_a5_smoke_fit`, `20261116_114317_v09_a5_smoke_rule`, `20261116_114321_v09_a5_smoke_secondary`; fits `20261116_114701/114721/114742/114802_v09_a5_fit_w1–w4`; analysis `20261116_144941_v09_a5_rule`, `20261116_145001_v09_a5_secondary` |
+| Registered / exploratory | registered; MARMIT results and the A5.4 tables descriptive |
+| Tag / commits | `prereg-v1-a5` (annotated) on 58c33e1; code 8d28899; outcome note 5d3be3c. Recorded code version: the fits and both analyses ran at 348f8cf (`config_fit_*.json`, `meta.json`; verified, files). The unit tests and the A5.6 equivalence ran before 8d28899 was committed (D18) |
+| Verdict (copied from "A5 outcome", PREREGISTRATION 1957-1980) | **F1 "no SWIR-1": NOT MET. F2 "block PCA": NOT MET.** Cu fails (a) (upper bound +0.025 / +0.023 > 0.02); on E_KM R +0.06 / +0.05 and not significant (Holm p 0.176); on E_Lob the damage is lower (Holm p 0.005) but R +0.21 / +0.19 < 0.25. Zn meets (a); on E_KM R +0.11 / +0.10 (Holm p 0.028) < 0.25; on E_Lob R +0.02 / +0.03, not significant. A5.4 Shapley not run (registered only for a success). B stays the main model (A5.5). Post-hoc reading (not registered): without SWIR-1 the Cu full-mask coverage returns to nominal at about +0.016 nMSE; Zn barely changes; the S2-group split persists |
+
+### 9.6 A6: unused within-plot information (new; registered)
+
+| Item | Detail |
+|---|---|
+| Question | Does B gain at least 0.02 nMSE for Cu or Zn, without the other element losing more than 0.01, when it also sees S2 within-plot statistics (G1) or the non-soil S2 pixels (G2)? (PREREGISTRATION A6, 2044-2061) |
+| Candidates | B (comparator, saved A3 full units), G1, G2 (§4.5). Cu and Zn; the same 15 folds; **full fits only** (no inner CV+ fits), as-observed data only |
+| Fits | 30 units, G1 then G2 (`run_v09_a6.py:fit_units (78-79)`); each stores the as-observed outputs, and per element the RFE selection, B's design width and the number of new columns kept (`run_unit (102-112)`); saved models reloaded and checked to 1e-9 mg/kg (115-129) |
+| Rule A6.2 (code; readings in the docstring, 13-38) | d = nMSE(cand) − nMSE(B) per fold, mg/kg. Per candidate: for Cu or Zn, mean d ≤ −0.02 **and** mean d < 0 **and** Holm-adjusted two-sided NB p < 0.05 (Holm over G1, G2 per element), **and** the other element's one-sided 95% NB upper bound < 0.01 (`analysis_v09_a6.py:rule_table (118-139)`, `verdicts (142-147)`). No adjustment over the two elements |
+| Descriptive A6.3 | nMSE per S2 group (full-mask, one-pixel), denominator from the whole training fold (`fold_table (97-115)`, `group_table (150-167)`); RFE counts of the new columns (`rfe_table (170-178)`); the G2 caveat, with an extra sentence printed when the 12 non-soil columns are constant (`stage_rule (223-227)`; flag set in `setup (78)`) |
+| Built-in checks | B's fold nMSE must equal the A3.0 (f) table (`analysis_v09_a5.check_b_accuracy`, called at 186-188); every candidate unit must carry the current cache signature, its own candidate name and the right smoke flag (`load_full (82-94)`) |
+| Entry points | `bash scripts/v09_a6.sh prep`, `unit`, `test`, `smoke`, `fit`, `analysis` → `prep_a6.py:main`; `tests/test_a6.py`; `run_v09_a6.py --stage test / check / fit`; `analysis_v09_a6.py --stage rule` |
+| Inputs | `data/HYPERVIEW2`, `data/features/hv2bench/train_features.npz` and `train_s2_within.npz` (§2.8), `results/v0.8/a3/units/B__r*f*__full.npz`, `results/v0.8/a3/analysis/tables` |
+| Outputs | `results/v0.9/a6/units/` (30 `.npz`), `models/` (32 `.joblib` = 30 + the two A6.4 test models; 11 GiB), `tests/PASS.json`, `analysis/rule/20261116_181942/` (`table.md`, `rule_table.csv`, `fold_nmse.csv`, `group_nmse.csv`, `rfe_table.csv`, `rfe_new_columns.csv`) |
+| Run folders | prep `20261116_170611_v09_a6_prep` (first try `…_170600_…` failed, superseded); unit tests `20261116_170630_v09_a6_unit_test` (first try `…_170619_…` failed, superseded); A6.4 `20261116_170646_v09_a6_equiv_fit`, `20261116_171212_v09_a6_equiv_check`; permuted labels `20261116_171222_v09_a6_smoke_fit`, `20261116_171540_v09_a6_smoke_fit` (relaunch, nothing refitted), `20261116_171542_v09_a6_smoke_rule` (first try `…_171527_…` failed, superseded); fits `20261116_172229/172249/172310/172330_v09_a6_fit_w1–w4`; analysis `20261116_181940_v09_a6_rule`; input check `20261117_094825_a6_s2_mask_zero_check` |
+| Registered / exploratory | registered; A6.3 per-group results descriptive |
+| Tag / commits | `prereg-v1-a6` (annotated) on f908374; code 4a0fd71 with fixes fbbeb73 (prep path), ba9689c (test sample), b7782be (table columns); outcome note f58ece1. The fits recorded b7447a0 (`config_fit_*.json`); A6.4 asks that the code be committed **and pushed** before the real run: the remote-tracking log shows b7447a0 pushed at 17:16:15, the first fit started at 17:22:29 (verified, files: `git reflog refs/remotes/origin/main`, `status.json`) |
+| Verdict (copied from "A6 outcome", PREREGISTRATION 2071-2100) | **G1: NOT MET.** No accuracy change: d Cu −0.0037 [−0.0103, +0.0029], Zn +0.0008 [−0.0108, +0.0123]; RFE kept 6.9 ± 1.6 (Cu) and 8.1 ± 1.8 (Zn) of the 36 new columns. **G2: NOT MET; NOT EVALUABLE AS INTENDED.** Every masked S2 pixel is stored as 0 (§2.7), so the 12 non-soil columns were 0 for every plot and G2 tested only B + soil-pixel fraction (the one new column RFE kept, in every fit); d Cu −0.0008, Zn −0.0023, intervals include 0. Not a code bug. Per S2 group (descriptive): one-pixel Zn slightly worse with both (+0.014, +0.008; intervals include 0). B stays the main model (A6.3) |
+
 ---
 
 ## 10. Run system and record keeping
 
 ```mermaid
 flowchart TD
-  A[Write or amend PREREGISTRATION.md<br/>additions only] --> B[Commit, then tag<br/>prereg-v1 ... prereg-v1-a4]
+  A[Write or amend PREREGISTRATION.md<br/>additions only] --> B[Commit, then tag<br/>prereg-v1 ... prereg-v1-a6<br/>push to origin]
   B --> C[Write the analysis code<br/>readings of open details in the module docstring]
   C --> D[Unit tests on synthetic data]
   D --> E[Permuted-label check: --smoke<br/>labels shuffled, repeat 0]
@@ -1022,6 +1249,11 @@ Some later stages read an earlier stage's output by taking the **last folder in 
 | `stage_lobboot` | `lobell`, `lobdesc` | `analysis_v08_a3b.py (1265, 1298)` |
 | `stage_top3` | `reliance` | `analysis_v08_a37.py (326)` |
 | `stage_shapley` (agreement check) | `reliance` | `analysis_v08_a4.py (235)` |
+| **(new)** `check_b_accuracy` (A5 rule; A6 rule through the import) | A3 `tables` | `analysis_v09_a5.py (187)`; called by `analysis_v09_a6.py:stage_rule (188)` |
+| **(new)** `check_b_lobboot` (A5 secondary) | A3 `lobboot` | `analysis_v09_a5.py (369)` |
+
+The three new readers are checks, not inputs: they compare B's recomputed numbers with the stored table and stop
+on any difference larger than 1e-9, and they print the folder they read into `table.md`.
 
 After the deviation-6 re-runs of 13 Nov, `budget`, `lobfit`, `lobell` and `top3` each have two dated folders.
 The re-run copies were shown to be byte-identical in their data tables, so today both give the same numbers.
@@ -1038,10 +1270,16 @@ The folder actually read is recorded in the reader's output text, not pinned by 
 | `prereg-v1-a3` | 37191c1 | 2026-11-12 | annotated | A3 |
 | `prereg-v1-a3-elob` | 50bd0c6 | 2026-11-13 | lightweight | E_Lob cell layout |
 | `prereg-v1-a4` | 29d62e2 | 2026-11-13 | lightweight | A4 |
+| `prereg-v1-a5` **(new)** | 58c33e1 | 2026-11-16 (tagger date 10:59:05) | annotated | A5 (registered before any A5 code) |
+| `prereg-v1-a6` **(new)** | f908374 | 2026-11-16 (tagger date 16:29:04) | annotated | A6 (registered before any A6 code) |
 
-Commits and dates verified with `git log -1 <tag>`; tag types are from PREREGISTRATION.md ("Tags" paragraph of
-"A3 outcome, part 2"). There is no git remote; all tags are local. The file is changed by additions only;
-outcome notes and the tag-slip note are appended sections.
+Commits and dates verified with `git log -1 <tag>`; tag types of the first six from PREREGISTRATION.md ("Tags"
+paragraph of "A3 outcome, part 2"); the types and tagger dates of `-a5` and `-a6` verified with `git cat-file -t`
+and `git for-each-ref` (verified, files). **Remote (since 2026-11-16):** all eight tags are on `origin`; the peeled
+commits listed by `git ls-remote --tags origin` equal the table (verified, files; §15.1). Before 16 Nov there was no
+remote and the tags were local, which is what the earlier notes describe. The file is changed by additions only;
+outcome notes and the tag-slip note are appended sections. Outcome notes since the first audit: "Gap closure,
+14 Nov 2026" (6f1bf79, before `3457d8c`), "A5 outcome" (5d3be3c), "A6 outcome" (f58ece1).
 
 ### 10.6 Permuted-label ("smoke") checks, unit tests, comparison scripts
 
@@ -1054,6 +1292,8 @@ outcome notes and the tag-slip note are appended sections.
 | Saved-model check | every saved model is reloaded and must reproduce its stored predictions (≤ 1e-9 mg/kg); repeated in every later prediction stage | `run_v08_a3.py:run_unit (165-171)`; `analysis_v08_a3.py:stage_calpred (646-650)`; `analysis_v08_a3b.py:stage_lobpred (578-582)`; `analysis_v08_a37.py:stage_pred (177-182)`; `analysis_v08_a4.py:stage_pred (155-160)` |
 | Reproduce-the-published-table checks | new code is first run on the v0.4.1 units and must give the published numbers (≤ 1e-9) | `analysis_v08_a3.py:stage_coverage (386-397)`; `analysis_v08_a3b.py:stage_budget (175-190)` |
 | Byte-identity comparison | two output folders compared file by file: SHA-256, largest absolute and relative difference of numeric cells | `compare_outputs.py:compare_file`, `main (83)`; launcher `scripts/v08_dev6.sh` |
+| **(new)** Equivalence test before a candidate refit | the candidate with its change switched off must reproduce B's saved r0f0 full unit (≤ 1e-9 mg/kg); writes `tests/PASS.json` or `FAIL.json`; the `fit` stage refuses to start without PASS | `run_v09_a5.py:check (163-208)`, `main (245-246)`; `run_v09_a6.py:check (139-184)`, `main (220-221)` |
+| **(new)** Real-run guards | the real fits refuse other tree counts than 5,000 / 1,000; a smoke run must write to a folder whose name contains "smoke", and the analyses refuse to mix smoke and real units | `run_v09_a5.py:main (227-232)`; `run_v09_a6.py:main (202-207)`; `analysis_v09_a5.py:main (457-458)`, `load_fold (143-144)`; `analysis_v09_a6.py:main (245-246)`, `load_full (91-92)` |
 
 ---
 
@@ -1091,12 +1331,30 @@ each call writes a new dated folder.
 | A4 | `bash scripts/v08_a4.sh test`, `pred`, `smoke`, `shapley` | 6.3 min + seconds | `results/v0.8/a4/analysis/shapley/20261113_115607` |
 | Post-hoc diagnostic | `bash scripts/v08_a3b.sh smoke diag`, then `bash scripts/v08_a3b.sh diag` | 0.1 min | `…/analysis/diag/20261113_120445` |
 | Post-hoc Friedman | `bash scripts/posthoc_friedman.sh` | 0.1 min | `runs/20261114_104813_posthoc_friedman_phase0/results` |
+| **(new)** Multi-element diagnostic | `bash scripts/v09_diag_multielement.sh smoke`, then `run` | 5 s + 9 s | `results/v0.9/diag_multielement/20261114_152615` |
+| **(new)** A5 unit tests | `bash scripts/v09_a5.sh unit` | 32 s | `runs/20261116_112608_v09_a5_unit_test` |
+| **(new)** A5.6 equivalence | `bash scripts/v09_a5.sh test` (fit, then check) | 3.5 min + 2 s | `results/v0.9/a5/tests/PASS.json` |
+| **(new)** A5 permuted-label check | `bash scripts/v09_a5.sh smoke` | 13.3 min + seconds | `results/v0.9/a5_smoke/` (code check only) |
+| **(new)** A5 fits (F1, F2) | `bash scripts/v09_a5.sh fit` (needs PASS) | **3.0 h** (4 workers; longest 10,908 s) | `results/v0.9/a5/units`, `models` |
+| **(new)** A5.3 rule and A5.4 tables | `bash scripts/v09_a5.sh analysis` | 19 s + 69 s | `results/v0.9/a5/analysis/rule/20261116_144952`, `secondary/20261116_145004` |
+| **(new)** A6 feature cache | `bash scripts/v09_a6.sh prep` (never overwrites an existing cache) | 2 s | `data/features/hv2bench/train_s2_within.npz`; checks in `runs/20261116_170611_v09_a6_prep/results` |
+| **(new)** A6 unit tests | `bash scripts/v09_a6.sh unit` | 10 s | `runs/20261116_170630_v09_a6_unit_test` |
+| **(new)** A6.4 equivalence | `bash scripts/v09_a6.sh test` | 5.4 min + 2 s | `results/v0.9/a6/tests/PASS.json` |
+| **(new)** A6 permuted-label check | `bash scripts/v09_a6.sh smoke` | 3.1 min + 2 s | `results/v0.9/a6_smoke/` (code check only) |
+| **(new)** A6 fits (G1, G2) | `bash scripts/v09_a6.sh fit` (needs PASS) | **0.95 h** (4 workers; longest 3,420 s) | `results/v0.9/a6/units`, `models` |
+| **(new)** A6.2 rule and A6.3 tables | `bash scripts/v09_a6.sh analysis` | 2 s | `results/v0.9/a6/analysis/rule/20261116_181942` |
+| **(new)** S2 mask-zero check | `.venv/Scripts/python.exe scripts/run_hv2bench.py --name a6_s2_mask_zero_check --purpose "<text>" -- hv2bench/scripts/check_s2_mask_zeros.py --data-dir data/HYPERVIEW2 --split train --out {out}` (exact command in the run's `config.json`) | 1.5 s | `runs/20261117_094825_a6_s2_mask_zero_check/results` |
+
+As for A3, the A5 and A6 fit launchers skip every unit already on disk, so running them again today does nothing;
+a true reproduction needs a new output folder and the user's approval. Times are the `seconds` of each run's
+`status.json` (verified, files).
 
 Notes:
 
 - All launchers set `PYTHONIOENCODING=utf-8` and use `.venv/Scripts/python.exe`.
 - Needed inputs that are not in git: `data/HYPERVIEW2`, `data/features/hv2bench`, `data/literature/water_optics`,
-  `data/Lobell_2002`, `data/Sentinel2_SRF`, and for the analyses the 34 GB of saved models.
+  `data/Lobell_2002`, `data/Sentinel2_SRF`, and for the analyses the 34 GB of saved B models. A5 and A6 add
+  `results/v0.9/a5/models` (53 GiB) and `results/v0.9/a6/models` (11 GiB) (verified, files: `du -sh`).
 - A re-run of an analysis stage creates a second dated folder (§10.4). To compare it with the pinned one, use
   `hv2bench/scripts/compare_outputs.py --pair <name>=<old>::<new> --out <folder>`.
 - The usage line printed by `scripts/v08_a3b.sh` for a wrong argument lists only `budget|lobfit|lobpred|lobell|smoke`;
@@ -1113,7 +1371,7 @@ Every row was checked in the code at the cited line. "log" means the natural log
 | Labels in `train_gt.csv`, `Bundle.y` | mg/kg | `data.py:load_bundle (130)` |
 | Reflectance (PRISMA, S2) | fraction 0–1 | `data.py:_plot_features (30)` |
 | HySpex reflectance | stored × 10⁴, scaled to 0–1 on load | `data.py:SENSORS (19)` |
-| Training target of B's trees; band-pick correlation; RFE; k choice; grid search | mg/kg (no log) | `models_classical.py:fit_infold (365, 370, 373-389)` |
+| Training target of B's trees; band-pick correlation; RFE; k choice; grid search | mg/kg (no log) | `models_classical.py:fit_infold (434, 439, 442-458)` |
 | B's point prediction (`raw`) | mg/kg | `conformal.py:base_outputs (226-230)` |
 | nMSE, RMSE, MAE, R², RPIQ | mg/kg | `metrics.py:element_metrics (12-25)`; `analysis_v08_a3.py:nmse (121-122)` |
 | A3.0 (f) accuracy; A3.8 (a) moisture change | nMSE in mg/kg | `analysis_v08_a3.py:stage_tables (228-249)` |
@@ -1143,6 +1401,18 @@ Every row was checked in the code at the cited line. "log" means the natural log
 | Wavelengths | nm | `data.py:load_wavelengths (57-60)` |
 | Generic benchmark models: ridge, PLSR, SVR | trained on log (Cu, Zn, Fe, S) then z-scored labels; predictions back-transformed and clipped to the training range | `models_classical.py:TargetTransform (31-55)`, `SPECS (115-122)` |
 | Generic benchmark models: RF, ExtraTrees, boosting | trained on raw mg/kg (`log=False`, `standardize_y=False`), still clipped to the training range | `models_classical.py:SPECS (123-139)` |
+| **(new)** F1, F2, G1, G2 training target, predictions | mg/kg (B's `fit_infold`, no log) | `models_classical.py:fit_infold (434)`; `run_v09_a5.py:run_unit (121-131)`; `run_v09_a6.py:run_unit (102-103)` |
+| **(new)** F2 block-PCA components | reflectance, centred, not scaled (as B's PRISMA PCA) | `models_classical.py:fit_transformers (401-402)` |
+| **(new)** G1 columns (SD, P25, P75) | S2 reflectance, fraction 0–1; appended unscaled | `data.py:s2_within_plot (159-165)`; `models_classical.py:design (418)` |
+| **(new)** G2 columns | non-soil mean: S2 reflectance (0 in this dataset, §2.7); soil-pixel fraction: unitless 0–1 | `data.py:s2_within_plot (166-168)` |
+| **(new)** A5 damage D, D_KM, D_Lob, ΔD | difference of nMSE values computed in mg/kg | `analysis_v09_a5.py:fold_nmse (159-171)`, `damages (174-183)` |
+| **(new)** A5 reduction R and its interval | unitless ratio of mean damages | `analysis_v09_a5.py:rule_table (211, 215-216)` |
+| **(new)** A5.4 coverage, interval bounds | intervals built in log (A3 code path); coverage the same in mg/kg; widths in mg/kg (`frame`) | `analysis_v09_a5.py:ref_frames (303-320)`, `boot_cells (362)` |
+| **(new)** A6 fold nMSE, d, per-S2-group nMSE | mg/kg; per group, MSE over the group's test plots / mean squared distance of those labels from the whole training-fold mean | `analysis_v09_a6.py:fold_table (107-111)` |
+| **(new)** Multi-element oracle nMSE; B nMSE beside it | mg/kg | `diag_multielement.py:main (157-167)` |
+| **(new)** Multi-element step-3 residual | mg/kg (observed − predicted); the CSV also holds the log residual `log y − μ` | `diag_multielement.py:main (161-162)` |
+| **(new)** Multi-element label correlations | mg/kg (Spearman, Pearson) and log–log (Pearson) | `diag_multielement.py:main (132-135)` |
+| **(new)** Mask-zero check | raw stored values compared with 0 (no scaling; for S2 the scale is 1.0 anyway, `data.py:SENSORS (16-20)`) | `check_s2_mask_zeros.py:scan (29-33)` |
 
 **Check against HANDOFF.md §4.** The table "Which space each quantity of B uses" in HANDOFF has seven rows with
 13 `file:line` citations. All 13 were opened and each supports its row. One addition from this audit: the
@@ -1154,6 +1424,10 @@ the log width.
 ## 13. Discrepancies and risks
 
 Reported only. Nothing was changed, and none of these is resolved here.
+
+**Status column (added 2026-11-17).** Each earlier item is marked **fixed** (with the commit), **still open**, or
+**no longer relevant**, as checked at commit `993e582`. Items D15–D19 and S12–S14 are new. Counts: fixed 1 (D3);
+no longer relevant 2 (D7, D8: declared deviations); still open 33 of the 36 earlier items; new 8.
 
 ### 13.1 The v0.7 per-group table: Cu and Zn both show 0.891 [0.855, 0.921]
 
@@ -1193,59 +1467,67 @@ out a copied row.
 
 ### 13.2 Documents vs code or files
 
-| # | What the documents say | What the code or files show | Status |
-|---|---|---|---|
-| D1 | HANDOFF §4: the B refit saved "106 joblib files" | `results/v0.8/a3/models/` holds 105 `.joblib` files: 90 for B and 15 for the repeat-0 comparison models. That is what `run_v08_a3.py:fit_units (84-88)` and `saves_model (103-104)` produce | verified (files) |
-| D2 | "S2 one-pixel plots (374)" (HANDOFF §2; PREREGISTRATION item 4) | the rule is `n_soil_s2 <= 2` (`data.py:89`): 368 plots with one soil pixel and 6 with two | verified (data) |
-| D3 | HANDOFF §5 gives the A4 table as `…/shapley/20261113_115606` | the folder on disk, the RUNS.md row and PREREGISTRATION ("A3 outcome, part 2" table) are `20261113_115607` | verified (files) |
-| D4 | PREREGISTRATION A3.0 (f): the benchmark's "winner row is the v0.4.1 model"; HANDOFF §4 labels the 0.538 / 0.374 / 0.422 row "v0.4.1 winner (benchmark row…)" | `runs/20261031_150634_phase0_final/tables/table1_main_benchmark.csv`: the winner row is run `20261029_120422_hv2v2_B2_hs_infold`, version v0.2, score 0.4220, Cu 0.5364, Zn 0.3754. HANDOFF §5 (Friedman note) says the same as the file | verified (files); the two documents disagree with each other |
-| D5 | outputs and documents speak of v0.7 and v0.8 | `hv2bench/__init__.py:6` is `__version__ = "0.6.0.dev0"`; that string is printed in every A3 and A4 table header and stored in every unit file | verified (code) |
-| D6 | A3.0: "B = the in-fold winner with the rule applied" | the model reads the constant `PRISMA_DROP_AUDIT`; `prep_a3.py:check_bandrule` only checks that the rule gives the same list (check `removed_equals_audit_list`). Equal today; not linked in code | verified (code) |
-| D7 | A3.5 (a): file grid "400–2500 nm" | the file runs 350–2490 nm; model fits use 400–2490 nm; the transfer fit uses 350–2490 nm. Declared as deviation 1 in "A3 outcome, part 2" | declared |
-| D8 | A3.6: file hashes go into "the run's config.json" | the record is in the run's log and RUNS.md. Declared in "A3 outcome, part 2" | declared |
-| D9 | `scripts/run_hv2bench.py` docstring (line 7) gives the path `hv2bench/hv2bench/scripts/run_benchmark.py` | the scripts are in `hv2bench/scripts/` | verified (code) |
-| D10 | `CLAUDE.md` project layout lists `data/`, `scripts/`, `runs/`, `reports/` | `hv2bench/`, `results/` and `docs/` are not in that table, although most code and all outputs since v0.4 live there | verified (files) |
-| D11 | `CLAUDE.md` rule 6: each run writes its results (`metrics.json` / CSVs) to `runs/<timestamp>_<name>/` | since v0.4 the results go to `results/…` through `--results`; the run folder holds the record, and its `metrics.json` has an empty leaderboard for A3/A4 runs | verified (files) |
-| D12 | `CLAUDE.md` rule 12: "put settings in config files rather than hard-coded values" | there is one config file (`scripts/phase0_final_config.json`). Other settings are command-line arguments in launchers and module-level constants (thresholds, seeds, band lists). They are recorded per run in `meta.json` / `config_*.json` | verified (files) |
-| D13 | RUNS.md is described as "one line per run" | true, but rows are appended at the end of a run, so they are not in start order; ten rows were added by hand on 11 Nov for runs that died without a status | verified (code and file) |
-| D14 | PREREGISTRATION cites code by `file:line` (for example A3.0 (g): `models_classical.py:345-378`) | the file is frozen, so its line numbers refer to the code at the time of the tag. Some no longer match the current file (the `elements` option moved lines) | verified (code) |
+| # | What the documents say | What the code or files show | Evidence | Status on 2026-11-17 |
+|---|---|---|---|---|
+| D1 | HANDOFF §4: the B refit saved "106 joblib files" | `results/v0.8/a3/models/` holds 105 `.joblib` files: 90 for B and 15 for the repeat-0 comparison models. That is what `run_v08_a3.py:fit_units (84-88)` and `saves_model (103-104)` produce | verified (files) | **still open**: HANDOFF line 68 still says 106; 105 files on disk |
+| D2 | "S2 one-pixel plots (374)" (HANDOFF §2; PREREGISTRATION item 4) | the rule is `n_soil_s2 <= 2` (`data.py:89`): 368 plots with one soil pixel and 6 with two | verified (data) | **still open** in HANDOFF §2 (line 28); stated correctly in "A6 outcome" ("at most 2 S2 soil pixels (374 plots)", PREREGISTRATION 2104-2105) and in `docs/paper/methods.tex (34)` |
+| D3 | HANDOFF §5 gives the A4 table as `…/shapley/20261113_115606` | the folder on disk, the RUNS.md row and PREREGISTRATION ("A3 outcome, part 2" table) are `20261113_115607` | verified (files) | **fixed** in 993e582 (HANDOFF line 140: "…_115607 … path corrected 17 Nov 2026") |
+| D4 | PREREGISTRATION A3.0 (f): the benchmark's "winner row is the v0.4.1 model"; HANDOFF §4 labels the 0.538 / 0.374 / 0.422 row "v0.4.1 winner (benchmark row…)" | `runs/20261031_150634_phase0_final/tables/table1_main_benchmark.csv`: the winner row is run `20261029_120422_hv2v2_B2_hs_infold`, version v0.2, score 0.4220, Cu 0.5364, Zn 0.3754. HANDOFF §5 (Friedman note) says the same as the file | verified (files); the two documents disagree with each other | **still open**: HANDOFF lines 63 and 83 unchanged; listed by HANDOFF §6 item 6 as open decision (4) for the M-T1 caption |
+| D5 | outputs and documents speak of v0.7 and v0.8 | `hv2bench/__init__.py:6` is `__version__ = "0.6.0.dev0"`; that string is printed in every A3 and A4 table header and stored in every unit file | verified (code) | **still open**; the A5 and A6 tables and units carry the same string while their folders are `v0.9` (e.g. `analysis_v09_a5.py:stage_rule (283)`, `run_v09_a6.py:main (248)`) |
+| D6 | A3.0: "B = the in-fold winner with the rule applied" | the model reads the constant `PRISMA_DROP_AUDIT`; `prep_a3.py:check_bandrule` only checks that the rule gives the same list (check `removed_equals_audit_list`). Equal today; not linked in code | verified (code) | **still open** (unchanged; A5 and A6 also use the constant, `run_v09_a5.py (87, 91)`, `run_v09_a6.py (70)`) |
+| D7 | A3.5 (a): file grid "400–2500 nm" | the file runs 350–2490 nm; model fits use 400–2490 nm; the transfer fit uses 350–2490 nm. Declared as deviation 1 in "A3 outcome, part 2" | declared | **no longer relevant** (declared deviation; nothing new) |
+| D8 | A3.6: file hashes go into "the run's config.json" | the record is in the run's log and RUNS.md. Declared in "A3 outcome, part 2" | declared | **no longer relevant** (declared deviation; nothing new) |
+| D9 | `scripts/run_hv2bench.py` docstring (line 7) gives the path `hv2bench/hv2bench/scripts/run_benchmark.py` | the scripts are in `hv2bench/scripts/` | verified (code) | **still open** (file unchanged since `3457d8c`) |
+| D10 | `CLAUDE.md` project layout lists `data/`, `scripts/`, `runs/`, `reports/` | `hv2bench/`, `results/` and `docs/` are not in that table, although most code and all outputs since v0.4 live there | verified (files) | **still open** (CLAUDE.md unchanged; `docs/paper/` is also missing) |
+| D11 | `CLAUDE.md` rule 6: each run writes its results (`metrics.json` / CSVs) to `runs/<timestamp>_<name>/` | since v0.4 the results go to `results/…` through `--results`; the run folder holds the record, and its `metrics.json` has an empty leaderboard for A3/A4 runs | verified (files) | **still open**; A5 and A6 follow the same pattern (`results/v0.9/…`); the A6 prep and the mask-zero check are exceptions and keep their results inside the run folder |
+| D12 | `CLAUDE.md` rule 12: "put settings in config files rather than hard-coded values" | there is one config file (`scripts/phase0_final_config.json`). Other settings are command-line arguments in launchers and module-level constants (thresholds, seeds, band lists). They are recorded per run in `meta.json` / `config_*.json` | verified (files) | **still open**; A5 and A6 add module constants (`analysis_v09_a5.py (78-83)`, `analysis_v09_a6.py (68-70)`, `run_v09_a5.py (68-73)`), recorded in each `meta.json` / `config_*.json` |
+| D13 | RUNS.md is described as "one line per run" | true, but rows are appended at the end of a run, so they are not in start order; ten rows were added by hand on 11 Nov for runs that died without a status | verified (code and file) | **still open**, with two new kinds of edit: 8d28899 rewrote the whole file with LF line endings (243 lines added, 239 removed; ignoring line endings the change since `3457d8c` is 31 added rows and no removed row), and b7447a0 changed two existing failed rows by prefixing "SUPERSEDED by …" (verified, files: `git diff --ignore-cr-at-eol`) |
+| D14 | PREREGISTRATION cites code by `file:line` (for example A3.0 (g): `models_classical.py:345-378`) | the file is frozen, so its line numbers refer to the code at the time of the tag. Some no longer match the current file (the `elements` option moved lines) | verified (code) | **still open**, and wider: since 8d28899 and 4a0fd71 every `models_classical.py` line after 314 has moved again (see D15). The A6 outcome's own citations (`data.py:155`, `:166`) match today |
+| D15 (new) | HANDOFF §4, table "Which space each quantity of B uses": `models_classical.py:365, :374-389` | those lines are now the A6 `_raw` code (364-372) and the S2 split / start of `fit_transformers` (374-389); the cited content (target `y`, RFE to final fit) is at `fit_infold (434, 442-458)` | verified (code) | **still open** |
+| D16 (new) | HANDOFF §5, A5 paragraph (line 98): "State: registered; implementation started 16 Nov 2026" | A5 is done; HANDOFF §6 item 7 and "A5 outcome" say so. HANDOFF §6 also opens with "State on 14 Nov 2026" although its items run to 17 Nov | verified (files) | **still open** |
+| D17 (new) | HANDOFF §7 "Where things live" | rows for the multi-element diagnostic, A6 and the mask-zero check, but none for the A5 code and outputs (`run_v09_a5.py`, `analysis_v09_a5.py`, `results/v0.9/a5/`) | verified (files) | **still open** |
+| D18 (new) | commit 8d28899: "A5 code …, committed before any real A5 fit"; A5.6: "Code committed before the real run" | true for the real fits (they recorded 348f8cf). The A5 unit tests (11:25, 11:26) and the A5.6 equivalence fit and check (11:26–11:29) ran **before** 8d28899 was committed (11:29:49) and recorded git 5693117 (`results/v0.9/a5/config_test_20261116_112603_pid23508.json`). No registered rule is broken; the code that passed A5.6 cannot be shown from git to equal 8d28899. A6 did not have this gap (its checks recorded the fix commits) | verified (files) | **still open** (procedure note) |
+| D19 (new) | `docs/paper/methods.tex`, `spaces_table.tex` "Source: docs/IMPLEMENTATION_REPORT.md (commit 5ff9c24)" | they predate A5, A6 and the S2 zero finding and mention none of them; they need updating if A5 or A6 enter the paper | verified (files) | **still open** |
 
 ### 13.3 Silent defaults and hard-coded values
 
-| # | Item | Detail |
-|---|---|---|
-| S1 | Unused seed | Runners pass a per-repeat seed to the winner (`run_conformal.py:129`, `seed=args.seed + r`). `registry.build (18-20)` does not forward it, and `HypeSpectral.__init__ (210-212)` stores `seed` but every estimator uses `random_state=1`. The three repeats differ only through the folds. HANDOFF §3 states `random_state=1`, so the documents are right; the unused argument can mislead a reader |
-| S2 | Results pasted into code | `analysis_v08_a3b.py`: `O_SIM` (103) and `v2 = {"I_P": False, "I_P2": False, "I_S2": True}` (472) are outcomes of the index run. `simulate.py:KM_LEVELS (119)` is pasted from a results file. `LOB_SHA`, `SRF_SHA` (95, 97) are file hashes. If an upstream stage were re-run with another outcome, these would not follow |
-| S3 | Hard-coded run and folder names | `scripts/v08_dev6.sh` (the eight dated folders it compares); `scripts/posthoc_friedman.sh` (`runs/20261031_150634_phase0_final`); `prep_a3.py:AUDIT_JSON (210)`; `scripts/phase0_final_config.json` (by design) |
-| S4 | Hard-coded paths | `run_conformal.py:git_info (47)` falls back to `C:\Program Files\Git\cmd\git.exe`; `simulate.py:WATER_DIR (29)` and the default `--data-dir`, `--cache-dir`, `--units-dir` of the A3 scripts are fixed relative to the repository root; `scripts/wsl_run.sh`, `wsl_setup.sh` use `/root/hv2/.venv-wsl` |
-| S5 | Default cache folder | `run_conformal.py:main (376)` and `run_benchmark.py` fall back to `<data-dir>/../features_cache` when `--cache-dir` is not given, a different folder from the one all launchers pass (`data/features/hv2bench`) |
-| S6 | "Latest folder" lookups | §10.4. Six places take the last dated folder without a message or an argument to pin it |
-| S7 | Two meanings of "smoke" | synthetic-data run (v0.1–v0.3, `run_v08_a3.py --smoke`) and permuted-label check (A3, A4). Run names use the same word for both |
-| S8 | Run and result timestamps differ | the run folder is stamped when the wrapper starts, the analysis folder when the stage starts, 1–2 s later (run `…_155359_v08_a3_tables` → `tables/20261112_155401`). D3 is a slip of this kind |
-| S9 | Quantities computed on all 1,876 plots | inputs only, never labels: the band rule (`prep_a3.py:check_bandrule`), the Kubelka–Munk level matching (`simulate.py:km_solve_w`, `KM_LEVELS`), and the index orientation o (`analysis_v08_a3.py:index_validation (519-522)`). They include the plots of every test fold |
-| S10 | Empty-cell reading | `analysis_v08_a3.py:stage_calib (836)`: an empty (bin × level) cell counts as a miss. Recorded in "A3 outcome, part 1"; it decides the Cu result on E_KM |
-| S11 | Launcher usage text | `scripts/v08_a3b.sh` prints a usage line that omits five accepted stages |
+| # | Item | Detail | Status on 2026-11-17 |
+|---|---|---|---|
+| S1 | Unused seed | Runners pass a per-repeat seed to the winner (`run_conformal.py:129`, `seed=args.seed + r`). `registry.build (18-20)` does not forward it, and `HypeSpectral.__init__ (210-212)` stores `seed` but every estimator uses `random_state=1`. The three repeats differ only through the folds. HANDOFF §3 states `random_state=1`, so the documents are right; the unused argument can mislead a reader | **still open** (unchanged; the A5 / A6 launchers do not pass `seed` at all) |
+| S2 | Results pasted into code | `analysis_v08_a3b.py`: `O_SIM` (103) and `v2 = {"I_P": False, "I_P2": False, "I_S2": True}` (472) are outcomes of the index run. `simulate.py:KM_LEVELS (119)` is pasted from a results file. `LOB_SHA`, `SRF_SHA` (95, 97) are file hashes. If an upstream stage were re-run with another outcome, these would not follow | **still open** (unchanged); the multi-element diagnostic's `B_PUBLISHED` (`diag_multielement.py (73)`) is a further pasted result, used only as a stop rule |
+| S3 | Hard-coded run and folder names | `scripts/v08_dev6.sh` (the eight dated folders it compares); `scripts/posthoc_friedman.sh` (`runs/20261031_150634_phase0_final`); `prep_a3.py:AUDIT_JSON (210)`; `scripts/phase0_final_config.json` (by design) | **still open**; new fixed paths to B's outputs: `run_v09_a5.py:B_UNITS, B_LOB (66-67)`, `analysis_v09_a5.py:B_DIR (74)`, `run_v09_a6.py:B_UNITS (59)`, `analysis_v09_a6.py:B_DIR (64)` |
+| S4 | Hard-coded paths | `run_conformal.py:git_info (47)` falls back to `C:\Program Files\Git\cmd\git.exe`; `simulate.py:WATER_DIR (29)` and the default `--data-dir`, `--cache-dir`, `--units-dir` of the A3 scripts are fixed relative to the repository root; `scripts/wsl_run.sh`, `wsl_setup.sh` use `/root/hv2/.venv-wsl` | **still open**; the A5, A6 and diagnostic analyses have the same kind of defaults (`analysis_v09_a5.py:main (452-454)`, `analysis_v09_a6.py:main (240-242)`, `diag_multielement.py:main (98-101)`) |
+| S5 | Default cache folder | `run_conformal.py:main (376)` and `run_benchmark.py` fall back to `<data-dir>/../features_cache` when `--cache-dir` is not given, a different folder from the one all launchers pass (`data/features/hv2bench`) | **still open**; `run_v09_a5.py --cache-dir` defaults to none (216), and then `load_bundle` reads the raw cubes without any cache (`data.py:load_bundle (105)`); the launcher passes the folder, so the runs used the cache |
+| S6 | "Latest folder" lookups | §10.4. Six places take the last dated folder without a message or an argument to pin it | **still open**; three more since `3457d8c` (§10.4), all in checks |
+| S7 | Two meanings of "smoke" | synthetic-data run (v0.1–v0.3, `run_v08_a3.py --smoke`) and permuted-label check (A3, A4). Run names use the same word for both | **still open**; A5, A6 and the diagnostic use only the permuted-label meaning, and the diagnostic also permutes Cu and Zn against the other four labels (`diag_multielement.py:main (115-119)`) |
+| S8 | Run and result timestamps differ | the run folder is stamped when the wrapper starts, the analysis folder when the stage starts, 1–2 s later (run `…_155359_v08_a3_tables` → `tables/20261112_155401`). D3 is a slip of this kind | **still open** (e.g. run `20261116_144941_v09_a5_rule` → `rule/20261116_144952`, 11 s later) |
+| S9 | Quantities computed on all 1,876 plots | inputs only, never labels: the band rule (`prep_a3.py:check_bandrule`), the Kubelka–Munk level matching (`simulate.py:km_solve_w`, `KM_LEVELS`), and the index orientation o (`analysis_v08_a3.py:index_validation (519-522)`). They include the plots of every test fold | **still open** (unchanged); nothing new of this kind: A5's SWIR-1 set is fixed by wavelength from A4, and A6's columns are computed per plot from that plot's pixels only |
+| S10 | Empty-cell reading | `analysis_v08_a3.py:stage_calib (836)`: an empty (bin × level) cell counts as a miss. Recorded in "A3 outcome, part 1"; it decides the Cu result on E_KM | **still open** (unchanged; concerns A3 only) |
+| S11 | Launcher usage text | `scripts/v08_a3b.sh` prints a usage line that omits five accepted stages | **still open** (unchanged; the new launchers list all their stages) |
+| S12 (new) | "dirty" flag in the run records | `git_info` records `git_dirty = True` whenever the working tree differs from HEAD. Because `runs/RUNS.md` is tracked and every logged run appends to it, the flag is True after almost every run, whether or not code was uncommitted (e.g. A6 test at ba9689c: dirty True; A5 fits at 348f8cf: dirty False). To know which code ran, compare the recorded hash with the code commit (as in D18) | **still open** |
+| S13 (new) | k grid with wider designs | A6 kept B's k grid (24–36) while G1 adds 36 columns (up to 76) and G2 13 (up to 53); at most 36 columns can ever be selected (`HS_K_GRID (281)`, `fit_infold (445-446)`). Consistent with "everything else identical to B" (A6.1); not mentioned in the outcome note | **still open** (point to state) |
+| S14 (new) | Fourth copy of the Nadeau–Bengio code | `analysis_v09_a5.py:nb_stats (87-100)` and `holm (103-115)` join `summarize.py:nadeau_bengio`, `run_v06_a2.py:nb_stats` and `analysis_v08_a3.py:nb_ci`. `test_a5.py:test_stats (128-142)` checks that it equals `nb_ci` | **still open** (consistency is tested, duplication remains) |
 
 ### 13.4 Nondeterminism
 
-| # | Item | Detail |
-|---|---|---|
-| N1 | Tree models | all ExtraTrees have a fixed `random_state`; results do not depend on `n_jobs` or on the joblib backend. Fits use `--backend threading` because the process-based backend broke on Windows (FIXES K4). Saved models are checked to reproduce their predictions to 1e-9 mg/kg |
-| N2 | PCA | the two PRISMA PCAs use the exact solver (`svd_solver="full"`). The S2 PCA uses the default `"auto"`; for a 1,500 × 12 input scikit-learn 1.9.1 documents that `"auto"` selects an exact solver, and FIXES K5 says the same. This holds for this library version; it is not fixed in the project's code |
-| N3 | Deep models on the GPU | `models_deep.py` seeds PyTorch and NumPy (365-366, 405) but sets no deterministic cuDNN flag (none found in the file). RUNS.md records that two identical fits of one unit differed (run `20261030_180102_v03_untuned_equivalence`: 0.540607 vs 0.559510). This affects the Phase-0 deep rows only, not B |
-| N4 | Exit crash | with the GRU model on CUDA, Python crashes at exit after all results are saved (FIXES K1); the wrapper records it as a warning (`run_hv2bench.py:main (97-102)`) |
-| N5 | Floating point across machines | exact-match tolerances are 1e-9 mg/kg; byte-identity of tables was shown on this PC only |
+| # | Item | Detail | Status on 2026-11-17 |
+|---|---|---|---|
+| N1 | Tree models | all ExtraTrees have a fixed `random_state`; results do not depend on `n_jobs` or on the joblib backend. Fits use `--backend threading` because the process-based backend broke on Windows (FIXES K4). Saved models are checked to reproduce their predictions to 1e-9 mg/kg | **still open** as a note; the A5.6 and A6.4 refits match B's saved predictions to 3.6e-15 and 2.7e-15 mg/kg (not bit-identical, inside tolerance; §4.5) |
+| N2 | PCA | the two PRISMA PCAs use the exact solver (`svd_solver="full"`). The S2 PCA uses the default `"auto"`; for a 1,500 × 12 input scikit-learn 1.9.1 documents that `"auto"` selects an exact solver, and FIXES K5 says the same. This holds for this library version; it is not fixed in the project's code | **still open** (`fit_transformers (391)` unchanged); the F2 block PCAs use the exact solver |
+| N3 | Deep models on the GPU | `models_deep.py` seeds PyTorch and NumPy (365-366, 405) but sets no deterministic cuDNN flag (none found in the file). RUNS.md records that two identical fits of one unit differed (run `20261030_180102_v03_untuned_equivalence`: 0.540607 vs 0.559510). This affects the Phase-0 deep rows only, not B | **still open** (Phase 0 only; unchanged) |
+| N4 | Exit crash | with the GRU model on CUDA, Python crashes at exit after all results are saved (FIXES K1); the wrapper records it as a warning (`run_hv2bench.py:main (97-102)`) | **still open** (Phase 0 only; unchanged) |
+| N5 | Floating point across machines | exact-match tolerances are 1e-9 mg/kg; byte-identity of tables was shown on this PC only | **still open** (A5 and A6 also ran on this PC only) |
 
 ### 13.5 Dependencies
 
-| # | Item | Detail |
-|---|---|---|
-| P1 | Pinning | `requirements.txt` pins every package with `==` (116 lines). There is no lock file with hashes |
-| P2 | PyTorch | `torch==2.14.1+cu130` needs the PyTorch wheel index; the install command is only in a comment on that line |
-| P3 | WSL | `requirements-wsl.txt` points `mamba-ssm` at a local file path (`/root/hv2/src/mamba_ssm-2.3.2.post1`), which exists only in that WSL installation |
-| P4 | File format | `requirements.txt` starts with a UTF-8 byte-order mark and has mixed line endings |
-| P5 | Test runner | pytest is not installed; tests run as scripts |
-| P6 | External data | Lobell spectra, S2 response file, water tables and LUCAS are not in git and cannot be redistributed; a new machine needs them placed by hand (hashes are checked in code for the first two) |
+| # | Item | Detail | Status on 2026-11-17 |
+|---|---|---|---|
+| P1 | Pinning | `requirements.txt` pins every package with `==` (116 lines). There is no lock file with hashes | **still open** (`requirements.txt` unchanged since `3457d8c`; A5 and A6 needed no new package) |
+| P2 | PyTorch | `torch==2.14.1+cu130` needs the PyTorch wheel index; the install command is only in a comment on that line | **still open** (unchanged) |
+| P3 | WSL | `requirements-wsl.txt` points `mamba-ssm` at a local file path (`/root/hv2/src/mamba_ssm-2.3.2.post1`), which exists only in that WSL installation | **still open** (unchanged) |
+| P4 | File format | `requirements.txt` starts with a UTF-8 byte-order mark and has mixed line endings | **still open** (unchanged) |
+| P5 | Test runner | pytest is not installed; tests run as scripts | **still open**; `test_a5.py` and `test_a6.py` are scripts too and need the real data and B's saved outputs |
+| P6 | External data | Lobell spectra, S2 response file, water tables and LUCAS are not in git and cannot be redistributed; a new machine needs them placed by hand (hashes are checked in code for the first two) | **still open**; A5 also needs the Lobell spectra and S2 response file (through `lob_setup`) |
 
 ### 13.6 Unused or legacy code
 
@@ -1262,6 +1544,8 @@ out a copied row.
 | Methods `none`, `split`, `cqr`, Mondrian `G_PR` | `run_conformal.py:fold_intervals` | v0.4.1 winner only; not recomputed for B |
 | `proxies.py`, `bottleneck.py`, `usgs.py`, `fig_v05.py` | package | A1 only |
 | `models_deep.py`, WSL scripts | package, `scripts/` | Phase 0 only |
+| **(new)** G2 fallback "B's soil mean if no masked pixel" | `data.py:s2_within_plot (166)` | never triggered: 0 plots without a masked S2 pixel (§2.8) |
+| **(new)** `--no-inner-models` | `run_v09_a5.py:main (223)`, `run_unit (138)` | not passed by the launcher; every inner model was saved |
 
 ### 13.7 Limits of this audit
 
@@ -1274,6 +1558,26 @@ out a copied row.
   `run_v06_a2.py`. Read by docstring and function list only: all other files (A1, A2, Phase 0, downloads).
 - No result was recomputed except the coverage counts of §13.1 and the dataset counts of §2.
 
+**Update of 2026-11-17 (commit `993e582`).** Nothing was run, loaded with a model, or recomputed; the update read
+files, run folders and git only.
+
+- Read in full: `hv2bench/scripts/run_v09_a5.py`, `analysis_v09_a5.py`, `run_v09_a6.py`, `analysis_v09_a6.py`,
+  `prep_a6.py`, `check_s2_mask_zeros.py`, `diag_multielement.py`; the launchers `scripts/v09_a5.sh`, `v09_a6.sh`,
+  `v09_diag_multielement.sh`; the whole diff of `data.py` and `models_classical.py` since `3457d8c`, and
+  `models_classical.py` lines 303-461 (`HypeSpectralInFold`) as they are now; PREREGISTRATION.md lines 1880-2140
+  (tag-slip note, gap closure, A5, A5 outcome, A6, A6 outcome); docs/HANDOFF.md (all); the 31 new RUNS.md rows.
+- Read in part: `tests/test_a5.py` and `tests/test_a6.py` (docstrings, test list, seeds, `test_old_pickle`; the test
+  bodies were not checked line by line); `docs/paper/methods.tex` (header, Data subsection, section list),
+  `spaces_table.tex` and `refs_todo.md` (headers only).
+- Read in saved outputs (no recomputation): `status.json` and `config.json` of the new runs; `config_*.json` of
+  the A5 / A6 fits and tests; `meta.json` of the A5, A6 and diagnostic analyses (git hashes only); both
+  `tests/PASS.json`; the mask-zero `table.md`; the A6 prep `table.md`.
+- Not read: `docs/paper_assets.md` (changed in 993e582), the A5 / A6 / diagnostic `table.md` and CSV files beyond
+  the lines quoted (verdicts and numbers in §9.4–§9.6 are copied from PREREGISTRATION.md and HANDOFF.md, labelled
+  "from the docs").
+- The GitHub repository's visibility ("private") was not re-checked from outside; it is taken from HANDOFF §8
+  item 6. That `main` and the tags are on the remote was checked with `git ls-remote` (§15.1).
+
 ---
 
 ## 14. Glossary
@@ -1281,10 +1585,12 @@ out a copied row.
 | Term | Meaning in this project |
 |---|---|
 | α (alpha) | miscoverage level: 0.1 for a 90% interval, 0.2 for 80%. Also the absorption of water in MARMIT (context makes it clear) |
+| A5, A6 | the two amendments registered on 16 Nov 2026: A5 tests moisture-robust input changes (F1, F2), A6 tests extra within-plot S2 columns (G1, G2); neither succeeded (§9.5, §9.6) |
 | As observed | the HYPERVIEW2 spectrum as delivered; its field moisture is unknown |
 | AUSE | area under the sparsification error: how far a ranking by uncertainty is from the ranking by true error (lower is better) |
 | β (beta) | a small constant added to σ̂ in normalised scores: 0.1 × median σ̂ of the calibration points |
 | Bundle | the object holding all per-plot spectra, wavelengths and labels (`data.py:Bundle`) |
+| Block PCA | F2's way of compressing PRISMA: one PCA on the 32 SWIR-1 bands (3 components) and one on the other 148 bands (17), instead of one PCA on all 180 (§4.5) |
 | Calibration set | the plots whose out-of-fold errors set the interval width; here the outer training fold |
 | CLR | centred log-ratio: log of the reflectance minus its mean over bands |
 | Clopper–Pearson | exact confidence interval for a proportion such as coverage |
@@ -1294,17 +1600,22 @@ out a copied row.
 | CQR | conformalised quantile regression (v0.4 only) |
 | CV | cross-validation |
 | CV+ | cross-validation-plus: intervals built from K refits, each calibrated on the fold it did not see |
+| d (A6) | per fold, nMSE of the candidate minus nMSE of B; negative = the candidate is better |
+| D, D_KM, D_Lob (A5) | moisture damage: nMSE on a wet copy minus nMSE as observed, per fold and element; D_KM averages k1–k4, D_Lob the 16 Lobell-transfer copies. "E_KM / E_Lob damage" means the same |
 | Direct route | giving resampled laboratory spectra straight to the model (A3.5) |
 | E_KM, E_Lob, E_M, E_stress, E_obs | evaluation sets: Kubelka–Munk k1–k4; Lobell-transfer copies; MARMIT m1–m4; MARMIT m5–m7; as-observed plots |
 | EPO | external parameter orthogonalisation: projecting out the spectral directions caused by moisture (A2 pilot) |
+| Equivalence test | a refit of a candidate with its change switched off, which must reproduce B's saved predictions on one fold to 1e-9 mg/kg before the real fits may start (A5.6, A6.4) |
 | ε (epsilon) | in MARMIT, the share of the surface covered by the water film |
 | ExtraTrees | extremely randomised trees: a forest of decision trees with random split points |
+| F1, F2 | the A5 candidates: F1 "no SWIR-1" (B without the 32 SWIR-1 bands, 148 bands); F2 "block PCA" (§4.5) |
 | Fold | one of the 5 parts of a cross-validation split |
 | Friedman test | rank test of whether several models differ across folds |
 | Full-mask | S2 group of 1,502 plots with 11–18 soil pixels |
 | γ (gamma) | in M2, the fitted slope of log score against the moisture index |
 | Group | plots that must stay together in a split (same labels or same PRISMA spectrum) |
 | G_S2, G_PR | Mondrian groupings: by S2 group; by PRISMA visibility (V0 vs V1+) |
+| G1, G2 | the A6 candidates: G1 = B + 36 S2 soil-pixel statistics (SD, 25th and 75th percentile per band); G2 = B + 12 S2 non-soil means and the soil-pixel fraction (§4.5) |
 | Holm | step-down correction for several tests |
 | HySpex | the airborne hyperspectral sensor in HYPERVIEW2 (430 bands; not used by B) |
 | I_P, I_P2, I_S2 | the three moisture indices (§8) |
@@ -1320,16 +1631,20 @@ out a copied row.
 | Model B | the main model: in-fold winner with the 30 audit-list bands removed |
 | Mondrian | conformal calibration done separately inside predefined groups |
 | Nadeau–Bengio | t-test corrected for the overlap of training sets in repeated cross-validation |
+| Non-soil (masked) pixel | a pixel the mask marks `True`; in the S2 files every such pixel is stored as 0 (§2.7) |
 | NINSOL, NSMI | published moisture indices; I_P follows NINSOL, I_P2 follows NSMI with one band moved |
 | nMSE | mean squared error divided by the squared error of the training-fold mean; 1.0 = no skill |
 | o | orientation sign of an index, so that larger o × index means wetter |
 | One-pixel | S2 group of 374 plots with at most 2 S2 soil pixels |
+| One-sided upper bound | mean difference + t(0.95, 14) × corrected SE; used for "not worse by more than" rules (A5.3 (a), A6.2 other element) |
+| Oracle (multi-element diagnostic) | a model given the true labels of B, Fe, S, Mn as inputs; shows how much those labels could explain at best; not usable for prediction |
 | OSSL | Open Soil Spectral Library (laboratory spectra) |
 | Patch mean | mean spectrum over all pixels of a plot, mask ignored |
 | PCA | principal component analysis: replaces many correlated bands by a few combined variables |
 | Permuted-label check | running an analysis with shuffled labels to test the code without seeing a real result |
 | PRISMA | the satellite hyperspectral sensor (230 bands here) |
 | Reference method | Mondrian normalised CV+ by S2 group |
+| Reduction R (A5) | 1 − mean damage of the candidate / mean damage of B; 0.25 = a quarter less damage, the registered target |
 | Repeat | one complete 5-fold split; there are 3 |
 | RFE | recursive feature elimination: drop the least important feature, refit, repeat |
 | S2 | Sentinel-2 (12 bands here) |
@@ -1340,7 +1655,10 @@ out a copied row.
 | SMC | soil moisture content, vol% in the laboratory data |
 | SNV | standard normal variate: each spectrum centred and scaled by its own mean and SD |
 | Soil-pixel (masked) mean | mean spectrum over the unmasked pixels of a plot |
+| Soil-pixel fraction | soil pixels / all pixels of the S2 patch; G2's only varying column |
 | SRF | spectral response function: the sensitivity curve of a sensor band |
+| Superseded run | a failed run kept in RUNS.md and marked "SUPERSEDED by …" after a fixed rerun |
+| SWIR-1 | PRISMA 1273–1808 nm (zones Z5–Z8), 32 of B's 180 bands; A4 group carrying most of the moisture damage |
 | τ (tau) | index threshold above which a spectrum would be flagged "too wet to trust" |
 | Target space | the space in which intervals are built: log for Cu and Zn |
 | Transfer route | applying the Lobell-transfer factor to HYPERVIEW2 plots |
@@ -1405,3 +1723,19 @@ Model B, the intervals and every A3 and A4 analysis run on the CPU with scikit-l
 Launchers are Bash scripts run from Git Bash on Windows; two older ones are PowerShell
 (`v04_orchestrate.ps1`, `v05_site_shift.ps1`). All set `PYTHONIOENCODING=utf-8` because the Windows console
 uses another encoding.
+
+**A5, A6 and the diagnostic ran in the same environment** (verified, files: `env.json` of
+`runs/20261116_172229_v09_a6_fit_w1`: Python 3.12.15, Windows 11 10.0.26300, the same CPU and GPU, numpy 2.5.4,
+pandas 3.0.6, scipy 1.18.1, scikit-learn 1.9.1). `requirements.txt` is unchanged since `3457d8c`.
+
+### 15.1 Git remote (new)
+
+| Item | Value | Source |
+|---|---|---|
+| Remote | `origin` = `https://github.com/YazhiniRaja27/Soil-CuZn-Hyperspectral.git` | `git remote -v` (verified, files) |
+| Visibility | **private** (an unauthenticated API request returned 404) | from the docs: HANDOFF §8 item 6; not re-checked for this report |
+| Since | 2026-11-16; first push recorded at 11:09:03 (commit 58c33e1) | `git reflog refs/remotes/origin/main` (verified, files) |
+| Pushed | branch `main` (head `993e582` before this update; local `main` tracks `origin/main`) and all eight tags `prereg-v1` … `prereg-v1-a6`, each pointing to the commit listed in §10.5 | `git ls-remote --heads --tags origin`; `git status -sb` (verified, files) |
+| Push habit | 17 pushes between 16 Nov 11:09 and 17 Nov 09:58, each within seconds of its commit (f58ece1 went out with 1cdf470; the first push carried all earlier history) | `git reflog refs/remotes/origin/main` (verified, files) |
+| Not pushed | everything in `.gitignore`: `data/` (HYPERVIEW2, LUCAS, Lobell spectra, S2 response file, feature caches), `results/` (units, tables, and the fitted models: 34 GB for A3 from the docs, 53 GiB for A5 and 11 GiB for A6 by `du`), `runs/*` except `runs/RUNS.md`, and all `*.npz`, `*.parquet`, `*.pdf`, `*.pptx`, `*.docx`, `*.zip`; also `.venv/` and `.claude/` | `.gitignore` (verified, files) |
+| Why it matters | keeps the HYPERVIEW2 (non-commercial), LUCAS (no wholesale redistribution) and Lobell / S2 response (no redistribution) terms; the numbers of record (run folders, `results/`) exist only on this PC | from the docs: HANDOFF §8 item 6, §9 |
