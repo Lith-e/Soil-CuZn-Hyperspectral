@@ -1,8 +1,8 @@
-# Handoff: hv2bench (state on 2026-11-16)
+# Handoff: hv2bench (state on 2026-11-17)
 
 For a new session or collaborator. Read this, then CLAUDE.md (working rules) and PREREGISTRATION.md
-(registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4, A5 and A6; outcome notes for A2, A5 and for A3
-parts 1 and 2). This is a working document, not a record of results: the numbers of record are in
+(registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4, A5 and A6; outcome notes for A2, A5, A6 and
+for A3 parts 1 and 2). This is a working document, not a record of results: the numbers of record are in
 PREREGISTRATION.md and in the run folders. Code: `hv2bench/` (package), `hv2bench/scripts/` (runners),
 `scripts/` (wrappers, downloads). Environment: `.venv` only (Python 3.12, uv).
 
@@ -104,7 +104,9 @@ the soil-pixel fraction. New columns enter B's design matrix before RFE; Cu and 
 observed only. Success (per candidate): nMSE improves by ≥ 0.02 for Cu or Zn with the 95% Nadeau–Bengio interval below
 0 (Holm over the two candidates), and the other element not worse by more than 0.01 (one-sided 95% NB upper bound).
 Per-S2-group results descriptive; G2 site-identification caveat stated whatever the outcome; B stays the main model.
-State: fits and analysis done 16 Nov 2026: **G1 not met, G2 not met**; outcome note not written (see §6 item 8).
+State: **done.** Fits and analysis 16 Nov 2026; "A6 outcome" written 17 Nov 2026 (PREREGISTRATION.md, additions only):
+**G1 NOT MET; G2 NOT MET and not evaluable as intended** (every masked S2 pixel is stored as 0, so G2 tested only B +
+soil-pixel fraction); B stays the main model (see §6 item 8).
 
 **prereg-v1 (2026-11-04):** items 1–12.
 
@@ -218,7 +220,12 @@ Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 1
    +0.025 / +0.023 > 0.02) and R < 0.25 on both environments (Lob +0.21 / +0.19 with ΔD below 0, Holm p 0.005); Zn passes
    (a) but R ≈ 0.10 on E_KM and ≈ 0.02–0.03 on E_Lob. A5.4 tables: results/v0.9/a5/analysis/secondary/20261116_145004.
    Next: not set (ask the user).
-8. **A6 (registered 16 Nov 2026, tag `prereg-v1-a6`): fits and analysis done; outcome note NOT written (not asked yet).**
+8. **A6 (registered 16 Nov 2026, tag `prereg-v1-a6`): done; "A6 outcome" written** (PREREGISTRATION.md, note of
+   17 Nov 2026, additions only): G1 NOT MET (no accuracy change; RFE kept ~7–8 of 36 new columns); G2 NOT MET and NOT
+   EVALUABLE AS INTENDED: every masked S2 pixel in the raw train cubes is exactly 0 (29,096 / 29,096; PRISMA keeps real
+   values under its mask, 0 / 6,397 all-zero), so G2 = B + soil-pixel fraction; not a code bug (mask read correctly,
+   data.py:155 and :166). Input check: run 20261117_094825_a6_s2_mask_zero_check, script
+   hv2bench/scripts/check_s2_mask_zeros.py (commit 449b5ba). B stays the main model (A6.3). Details as before:
    Code: 4a0fd71 (+ fixes fbbeb73 prep path, ba9689c test sample, b7782be table columns): data.s2_within_plot /
    extract_s2_within / load_s2_within, hv2bench/scripts/prep_a6.py, HypeSpectralInFold(s2_extra, s2_extra_cols),
    run_v09_a6.py, analysis_v09_a6.py (readings in its docstring), tests test_a6.py, launcher scripts/v09_a6.sh.
@@ -233,7 +240,11 @@ Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 1
    improvement near 0.02; Zn's one-sided bound for the Cu path (+0.010 / +0.011) also above 0.01. RFE kept G1 6.9 (Cu) /
    8.1 (Zn) of 36 new columns; G2 kept exactly the soil fraction in all 30 element fits. Per S2 group: no change
    distinguishable; one-pixel Zn slightly worse (+0.014 / +0.008, intervals include 0). Check: B's fold nMSE = A3.0 (f)
-   (5.6e-17). Next: outcome note when the user asks.
+   (5.6e-17).
+9. **Next (user's instruction of 17 Nov 2026): the writing phase.** First the paper skeleton (section outline) and
+   the choice of tables and figures for the main text and the supplement. The paper-assets triage of item 6
+   (docs/paper_assets.md, still the v0.7 list) feeds this choice; it now also needs the A5 and A6 outcomes. Nothing
+   registered is left to run.
 
 ## 7. Where things live
 
@@ -255,6 +266,8 @@ Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 1
 | A3.6 join check (no model) | hv2bench/scripts/a36_join.py, launcher scripts/v08_a36.sh; tables in results/v0.8/a36/analysis/{hash, inventory, join}/ |
 | Post-hoc Friedman on T1 (not registered) | hv2bench/scripts/posthoc_friedman.py, launcher scripts/posthoc_friedman.sh; table in runs/20261114_104813_posthoc_friedman_phase0/results/ |
 | Multi-element diagnostic (not registered) | hv2bench/scripts/diag_multielement.py, launcher scripts/v09_diag_multielement.sh; table in results/v0.9/diag_multielement/20261114_152615/ |
+| A6 code and outputs | hv2bench/scripts/prep_a6.py, run_v09_a6.py, analysis_v09_a6.py, launcher scripts/v09_a6.sh; units in results/v0.9/a6/; rule tables in results/v0.9/a6/analysis/rule/20261116_181942 |
+| S2 masked-pixel zero check (read-only) | hv2bench/scripts/check_s2_mask_zeros.py; table in runs/20261117_094825_a6_s2_mask_zero_check/results/table.md |
 | Licence confirmations | docs/DATA_LICENCES.md |
 | A3 code | hv2bench/scripts/run_v08_a3.py (fits), analysis_v08_a3.py (A3.0–A3.4), analysis_v08_a3b.py (budget, A3.5, E_Lob), analysis_v08_a37.py (A3.7), analysis_v08_a4.py (A4; results in results/v0.8/a4/); launchers scripts/v08_a3*.sh, v08_a4.sh |
 
@@ -271,7 +284,8 @@ Nothing registered is waiting to run. State on 14 Nov 2026 (items 1 to 5 as on 1
 6. **Git remote (since 2026-11-16):** `origin` = https://github.com/YazhiniRaja27/Soil-CuZn-Hyperspectral.git,
    a **private** repository (an unauthenticated API request returns 404). `main` and all tags were pushed on
    2026-11-16. Only tracked files go there; everything in .gitignore (data/, results/, runs/* except RUNS.md, PDFs)
-   stays local, which keeps the HYPERVIEW2, LUCAS and Lobell terms. Push after each commit.
+   stays local, which keeps the HYPERVIEW2, LUCAS and Lobell terms. Push after each commit. Since 2026-11-17 local
+   `main` tracks `origin/main` (set with `git push -u`; before that a plain `git push` failed).
 
 ## 9. Data licences
 
