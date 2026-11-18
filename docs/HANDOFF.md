@@ -273,7 +273,14 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     (epo.py:44-50). Timing only (code 0dc2199, run runs/20261118_114033_a7_timing): 0.0091 s per prediction
     (batch 100, value + per-tree SD), model load 5.7 s; P0 22,512 + P1 360,192 + P2 11,227,860 predictions;
     projected wall time 7.4 h with 4 workers (P2 7.1 h, P1 0.26 h, P0 0.04 h); P0-style check on 100 plots
-    2.7e-15 mg/kg. **Next: A7 code (P0-P2 inference runner, then analysis); nothing of A7 is written yet.**
+    2.7e-15 mg/kg.
+12. **A7 code and pre-step (18 Nov 2026).** Code 88d7509: hv2bench/scripts/run_v10_a7.py (pre-step), analysis_v10_a7.py
+    (analysis; readings in its docstring), tests hv2bench/tests/test_a7.py (4/4 passed, run 20261118_114942_v10_a7_unit_test).
+    Smoke (r0f0 inner0, 50 test plots; results/v0.10/a7_smoke, run 20261118_115022_v10_a7_prestep_smoke): P0 2.7e-15,
+    P2 Lobell check 2.7e-15, all shapes as registered, no NaN; P2 took 282 s for 50 plots. **Full pre-step started
+    2026-11-18 11:56:04** (run runs/20261118_115604_v10_a7_prestep, outputs results/v0.10/a7/, progress in the run
+    folder's results/progress.txt; resumable: re-run the same command and finished files are skipped). Not yet run:
+    the permuted-label check (`analysis_v10_a7.py --smoke`) and the real A7 analysis (wait for the user).
 
 ## 7. Where things live
 
