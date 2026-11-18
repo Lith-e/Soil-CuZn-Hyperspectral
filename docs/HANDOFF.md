@@ -94,7 +94,7 @@ the main model whatever any later result is.
 
 Tags (pushed to the GitHub remote on 2026-11-16, see §8 item 6): `prereg-v1`, `prereg-v1-a1`, `prereg-v1-a2`,
 `prereg-v1-a3`, `prereg-v1-a3-elob`, `prereg-v1-a4`, `prereg-v1-a5`, `prereg-v1-a6`. Annotated: `prereg-v1`, `-a1`, `-a2`,
-`-a3`, `-a5`, `-a6`; lightweight (no tag date): `-a3-elob`, `-a4`.
+`-a3`, `-a5`, `-a6`, `-a7` (18 Nov 2026); lightweight (no tag date): `-a3-elob`, `-a4`.
 
 **A5 (registered 16 Nov 2026; commit 58c33e1, annotated tag `prereg-v1-a5`):** mechanism-based moisture-robust
 features, designed after A4. Fixed candidates: B (comparator, saved units, no refit), F1 "no SWIR-1" (148 PRISMA
@@ -268,6 +268,12 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     builds test intervals from the 5 inner models' test predictions (`analysis_v08_a3.py:te_k (201-203)`), not from
     the outer model. (b) Draft docs/A7_DRAFT.md (**not committed**, by instruction), with six [DECISION] items for
     the user. (c) Backup: see §7.
+11. **A7 registered (18 Nov 2026; commit 1070bbb, annotated tag `prereg-v1-a7`, both pushed before any A7 code).**
+    PREREGISTRATION.md "Amendment A7" (additions only); draft kept as docs/A7_DRAFT.md. P2 uses A3.3's draw ranges
+    (epo.py:44-50). Timing only (code 0dc2199, run runs/20261118_114033_a7_timing): 0.0091 s per prediction
+    (batch 100, value + per-tree SD), model load 5.7 s; P0 22,512 + P1 360,192 + P2 11,227,860 predictions;
+    projected wall time 7.4 h with 4 workers (P2 7.1 h, P1 0.26 h, P0 0.04 h); P0-style check on 100 plots
+    2.7e-15 mg/kg. **Next: A7 code (P0-P2 inference runner, then analysis); nothing of A7 is written yet.**
 
 ## 7. Where things live
 
