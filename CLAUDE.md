@@ -32,6 +32,10 @@ Project background: [TEEP_Research_Context (1).md](TEEP_Research_Context%20(1).m
 10. **One environment.** Use only `.venv` (Python 3.12, created with `uv`). Install packages with `uv pip install --python .venv\Scripts\python.exe ...` and record them in `requirements.txt`. Never create a second environment.
 11. **Fair evaluation.** I never tune on the hidden test set; HYPERVIEW2 test labels are not public. Every split is checked for leakage (duplicate spectra, neighbouring fields). Results are reported as mean ± SD over ≥5 seeds with the CV scheme stated. The strong classical baseline (feature engineering + tree ensemble) is always included.
 12. **Reproducible.** Fix all random seeds, put settings in config files rather than hard-coded values, and never overwrite a previous run's outputs.
+
+   *Note (18 Nov 2026):* in practice there is one config file (`scripts/phase0_final_config.json`). Other settings are
+   command-line arguments in the launchers (`scripts/v0*_*.sh`) and module-level constants (thresholds, seeds, band
+   lists); every run records them in its `meta.json` / `config_*.json`. See docs/IMPLEMENTATION_REPORT.md §13.2 (D12).
 13. **Ask before destructive actions.** I don't delete or overwrite data, results or user files without asking, unless the user has explicitly told me to.
 14. **Respect the data licence.** HYPERVIEW2 is licensed for non-commercial use only. The dataset is cited as the README asks.
 15. **Plain-language reporting.** Results come first, in simple words, with any important caveat.
