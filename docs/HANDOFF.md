@@ -279,7 +279,9 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     Smoke (r0f0 inner0, 50 test plots; results/v0.10/a7_smoke, run 20261118_115022_v10_a7_prestep_smoke): P0 2.7e-15,
     P2 Lobell check 2.7e-15, all shapes as registered, no NaN; P2 took 282 s for 50 plots. **Full pre-step started
     2026-11-18 11:56:04** (run runs/20261118_115604_v10_a7_prestep, outputs results/v0.10/a7/, progress in the run
-    folder's results/progress.txt; resumable: re-run the same command and finished files are skipped). Not yet run:
+    folder's results/progress.txt; resumable: re-run the same command and finished files are skipped). **Finished
+    2026-11-18 14:42:32 (2.77 h, status ok):** P0 75/75 passed (worst 3.6e-15), P1 75/75, P2 75/75 (Lobell check worst
+    4.4e-15; every P2 file covers its full test fold, 5,628 = 3 × 1,876 plot-repeats); 535 MB. Not yet run:
     the permuted-label check (`analysis_v10_a7.py --smoke`) and the real A7 analysis (wait for the user).
 
 ## 7. Where things live
