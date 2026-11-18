@@ -68,7 +68,7 @@ Runs can be resumed: every (model, inputs, repeat, fold) unit is saved in `<out>
 | Preprocessing | Fitted inside each training fold: scalers, PCA, RFE, PLS components, target transforms, early-stopping split. |
 | Targets | Linear, SVR and deep models use log for Cu, Zn, Fe and S, then z-scores. Tree models use raw targets, as the winner did. |
 | Metrics | nMSE = MSE / MSE(training-fold mean) per element (challenge definition), the six-element score, RMSE, MAE, R² and RPIQ in mg/kg |
-| Subsets | `vis_V0` (no PRISMA soil pixel); `vis_V1+` (one or more; V2 has under 30 plots, so it is merged by a rule fixed in advance); `s2_1px` and `s2_full` |
+| Subsets | `vis_V0` (no PRISMA soil pixel); `vis_V1+` (one or more; V2 has under 30 plots, so it is merged by a rule fixed in advance); `s2_1px` (at most 2 S2 soil pixels, `n_soil_s2 <= 2`, `data.py:89`: 374 plots, 368 with one soil pixel and 6 with two) and `s2_full` (the other 1,502) |
 | Statistics | Friedman test across configurations. Each configuration is compared with the reference by Wilcoxon signed-rank and by the Nadeau–Bengio corrected resampled t-test, with Holm adjustment. |
 | Robustness | On repeat 0: random PRISMA band removal (10–50%), blocks removed (red-edge, SWIR1, clay window), Gaussian noise, ±10% brightness. Removed bands are re-filled by interpolation over wavelength. |
 | Reproducibility | Fixed seeds, `config.json`, `env.json`, fold-level predictions, runtimes |

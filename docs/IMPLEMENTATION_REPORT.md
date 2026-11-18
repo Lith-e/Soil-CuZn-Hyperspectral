@@ -43,9 +43,9 @@ plot. An airborne HySpex image exists too, but the main model does not use it.
 **With what model.** "Model B": one ExtraTrees regressor (a forest of 5,000 randomised decision trees) per
 element. Its inputs are a compressed PRISMA spectrum (20 principal components), a compressed Sentinel-2 spectrum
 (12 components) and up to 8 single PRISMA bands. All choices are made inside each training fold. B is the
-HYPERVIEW2 winning method ("Hype-Spectral") re-built so that nothing leaks from the test fold. On top of the
-winner's 44 water-window bands, B also removes the 6 other bands of the 30-band low-signal audit list (142, 143,
-226–229): 50 PRISMA bands removed, 180 kept (§2.5).
+HYPERVIEW2 winning method ("Hype-Spectral") re-built so that nothing leaks from the test fold. B removes 50
+PRISMA bands and keeps 180: the union of the winner's 44 water-window bands and the 30-band low-signal audit list,
+which overlap in 24 bands (99–107, 144–158), so the audit list adds 6 bands (142, 143, 226–229) (§2.5).
 
 **What the analyses test.** The central question is how reliable the predictions and their uncertainty
 intervals are when the soil is wet, and why. The steps are:
@@ -1477,9 +1477,9 @@ out a copied row.
 | # | What the documents say | What the code or files show | Evidence | Status on 2026-11-17 |
 |---|---|---|---|---|
 | D1 | HANDOFF §4: the B refit saved "106 joblib files" | `results/v0.8/a3/models/` holds 105 `.joblib` files: 90 for B and 15 for the repeat-0 comparison models. That is what `run_v08_a3.py:fit_units (84-88)` and `saves_model (103-104)` produce | verified (files) | **fixed** 17 Nov 2026 (HANDOFF §4 now says 105: 90 for B, 15 comparison models) |
-| D2 | "S2 one-pixel plots (374)" (HANDOFF §2; PREREGISTRATION item 4) | the rule is `n_soil_s2 <= 2` (`data.py:89`): 368 plots with one soil pixel and 6 with two | verified (data) | **fixed** in HANDOFF §2 on 17 Nov 2026 (at most 2 S2 soil pixels: 368 + 6); PREREGISTRATION item 4 is not edited (additions only); stated correctly in "A6 outcome" ("at most 2 S2 soil pixels (374 plots)", PREREGISTRATION 2104-2105) and in `docs/paper/methods.tex (34)` |
+| D2 | "S2 one-pixel plots (374)" (HANDOFF §2; PREREGISTRATION item 4) | the rule is `n_soil_s2 <= 2` (`data.py:89`): 368 plots with one soil pixel and 6 with two | verified (data) | **fixed** in HANDOFF §2 on 17 Nov 2026 (at most 2 S2 soil pixels: 368 + 6); README `Subsets` row added 18 Nov 2026 (374 = 368 + 6); CLAUDE.md has no such statement; PREREGISTRATION item 4 is not edited (additions only); stated correctly in "A6 outcome" ("at most 2 S2 soil pixels (374 plots)", PREREGISTRATION 2104-2105) and in `docs/paper/methods.tex (34)` |
 | D3 | HANDOFF §5 gives the A4 table as `…/shapley/20261113_115606` | the folder on disk, the RUNS.md row and PREREGISTRATION ("A3 outcome, part 2" table) are `20261113_115607` | verified (files) | **fixed** in 993e582 (HANDOFF line 140: "…_115607 … path corrected 17 Nov 2026") |
-| D4 | PREREGISTRATION A3.0 (f): the benchmark's "winner row is the v0.4.1 model"; HANDOFF §4 labels the 0.538 / 0.374 / 0.422 row "v0.4.1 winner (benchmark row…)" | `runs/20261031_150634_phase0_final/tables/table1_main_benchmark.csv`: the winner row is run `20261029_120422_hv2v2_B2_hs_infold`, version v0.2, score 0.4220, Cu 0.5364, Zn 0.3754. HANDOFF §5 (Friedman note) says the same as the file | verified (files); the two documents disagree with each other | **fixed** 17 Nov 2026: HANDOFF §4 (table label and the benchmark note: v0.2 row Cu 0.536, Zn 0.375; v0.4.1 Cu 0.538, Zn 0.374) and PREREGISTRATION "Record corrections (17 Nov 2026)" (a); the M-T1 caption wording stays an open decision for the user (HANDOFF §6 item 6 (4)) |
+| D4 | PREREGISTRATION A3.0 (f): the benchmark's "winner row is the v0.4.1 model"; HANDOFF §4 labels the 0.538 / 0.374 / 0.422 row "v0.4.1 winner (benchmark row…)" | `runs/20261031_150634_phase0_final/tables/table1_main_benchmark.csv`: the winner row is run `20261029_120422_hv2v2_B2_hs_infold`, version v0.2, score 0.4220, Cu 0.5364, Zn 0.3754. HANDOFF §5 (Friedman note) says the same as the file | verified (files); the two documents disagree with each other | **fixed** 17 Nov 2026: HANDOFF §4 (table label and the benchmark note: v0.2 row Cu 0.536, Zn 0.375; v0.4.1 Cu 0.538, Zn 0.374) and PREREGISTRATION "Record corrections (17 Nov 2026)" (a), with B's own row (Cu 0.534, Zn 0.372) added in the addendum of 18 Nov 2026; the M-T1 caption wording stays an open decision for the user (HANDOFF §6 item 6 (4)) |
 | D5 | outputs and documents speak of v0.7 and v0.8 | `hv2bench/__init__.py:6` is `__version__ = "0.6.0.dev0"`; that string is printed in every A3 and A4 table header and stored in every unit file | verified (code) | **still open**; the A5 and A6 tables and units carry the same string while their folders are `v0.9` (e.g. `analysis_v09_a5.py:stage_rule (283)`, `run_v09_a6.py:main (248)`) |
 | D6 | A3.0: "B = the in-fold winner with the rule applied" | the model reads the constant `PRISMA_DROP_AUDIT`; `prep_a3.py:check_bandrule` only checks that the rule gives the same list (check `removed_equals_audit_list`). Equal today; not linked in code | verified (code) | **still open** (unchanged; A5 and A6 also use the constant, `run_v09_a5.py (87, 91)`, `run_v09_a6.py (70)`) |
 | D7 | A3.5 (a): file grid "400–2500 nm" | the file runs 350–2490 nm; model fits use 400–2490 nm; the transfer fit uses 350–2490 nm. Declared as deviation 1 in "A3 outcome, part 2" | declared | **no longer relevant** (declared deviation; nothing new) |
@@ -1635,7 +1635,7 @@ files, run folders and git only.
 | MARMIT | wet-soil reflectance model with a thin water film (§7.1) |
 | Mask | per-pixel flag; `True` = not bare soil |
 | Mehlich-3 | the soil extraction method of the labels (from the docs) |
-| Model B | the main model: the in-fold winner, removing its 44 water-window bands plus the 6 other audit-list bands (142, 143, 226–229): 50 removed, 180 PRISMA bands kept (§2.5) |
+| Model B | the main model: the in-fold winner with 50 PRISMA bands removed and 180 kept; the 50 are the union of the winner's 44 water-window bands and the 30 audit-list bands (overlap 24: 99–107, 144–158; the audit list adds 142, 143, 226–229) (§2.5) |
 | Mondrian | conformal calibration done separately inside predefined groups |
 | Nadeau–Bengio | t-test corrected for the overlap of training sets in repeated cross-validation |
 | Non-soil (masked) pixel | a pixel the mask marks `True`; in the S2 files every such pixel is stored as 0 (§2.7) |

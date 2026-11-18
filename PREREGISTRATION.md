@@ -2158,3 +2158,14 @@ A5 unit tests and the A5.6 equivalence fit and check, however, ran minutes **bef
 (results/v0.9/a5/config_test_20261116_112603_pid23508.json; tests folder results/v0.9/a5/tests/20261116_112933). So
 the code that passed the tests and A5.6 cannot be shown from git to equal 8d28899. No registered rule is affected: the
 fits and the A5 rule were run from committed code, and A5.6 passed (3.6e-15 mg/kg). A6 did not have this gap.
+
+### Record corrections, addendum (18 Nov 2026; note added 2026-11-18; additions only, nothing above is changed; nothing was run)
+
+To (a) of the note of 17 Nov 2026: three different rows carry nearly the same numbers and must not be confused. Model
+B, the main model since A3.0, has Cu nMSE 0.534 ± 0.032 and Zn 0.372 ± 0.029 (grouped 5×3; A3.0 (f) table,
+results/v0.8/a3/analysis/tables/20261112_155401/table.md, line 13). It is neither the T1 winner row (v0.2 in-fold
+run 20261029_120422_hv2v2_B2_hs_infold: Cu 0.536, Zn 0.375) nor the v0.4.1 winner (Cu 0.538, Zn 0.374).
+
+D18 (A5 unit tests and the A5.6 equivalence check ran minutes before code commit 8d28899 and recorded 5693117; the
+real fits ran at 348f8cf; no registered rule was broken) is on record in (b) of the note of 17 Nov 2026. Nothing is
+added to it here.
