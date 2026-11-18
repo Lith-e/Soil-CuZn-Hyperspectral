@@ -1,4 +1,4 @@
-# Handoff: hv2bench (state on 2026-11-17)
+# Handoff: hv2bench (state on 2026-11-18)
 
 For a new session or collaborator. Read this, then CLAUDE.md (working rules) and PREREGISTRATION.md
 (registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4, A5 and A6; outcome notes for A2, A5, A6 and
@@ -258,6 +258,16 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
    the choice of tables and figures for the main text and the supplement. The asset map is done (item 6); next: the
    user's answers to the open decisions of item 6, then the figure / table code for the "to make" items (saved outputs
    only), then the paper skeleton. Nothing registered is left to run.
+10. **A7 preparation (18 Nov 2026; nothing registered, no refit, no A7 code).** (a) Feasibility check, read-only
+    (file lists, keys, shapes, IDs; script hv2bench/scripts/check_a7_inputs.py, commit c2cff66; run
+    runs/20261118_095030_a7_feasibility_check): **CASE B.** Saved: as-observed calibration predictions (inner units,
+    `mu_cal`, `sd_cal`), MARMIT calibration copies (75/75 calib_units, 3 copies, Cu and Zn, raw/mu/sd), test-side
+    predictions of every inner and outer model under MARMIT m1–m7, K-M k1–k4 and all 16 Lobell levels; all 90 B models
+    (15 outer + 75 inner, 27.4 GB). Missing: Lobell and K-M predictions on the calibration plots (lob_units hold the
+    outer test fold only). All 4 Lobell soils have all 4 levels (none skipped). Note: CV+ (and the reference method)
+    builds test intervals from the 5 inner models' test predictions (`analysis_v08_a3.py:te_k (201-203)`), not from
+    the outer model. (b) Draft docs/A7_DRAFT.md (**not committed**, by instruction), with six [DECISION] items for
+    the user. (c) Backup: see §7.
 
 ## 7. Where things live
 
@@ -282,6 +292,9 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
 | A5 code and outputs | hv2bench/scripts/run_v09_a5.py (fits), analysis_v09_a5.py (rule, secondary), tests hv2bench/tests/test_a5.py, launcher scripts/v09_a5.sh (code commit 8d28899); units and models in results/v0.9/a5/{units, models} (~55 GB, git-ignored); rule table results/v0.9/a5/analysis/rule/20261116_144952; A5.4 tables results/v0.9/a5/analysis/secondary/20261116_145004; tests and A5.6 equivalence results/v0.9/a5/tests/20261116_112933; permuted-label check results/v0.9/a5_smoke/ |
 | A6 code and outputs | hv2bench/scripts/prep_a6.py, run_v09_a6.py, analysis_v09_a6.py, launcher scripts/v09_a6.sh; units in results/v0.9/a6/; rule tables in results/v0.9/a6/analysis/rule/20261116_181942 |
 | S2 masked-pixel zero check (read-only) | hv2bench/scripts/check_s2_mask_zeros.py; table in runs/20261117_094825_a6_s2_mask_zero_check/results/table.md |
+| A7 feasibility check (read-only) | hv2bench/scripts/check_a7_inputs.py; table in runs/20261118_095030_a7_feasibility_check/results/table.md |
+| A7 draft (uncommitted) | docs/A7_DRAFT.md |
+| Backup of results/, runs/, PREREGISTRATION.md | scripts/backup_outputs.py; run runs/20261118_095306_backup_outputs: 8,754 files, 107.7 GB (incl. all 335 model files, 104.4 GB) in D:Backup_Pathhv2bench_20261118, manifest MANIFEST.sha256 there, read-back verified (0 mismatches). **Same physical disk as the project (disk 0, D:), so not a real backup**; C: is disk 2 |
 | Licence confirmations | docs/DATA_LICENCES.md |
 | A3 code | hv2bench/scripts/run_v08_a3.py (fits), analysis_v08_a3.py (A3.0–A3.4), analysis_v08_a3b.py (budget, A3.5, E_Lob), analysis_v08_a37.py (A3.7), analysis_v08_a4.py (A4; results in results/v0.8/a4/); launchers scripts/v08_a3*.sh, v08_a4.sh |
 
