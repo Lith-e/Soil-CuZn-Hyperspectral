@@ -341,6 +341,9 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     mf3/20261119_231413, mf5/20261119_231342}; superseded first attempts marked in runs/RUNS.md. All main-text items
     of docs/paper_assets.md §13.2 now exist. M-F2 check again 1.8e-15 mg/kg. Open: item 16 (i) (Lobell transfer
     copies in M-F2 a). Next: the paper skeleton.
+18. **Audit updated (19 Nov 2026; commit f5ee9ed, documentation only).** docs/IMPLEMENTATION_REPORT.md now covers
+    993e582 to 02938b0: A7 (§9.7), Lobell units and soils (§2.9), paper assets (§9.8), backups (§15.2), where things
+    live (§1.6), 19 Nov status and open items (§13; new D20 registered run name, D21 CLAUDE.md results layout, S15).
 
 ## 7. Where things live
 
