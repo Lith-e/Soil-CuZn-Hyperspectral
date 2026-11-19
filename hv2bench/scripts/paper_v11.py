@@ -633,7 +633,8 @@ def stage_mf3(an):
                 ax.set_xlabel("Moisture level of the held-out soil (vol%)")
             if c == 0:
                 ax.set_ylabel("90% coverage, held-out soil")
-    axes[0, 0].text(23.3, NOM + 0.004, "nominal 0.90", fontsize=6.5, color="#6b6a64", ha="right", va="bottom")
+    axes[0, 0].set_ylim(0.60, 1.0)
+    axes[0, 1].text(12.5, NOM + 0.004, "nominal 0.90", fontsize=6.5, color="#6b6a64", ha="center", va="bottom")
     h, lab = axes[0, 0].get_legend_handles_labels()
     fig.legend(h, lab, ncol=len(HERO), frameon=False, loc="outside upper center", handletextpad=0.3, columnspacing=1.2)
     files = save_fig(fig, an, "fig_mf3_hero")
@@ -727,7 +728,7 @@ def stage_mf1(an):
     from matplotlib.patches import FancyBboxPatch
     plt = mpl()
     plt.rcParams.update({"axes.grid": False})
-    W, H = COL2, 3.0
+    W, H = COL2, 2.55
     fig = plt.figure(figsize=(W, H))
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, W)
@@ -735,7 +736,7 @@ def stage_mf1(an):
     ax.axis("off")
     n, bw, m = len(BOXES), 1.0, 0.04
     gap = (W - 2 * m - n * bw) / (n - 1)
-    y0, y1 = 1.12, 2.95
+    y0, y1 = 1.12, 2.50
     ink, face = "#1a1a19", "#f4f3ef"
     for i, (head, body) in enumerate(BOXES):
         x = m + i * (bw + gap)
@@ -750,7 +751,7 @@ def stage_mf1(an):
                         arrowprops=dict(arrowstyle="-|>", lw=0.9, color=ink, mutation_scale=8, shrinkA=0, shrinkB=0))
     T = tags_from_git()                       # pre-registration strip
     ly = 0.50
-    xs = np.linspace(m + 0.38, W - m - 0.38, len(T))
+    xs = np.linspace(m + 0.62, W - m - 0.72, len(T))
     ax.plot([xs[0] - 0.2, xs[-1] + 0.2], [ly, ly], color=ink, lw=0.7)
     ax.text(m, 1.00, "Pre-registration (git tags; amendments are additions only)", fontsize=6.5, color="#6b6a64",
             va="center")
