@@ -2386,3 +2386,12 @@ Registered verdict: A7a partial, A7b partial; no success claimed.
 Reading: a coverage-width trade-off. A7a restores coverage at a width cost in the full-mask group; A7b removes
 one-pixel over-coverage without cost but does not repair the full-mask group. Analysis phase closed; no further
 amendments planned.
+
+### Clarification to the A7 outcome (note added 2026-11-19; additions only, nothing above is changed)
+
+Clarification to the A7 outcome (19 Nov): 'A7b_M same pattern as A7b' refers to which cells pass and fail. In Cu
+full-mask, A7b_M meets (a) in 3 of 4 folds and fails (b) 0/4; A7b meets (a) in 0 of 4.
+
+Units note: the Lobell_2002 workbook ReadMe describes SMCv as gravimetric, while this file has used 'vol%'
+throughout. Levels and results are unchanged; the unit label is to be confirmed against Lobell & Asner (2002, SSSAJ,
+doi:10.2136/sssaj2002.7220) before the paper states it.
