@@ -109,7 +109,7 @@ def md_table(df):
     cols = list(df.columns)
     out = ["| " + " | ".join(cols) + " |", "|" + "|".join("---" for _ in cols) + "|"]
     for _, r in df.iterrows():
-        out.append("| " + " | ".join(str(r[c]) for c in cols) + " |")
+        out.append("| " + " | ".join(str(r[c]).replace("|", "\\|") for c in cols) + " |")
     return "\n".join(out)
 
 
@@ -454,35 +454,39 @@ def stage_mf2(an, args):
     gs = fig.add_gridspec(2, 3, height_ratios=[1.0, 0.85], hspace=0.45, wspace=0.28)
     y = lambda s: np.where(keep, s, np.nan)  # noqa: E731  B's 180 input bands; gaps where bands are not used
 
-    def panel(ax, labels, cols, letter, legend_title):
-        ax.plot(wl, y(spectra["as observed"]), color="#1a1a19", lw=1.4, label="dry (as observed)")
-        for lab, c in zip(labels, cols):
-            ax.plot(wl, y(spectra[lab]), color=c, lw=0.9, label=lab.split(" ", 1)[1])
+    def panel(ax, labels, cols, name):
+        """Dry spectrum + wet copies; the legend names only dry, first and last level (the ramp runs light -> dark)."""
+        ax.plot(wl, y(spectra["as observed"]), color="#1a1a19", lw=1.4, label="dry")
+        for k, (lab, c) in enumerate(zip(labels, cols)):
+            ax.plot(wl, y(spectra[lab]), color=c, lw=0.9,
+                    label=lab.split(" ", 1)[1] if k in (0, len(labels) - 1) else None)
         ax.set_xlim(400, 2500)
+        ax.set_ylim(0, 0.37)
         ax.set_xlabel("Wavelength (nm)")
-        ax.text(0.02, 0.97, letter, transform=ax.transAxes, va="top", fontweight="bold")
-        ax.legend(title=legend_title, title_fontsize=7, frameon=False, loc="upper right", handlelength=1.4,
-                  labelspacing=0.2, ncol=1)
+        ax.text(0.03, 0.97, name, transform=ax.transAxes, va="top", fontsize=7.5)
+        ax.legend(frameon=False, loc="lower center", ncol=3, handlelength=1.2, columnspacing=0.8, handletextpad=0.4,
+                  borderaxespad=0.1)
 
     ax1 = fig.add_subplot(gs[0, 0])
     mar = [c[0] for c in conds if c[0].startswith("MARMIT")]
-    panel(ax1, mar, SEQ_BLUE[2:2 + len(mar)], "(a)", "MARMIT")
+    panel(ax1, mar, SEQ_BLUE[2:2 + len(mar)], "(a) MARMIT, m1–m7")
     ax1.set_ylabel("Reflectance")
     ax2 = fig.add_subplot(gs[0, 1], sharey=ax1)
     km = [c[0] for c in conds if c[0].startswith("K-M")]
-    panel(ax2, km, SEQ_BLUE[3:3 + 2 * len(km):2], "", "Kubelka–Munk")
+    panel(ax2, km, SEQ_BLUE[3:3 + 2 * len(km):2], "Kubelka–Munk, k1–k4")
     ax3 = fig.add_subplot(gs[0, 2], sharey=ax1)
-    ax3.plot(wl, y(spectra["as observed"]), color="#1a1a19", lw=1.4, label="dry (as observed)")
+    ax3.plot(wl, y(spectra["as observed"]), color="#1a1a19", lw=1.4, label="dry")
     smc_cols = dict(zip((5, 9, 16, 23), SEQ_BLUE[2::2]))
     for lvl in lob_levels:
         smc = int(lvl.split("v")[1])
         ax3.plot(wl, y(spectra[f"Lobell {lvl}"]), color=smc_cols[smc], lw=0.7, alpha=0.9)
     for smc, c in smc_cols.items():
-        ax3.plot([], [], color=c, lw=0.9, label=f"{smc} vol% (4 soils)")
+        ax3.plot([], [], color=c, lw=0.9, label=f"{smc}")
     ax3.set_xlim(400, 2500)
     ax3.set_xlabel("Wavelength (nm)")
-    ax3.legend(title="Lobell transfer", title_fontsize=7, frameon=False, loc="upper right", handlelength=1.4,
-               labelspacing=0.2)
+    ax3.text(0.03, 0.97, "Lobell transfer, 4 soils", transform=ax3.transAxes, va="top", fontsize=7.5)
+    ax3.legend(frameon=False, loc="lower center", ncol=5, handlelength=1.0, columnspacing=0.6, handletextpad=0.3,
+               borderaxespad=0.1, title="vol%", title_fontsize=7)
     for ax in (ax2, ax3):
         plt.setp(ax.get_yticklabels(), visible=False)
 
@@ -537,6 +541,9 @@ def stage_mf4(an):
                              "width_ratio_min": q.width_ratio.min(), "width_ratio_max": q.width_ratio.max(),
                              "coverage_median": yv, "coverage_min": q.coverage.min(), "coverage_max": q.coverage.max()})
             ax.text(0.02, 0.04, f"({'abcd'[2 * a + c]}) {t}, {S2_NAME[g]}", transform=ax.transAxes, fontsize=7.5)
+            if a == 0 and c == 0:
+                ax.text(1.26, 0.655, "rule (c):\n1.25 × ref", fontsize=6.5, color="#6b6a64", va="bottom")
+                ax.text(0.505, NOM + 0.004, "nominal 0.90", fontsize=6.5, color="#6b6a64", va="bottom")
             if a == 1:
                 ax.set_xlabel("Median interval width / reference width")
             if c == 0:
@@ -569,9 +576,9 @@ def stage_mf5(an):
                         color=SERIES[k], ms=4, mec="white", mew=0.5, lw=0.9, elinewidth=0.8, capsize=0,
                         label=f"{S2_NAME[g]} (n ≈ {int(round(q.n.mean()))}/bin)")
         ax.set_xticks([1, 2, 3, 4, 5])
-        ax.set_xlabel("I_S2 quintile (1 dry … 5 wet)")
         ax.text(0.03, 0.04, f"({'ab'[a]}) {t}", transform=ax.transAxes, fontsize=7.5)
-    axes[0].set_ylabel("90% coverage, reference, as observed")
+    fig.supxlabel("I_S2 quintile within S2 group (1 = driest, 5 = wettest)", fontsize=8, y=0.02)
+    axes[0].set_ylabel("90% coverage (reference)")
     h, lab = axes[0].get_legend_handles_labels()
     fig.legend(h, lab, ncol=1, frameon=False, loc="upper center", bbox_to_anchor=(0.55, 1.12))
     fig.tight_layout(rect=(0, 0, 1, 0.92))
