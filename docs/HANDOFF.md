@@ -282,7 +282,7 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     folder's results/progress.txt; resumable: re-run the same command and finished files are skipped). **Finished
     2026-11-18 14:42:32 (2.77 h, status ok):** P0 75/75 passed (worst 3.6e-15), P1 75/75, P2 75/75 (Lobell check worst
     4.4e-15; every P2 file covers its full test fold, 5,628 = 3 × 1,876 plot-repeats); 535 MB.
-    Completeness check 19 Nov (script check_a7_prestep.py, run 20261119_*_v10_a7_prestep_check): COMPLETE, no STOP,
+    Completeness check 19 Nov (script check_a7_prestep.py, run 20261119_091637_v10_a7_prestep_check): COMPLETE, no STOP,
     no worker error, no stale lock. **Permuted-label check** (run 20261119_091719_v10_a7_smoke_permuted, table
     results/v0.10/a7/analysis/smoke/20261119_091721; labels permuted, repeat 0; 64 s): ran without error; checks inside
     passed (soil-independent methods identical across folds; reference width ratio exactly 1). Rule output on permuted
