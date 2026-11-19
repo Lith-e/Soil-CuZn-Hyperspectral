@@ -1,8 +1,8 @@
 # Handoff: hv2bench (state on 2026-11-19)
 
 For a new session or collaborator. Read this, then CLAUDE.md (working rules) and PREREGISTRATION.md
-(registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4, A5 and A6; outcome notes for A2, A5, A6 and
-for A3 parts 1 and 2). This is a working document, not a record of results: the numbers of record are in
+(registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4, A5, A6 and A7; outcome notes for A2, A5,
+A6, A7 and for A3 parts 1 and 2; the A7 reporting note). This is a working document, not a record of results: the numbers of record are in
 PREREGISTRATION.md and in the run folders. Code: `hv2bench/` (package), `hv2bench/scripts/` (runners),
 `scripts/` (wrappers, downloads). Environment: `.venv` only (Python 3.12, uv).
 
@@ -304,8 +304,19 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     (run 20261119_103417_v10_a7_report; results/v0.10/a7/analysis/report/20261119_103419: report.md, fold_table.csv,
     cell_summary.csv, pass_map_all_methods_diagnostic.csv). A7a is over-covered in every held-out-soil and K-M fold
     of all 4 cells except Zn full-mask held-out fold 3; A7b in none. Interval score / reference (held-out, median
-    over folds): A7a 1.06-1.19, A7b 0.92-1.03. No interpretation written yet; no outcome note in
-    PREREGISTRATION.md yet (user's call).
+    over folds): A7a 1.06-1.19, A7b 0.92-1.03.
+14. **A7 outcome recorded (19 Nov 2026; commit b0626ed).** PREREGISTRATION.md "A7 outcome" (user's wording):
+    A7a partial, A7b partial; reading = coverage-width trade-off; **analysis phase closed, no further amendments
+    planned.** Soil 3 (the worst held-out fold in 7 of 8 cells) is Lobell_2002 ID 3, "Ustic Mollisol" (order
+    Mollisols), North Texas Savanna: 14 spectra, SMCv 0-70 (the widest range of the 4 soils), density 0.64
+    (data/Lobell_2002/raw/Lobell_2002.csv rows 22-35; level names s{ID}v{SMC} from `meta.ID`,
+    analysis_v08_a3b.py:263, 303-327). The other soils: 1 Argic Aridisol (Chihuahuan desert, NM), 2 Xeric Andisol
+    (Central Oregon), 4 Aridic Entisol (North Texas Savanna).
+15. **Next: the writing phase** (as item 9): the user's answers to the open decisions of item 6, the figure / table
+    code for the "to make" items (saved outputs only; A7 hero figure exists at
+    results/v0.10/a7/analysis/rule/20261119_103025/hero_coverage_vs_level.png), then the paper skeleton. Any
+    A7 "pass" statement in the paper names the over-covered cells and gives the interval score (reporting note
+    c007c4e). Nothing registered is left to run.
 
 ## 7. Where things live
 
