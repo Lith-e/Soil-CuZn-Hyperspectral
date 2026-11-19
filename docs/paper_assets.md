@@ -5,6 +5,10 @@ the proposed main-text list to these assets) and 12 (proposed place of every oth
 column of sections 1–8 is the v0.7 suggestion of 11 Nov 2026 and is **superseded by sections 11 and 12** (a proposal; the
 user decides). Section 9 rows P3 and P4 were brought up to date. Nothing was run for this update.
 
+**Update of 2026-11-19:** section 13 records the user's decisions on the four open items (docs/HANDOFF.md §6 item 6),
+the **updated main-text map (it supersedes section 11)**, the items moved to the supplement, and the new tables and
+figures made from saved outputs (hv2bench/scripts/paper_v11.py; results/v0.11/paper/). A7 assets added as T61–T62.
+
 Tracked copy of results/v0.7/paper_assets.md (copied 2026-11-11). One change from the source: row T9b's place, by the user's decision of 2026-11-11 (the paper cites the winner table T9 only).
 
 Paper: "Physically Guided, Coverage-Calibrated Estimation of Soil Copper and Zinc from PRISMA and Sentinel-2"
@@ -257,3 +261,47 @@ change to any analysis). Main-text IDs carry the prefix M- to avoid clashing wit
 | P1, P2, P5 | drop | not run (P1, P2 need amendments; P5 not started) |
 | P3 | drop | not run by the registered rule; reported via T53 |
 | P4 | n/a | done as A3.5 (T43–T45, T48) |
+
+## 13. Writing phase, 19 Nov 2026: decisions, main-text map, new assets
+
+### 13.1 Decisions on the open items of docs/HANDOFF.md §6 item 6 (user, 19 Nov 2026)
+
+| # | Item | Decision | Applied |
+|---|---|---|---|
+| 1 | M-F2 wet copies | Regenerate the wet copies from the saved transform / fit parameters, **figure only**. The plot is chosen by a fixed rule: the full-mask plot with the median dry mean reflectance (repeat 0). Check: re-predict the recomputed copies with B and match the saved predictions to ≤ 1e-12 mg/kg; stop if not. | Rule as coded (paper_v11.py docstring, stage mf2): mean of the as-observed PRISMA spectrum over B's 180 input bands; the plot closest to the median over the 1,502 full-mask plots (ties: lowest index) = **sample 1141**, repeat-0 fold 1. Check **passed**: 28 conditions (as observed, MARMIT m1–m7, K-M k1–k4, 16 Lobell-transfer levels), Cu and Zn, largest difference **1.8e-15 mg/kg** (check_repredict.csv). |
+| 2 | Lobell spectra in a figure | Until the permission holder confirms, panel (b) shows the MARMIT fit error by moisture level, **not raw spectra**. | Panel (b) = MARMIT fit RMSE (400–2490 nm) against SMCv per soil (a_fit_per_spectrum.csv). Panel (a), third part, shows the HYPERVIEW2 plot multiplied by the saved Lobell transfer factors (derived, not raw Lobell spectra); **open question for the user** whether that is within the permission too. |
+| 3 | T24, T27, T28 in M-T3 | Rows only if PREREGISTRATION.md gives them a rule **and** a verdict; otherwise one "exploratory" row pointing to the supplement. | **T24: row** (rule: items 2 and 7; verdict: A2.1, PREREGISTRATION.md lines 249–254: no κ non-inferior). **T28: row** (rule: item 9, tie band 0.02; verdict: A2.1, lines 255–267). **T27: exploratory row** (parameters fixed in item 8, lines 68–72, but no verdict is written anywhere in PREREGISTRATION.md; checked by search for the transform and proxies-as-features names). |
+| 4 | M-T1 rows | B row = "Model B (used in all moisture analyses)", Cu 0.534 / Zn 0.372; winner row = "best benchmark configuration (v0.2 in-fold run)", Cu 0.536; v0.4.1 (0.538) to the supplement. | As decided; the v0.4.1 numbers are named in the table note only. |
+
+### 13.2 Main text (supersedes section 11)
+
+| Item | Content | Source (pinned) | State |
+|---|---|---|---|
+| M-T1 | Benchmark, condensed: B row + 15 configurations; Cu, Zn nMSE, score, significance marks, Friedman mean ranks | runs/20261031_150634_phase0_final (T1); runs/20261114_104813_posthoc_friedman_phase0 (T54); results/v0.8/a3/analysis/tables/20261112_155401 (T38) | **made**: results/v0.11/paper/mt1/20261119_230050 (run 20261119_230041_v11_paper_mt1) |
+| M-T2 | Coverage under moisture, 90%, element × S2 group × {plain CV+, reference, M1 with I_S2 on W_s, registered M1, A7a, A7b}: as observed; held-out-soil fold range; K-M range; width / ref; interval score / ref; over-covered marks; A7.6 cell verdict | results/v0.10/a7/analysis/report/20261119_103419 (T62); results/v0.10/a7/analysis/rule/20261119_103025 (T61) | **made**: results/v0.11/paper/mt2/20261119_230052 (run 20261119_230050_v11_paper_mt2) |
+| M-T3 | Registered improvement attempts and ceiling tests, incl. A7a / A7b "partial"; T24 and T28 rows, T27 exploratory row, T55 not registered | T24, T28, T33, T34, T56, T58 (+ T59), T61, T55, T27 | **made**: results/v0.11/paper/mt3/20261119_230228 (run 20261119_230227_v11_paper_mt3; first run 20261119_230053 superseded: `|` broke the markdown table) |
+| M-T4 | A4 Shapley split (table) | T51 | exists (table.md, table_m4.csv, table_lob23.csv); condensing not done |
+| M-F1 | Study overview diagram | none (drawn) | to make |
+| M-F2 | (a) dry vs wet spectra of one plot: MARMIT m1–m7, K-M k1–k4, Lobell transfer (16 copies); (b) MARMIT fit error by moisture level | T29, T30, T43; models / units of B r0f1 | **made**: results/v0.11/paper/mf2/20261119_230231 (run 20261119_230229_v11_paper_mf2; first run 20261119_230111 superseded: legends over the spectra) |
+| M-F3 | Hero: coverage vs held-out moisture level, by S2 group and method | T61 (hero_coverage_vs_level.png) | exists (PNG, 150 dpi, title inside; restyle to the IEEE format not done) |
+| M-F4 | Coverage vs relative width per method × S2 group (× element), held-out soil; median and fold range | T62 (fold_table.csv) | **made**: results/v0.11/paper/mf4/20261119_230304 (run 20261119_230302_v11_paper_mf4; first run 20261119_230103 superseded: line labels added) |
+| M-F5 | Reference coverage by I_S2 quintile per S2 group (A7.7, descriptive) | T61 (secondary_is2_quintiles.csv) | **made**: results/v0.11/paper/mf5/20261119_230306 (run 20261119_230305_v11_paper_mf5; first run 20261119_230108 superseded: axis labels overlapped) |
+| M-F6 | Sampling-budget curve of B | F15 (T42) | exists |
+
+Figure format: vector PDF + PNG 300 dpi, 7.16 in (M-F2, M-F4) and 3.5 in (M-F5) wide, 8 pt, no titles inside.
+
+### 13.3 Moved to the supplement (19 Nov 2026)
+
+| Asset | Was | Now |
+|---|---|---|
+| T52 tail diagnostic (post hoc) | M-F4 in section 11 | supplement (table and any figure) |
+| T51 Shapley bars | M-F5 in section 11 | supplement (the table stays in the main text as M-T4) |
+| A7 MARMIT-only check (A7a_M, A7b_M; in T61 / T62) | – | supplement |
+| Per-fold A7 tables (fold_coverage.csv, fold_table.csv, coverage_cells.csv) | – | supplement |
+
+### 13.4 Assets added
+
+| ID | Item | Type | File | Source run | Status |
+|---|---|---|---|---|---|
+| T61 | A7 rule: coverage per cell, fold and level; pass map; width ratio; I_S2 quintiles; hero figure | table + figure | results/v0.10/a7/analysis/rule/20261119_103025/table.md (pass_map.csv, fold_coverage.csv, coverage_cells.csv, secondary_is2_quintiles.csv, hero_coverage_vs_level.png) | 20261119_103021_v10_a7_rule | final |
+| T62 | A7 reporting-note items: interval score / ref, width / as-observed ref, over-covered folds, worst fold | table | results/v0.10/a7/analysis/report/20261119_103419/report.md (cell_summary.csv, fold_table.csv) | 20261119_103417_v10_a7_report | final |

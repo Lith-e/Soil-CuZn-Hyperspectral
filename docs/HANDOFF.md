@@ -317,6 +317,22 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     results/v0.10/a7/analysis/rule/20261119_103025/hero_coverage_vs_level.png), then the paper skeleton. Any
     A7 "pass" statement in the paper names the over-covered cells and gives the interval score (reporting note
     c007c4e). Nothing registered is left to run.
+16. **Writing phase started (19 Nov 2026; saved outputs only, no new analysis).** (a) PREREGISTRATION.md note "Units
+    resolved" (commit 7e8df98): SMCv in Lobell_2002 is volumetric; the workbook ReadMe swaps the SMCv / SMCg descriptions
+    (ReadMe rows 13-14; definition in row 32); SMCg = SMCv x water density / bulk density holds on all 41 rows (max
+    |diff| 0.05, rounding; computed at analysis_v08_a3b.py:402, stated in its docstring at :34). 'vol%' stands.
+    (b) The four open decisions of item 6 are answered and recorded in docs/paper_assets.md §13.1; the main-text map
+    is §13.2 (supersedes §11); supplement moves §13.3 (tail diagnostic, Shapley bars, MARMIT-only check, per-fold A7
+    tables). (c) Code: hv2bench/scripts/paper_v11.py (stages mt1, mt2, mt3, mf2, mf4, mf5; sources pinned in its
+    docstring), launcher scripts/v11_paper.sh (commits d7f73de, layout fix e9b61cc; committed before each run).
+    Outputs results/v0.11/paper/<stage>/<timestamp>/ (git-ignored). M-T1, M-T2, M-T3, M-F2, M-F4 and M-F5 are made; four first
+    attempts superseded (layout only) and marked in runs/RUNS.md. M-F2 check: sample 1141 (full-mask, closest to
+    the median dry mean reflectance), repeat-0 fold 1, 28 conditions re-predicted with B r0f1, largest difference
+    1.8e-15 mg/kg (limit 1e-12). M-T3: every computed verdict matches PREREGISTRATION.md. **Open:** (i) does panel (a)
+    of M-F2 (HYPERVIEW2 plot x saved Lobell transfer factors; derived, not raw Lobell spectra) fit the permission?
+    (ii) M-F1 (overview diagram) not made; M-F3 hero exists only as a 150 dpi PNG with a title inside (restyle?);
+    M-T4 not condensed. (iii) Palette check: the dataviz validator needs Node.js, which is not installed; series
+    also carry distinct markers. Next: the user's review of the six items, then the paper skeleton.
 
 ## 7. Where things live
 
@@ -344,6 +360,7 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
 | A7 feasibility check (read-only) | hv2bench/scripts/check_a7_inputs.py; table in runs/20261118_095030_a7_feasibility_check/results/table.md |
 | A7 draft (uncommitted) | docs/A7_DRAFT.md |
 | A7 code and outputs | hv2bench/scripts/run_v10_a7.py (pre-step), analysis_v10_a7.py (rule), report_v10_a7.py (reporting note items); pre-step outputs results/v0.10/a7/{p0_checks, lob_cal_units, test_copy_units}; rule results/v0.10/a7/analysis/rule/20261119_103025; report results/v0.10/a7/analysis/report/20261119_103419 |
+| Main-text tables and figures (writing phase) | hv2bench/scripts/paper_v11.py, launcher scripts/v11_paper.sh; outputs results/v0.11/paper/{mt1, mt2, mt3, mf2, mf4, mf5}/<timestamp>/; map in docs/paper_assets.md §13 |
 | Backup of results/, runs/, PREREGISTRATION.md | scripts/backup_outputs.py; run runs/20261118_095306_backup_outputs: 8,754 files, 107.7 GB (incl. all 335 model files, 104.4 GB) in D:Backup_Pathhv2bench_20261118, manifest MANIFEST.sha256 there, read-back verified (0 mismatches). **Same physical disk as the project (disk 0, D:), so not a real backup**; C: is disk 2. **Second copy on C: (disk 2, a different physical disk):** run runs/20261118_105901_backup_outputs_C, 8,761 files, 107.7 GB incl. all 335 model files, C:\Backup_hv2bench\MANIFEST.sha256, read-back verified (0 mismatches); its manifest equals the D: manifest for all 8,754 shared files except runs/RUNS.md (rows appended in between) |
 | Licence confirmations | docs/DATA_LICENCES.md |
 | A3 code | hv2bench/scripts/run_v08_a3.py (fits), analysis_v08_a3.py (A3.0–A3.4), analysis_v08_a3b.py (budget, A3.5, E_Lob), analysis_v08_a37.py (A3.7), analysis_v08_a4.py (A4; results in results/v0.8/a4/); launchers scripts/v08_a3*.sh, v08_a4.sh |
