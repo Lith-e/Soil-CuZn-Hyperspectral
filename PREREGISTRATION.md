@@ -2361,3 +2361,28 @@ Added after the A7 permuted-label check and before the real A7 analysis. The A7.
    the rule.
 3. **Any "success" or "pass" statement in the paper** names the over-covered cells and gives the interval score next
    to it.
+
+### A7 outcome (note added 2026-11-19, after the A7 run; additions only, nothing above is changed)
+
+Runs: analysis `runs/20261119_103021_v10_a7_rule` (code c007c4e; outputs `results/v0.10/a7/analysis/rule/20261119_103025`);
+reporting-note items `runs/20261119_103417_v10_a7_report` (script `hv2bench/scripts/report_v10_a7.py`, commit d2def40;
+outputs `results/v0.10/a7/analysis/report/20261119_103419`).
+
+Registered verdict: A7a partial, A7b partial; no success claimed.
+
+- A7a passes both one-pixel cells (over-covered in all folds; interval score 1.06-1.10x reference) and fails both
+  full-mask cells on width (c) only: held-out width 1.42x (Cu) and 1.70x (Zn) reference; coverage 0.937-0.990 in all
+  folds; interval score 1.13-1.19x.
+- A7b passes both one-pixel cells (no over-covered folds; width 0.82-0.94x; interval score 0.92-0.97x) and fails both
+  full-mask cells on coverage (a, b: 0/4): 0.764-0.871, below the reference.
+- Worst held-out fold: soil 3 in 7 of 8 cells.
+- Reporting note (c007c4e) applied: A7a's one-pixel passes are over-covered.
+- Comparators (diagnostic, not ruled): registered M1 meets the rule in 3 cells on wet copies but under-covers
+  as-observed one-pixel plots (Cu 0.886, Zn 0.840) and uses the not-validated index I_P.
+- MARMIT-only sensitivity: A7a_M passes 3 of 4 cells (fails Zn full-mask width, 1.37x); A7b_M same pattern as A7b.
+- I_S2 secondary (descriptive, direction stated in advance): Zn full-mask wettest quintile 0.848 [0.803, 0.887], in
+  the predicted direction; Cu full-mask flat (0.900 [0.861, 0.932]); one-pixel bins n = 74-75, inconclusive.
+
+Reading: a coverage-width trade-off. A7a restores coverage at a width cost in the full-mask group; A7b removes
+one-pixel over-coverage without cost but does not repair the full-mask group. Analysis phase closed; no further
+amendments planned.
