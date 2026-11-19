@@ -279,13 +279,13 @@ change to any analysis). Main-text IDs carry the prefix M- to avoid clashing wit
 |---|---|---|---|
 | M-T1 | Benchmark, condensed: B row + 15 configurations; Cu, Zn nMSE, score, significance marks, Friedman mean ranks | runs/20261031_150634_phase0_final (T1); runs/20261114_104813_posthoc_friedman_phase0 (T54); results/v0.8/a3/analysis/tables/20261112_155401 (T38) | **made**: results/v0.11/paper/mt1/20261119_230050 (run 20261119_230041_v11_paper_mt1) |
 | M-T2 | Coverage under moisture, 90%, element × S2 group × {plain CV+, reference, M1 with I_S2 on W_s, registered M1, A7a, A7b}: as observed; held-out-soil fold range; K-M range; width / ref; interval score / ref; over-covered marks; A7.6 cell verdict | results/v0.10/a7/analysis/report/20261119_103419 (T62); results/v0.10/a7/analysis/rule/20261119_103025 (T61) | **made**: results/v0.11/paper/mt2/20261119_230052 (run 20261119_230050_v11_paper_mt2) |
-| M-T3 | Registered improvement attempts and ceiling tests, incl. A7a / A7b "partial"; T24 and T28 rows, T27 exploratory row, T55 not registered | T24, T28, T33, T34, T56, T58 (+ T59), T61, T55, T27 | **made**: results/v0.11/paper/mt3/20261119_230228 (run 20261119_230227_v11_paper_mt3; first run 20261119_230053 superseded: `|` broke the markdown table) |
-| M-T4 | A4 Shapley split (table) | T51 | exists (table.md, table_m4.csv, table_lob23.csv); condensing not done |
-| M-F1 | Study overview diagram | none (drawn) | to make |
-| M-F2 | (a) dry vs wet spectra of one plot: MARMIT m1–m7, K-M k1–k4, Lobell transfer (16 copies); (b) MARMIT fit error by moisture level | T29, T30, T43; models / units of B r0f1 | **made**: results/v0.11/paper/mf2/20261119_230231 (run 20261119_230229_v11_paper_mf2; first run 20261119_230111 superseded: legends over the spectra) |
-| M-F3 | Hero: coverage vs held-out moisture level, by S2 group and method | T61 (hero_coverage_vs_level.png) | exists (PNG, 150 dpi, title inside; restyle to the IEEE format not done) |
+| M-T3 | Registered improvement attempts and ceiling tests, incl. A7a / A7b "partial"; T24 and T28 rows, T27 exploratory row, T55 not registered; descriptive row names, internal ID in the last column, status legend | T24, T28, T33, T34, T56, T58 (+ T59), T61, T55, T27 | **made**: results/v0.11/paper/mt3/20261119_231259 (run 20261119_231258_v11_paper_mt3; earlier runs 20261119_230053, 20261119_230227 superseded) |
+| M-T4 | A4 Shapley split, condensed: shares of VIS, SWIR-1, S2-VNIR (share ≥ 10% in any column) + "other three" + whole-spectrum Δ nMSE; Cu, Zn × MARMIT m4, Lobell 23 vol%; all test plots | T51 | **made**: results/v0.11/paper/mt4/20261119_231302 (run 20261119_231300_v11_paper_mt4); full table T51 to the supplement |
+| M-F1 | Study overview diagram: Data → Model B → Moisture copies → Intervals → Evaluation → Outputs; pre-registration strip (9 tags, names and dates from git) | none (design figure) | **made**: results/v0.11/paper/mf1/20261119_231410 (run 20261119_231409_v11_paper_mf1; first run 20261119_231302 superseded) |
+| M-F2 | (a) dry vs wet spectra of one plot: MARMIT m1–m7, K-M k1–k4, Lobell transfer (16 copies); (b) MARMIT fit error by moisture level | T29, T30, T43; models / units of B r0f1 | **made**: results/v0.11/paper/mf2/20261119_231307 (run 20261119_231305_v11_paper_mf2; earlier runs 20261119_230111, 20261119_230229 superseded, layout only) |
+| M-F3 | Hero: coverage vs held-out moisture level, by S2 group and method (plain CV+, reference, M1 with I_S2, A7a, A7b) | T61 (coverage_cells.csv; aggregation of analysis_v10_a7.hero) | **made** (restyled, 7.16 in, no title, colours / markers as M-F4): results/v0.11/paper/mf3/20261119_231413 (run 20261119_231412_v11_paper_mf3; first run 20261119_231338 superseded) |
 | M-F4 | Coverage vs relative width per method × S2 group (× element), held-out soil; median and fold range | T62 (fold_table.csv) | **made**: results/v0.11/paper/mf4/20261119_230304 (run 20261119_230302_v11_paper_mf4; first run 20261119_230103 superseded: line labels added) |
-| M-F5 | Reference coverage by I_S2 quintile per S2 group (A7.7, descriptive) | T61 (secondary_is2_quintiles.csv) | **made**: results/v0.11/paper/mf5/20261119_230306 (run 20261119_230305_v11_paper_mf5; first run 20261119_230108 superseded: axis labels overlapped) |
+| M-F5 | Reference coverage by I_S2 quintile per S2 group (A7.7, descriptive) | T61 (secondary_is2_quintiles.csv) | **made**: results/v0.11/paper/mf5/20261119_231342 (run 20261119_231341_v11_paper_mf5; earlier runs 20261119_230108, 20261119_230305 superseded, layout only) |
 | M-F6 | Sampling-budget curve of B | F15 (T42) | exists |
 
 Figure format: vector PDF + PNG 300 dpi, 7.16 in (M-F2, M-F4) and 3.5 in (M-F5) wide, 8 pt, no titles inside.
@@ -305,3 +305,15 @@ Figure format: vector PDF + PNG 300 dpi, 7.16 in (M-F2, M-F4) and 3.5 in (M-F5) 
 |---|---|---|---|---|---|
 | T61 | A7 rule: coverage per cell, fold and level; pass map; width ratio; I_S2 quintiles; hero figure | table + figure | results/v0.10/a7/analysis/rule/20261119_103025/table.md (pass_map.csv, fold_coverage.csv, coverage_cells.csv, secondary_is2_quintiles.csv, hero_coverage_vs_level.png) | 20261119_103021_v10_a7_rule | final |
 | T62 | A7 reporting-note items: interval score / ref, width / as-observed ref, over-covered folds, worst fold | table | results/v0.10/a7/analysis/report/20261119_103419/report.md (cell_summary.csv, fold_table.csv) | 20261119_103417_v10_a7_report | final |
+
+### 13.5 Second round (19 Nov 2026, user's instruction "Fixes and the remaining main-text items")
+
+- M-T3: rows renamed descriptively (e.g. "Concept-bottleneck model", "MARMIT augmentation pilot", "Remove SWIR-1",
+  "Within-plot S2 statistics", "Moisture-robust conformal: max score over states / spread in the scale"); the
+  internal ID (E4 v1, A2.8, A5 F1, A6 G1, A7a, ...) with the asset ID is the last column; registered status words kept;
+  legend: NOT MET / NOT SUPPORTED / NOT SUCCESS = registered rule not met; FLATTENED = learning-curve criterion;
+  PARTIAL = rule met in some cells only; EXPLORATORY = no registered rule or verdict.
+- M-T4 rule for "top zones" (set before looking at the table output, fixed in code): a band group is shown if its share
+  is ≥ 10% in at least one of the four columns (Cu / Zn × MARMIT m4 / Lobell 23 vol%), the rest pooled. Result: VIS,
+  SWIR-1, S2-VNIR shown; NIR, SWIR-2, S2-SWIR pooled. Full A4 table (T51; per S2 group, per soil) to the supplement.
+- M-F1, M-F3 made; M-F2 and M-F5 layout fixed. All main-text items of §13.2 now exist.

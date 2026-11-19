@@ -333,6 +333,14 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     (ii) M-F1 (overview diagram) not made; M-F3 hero exists only as a 150 dpi PNG with a title inside (restyle?);
     M-T4 not condensed. (iii) Palette check: the dataviz validator needs Node.js, which is not installed; series
     also carry distinct markers. Next: the user's review of the six items, then the paper skeleton.
+17. **Writing phase, second round (19 Nov 2026; saved outputs only).** Code cdc621c and b50e3a5 (committed before
+    the runs): M-T3 descriptive row names + ID column + status legend; new stages mt4 (M-T4, A4 Shapley condensed:
+    groups with share >= 10% in any column = VIS, SWIR-1, S2-VNIR), mf3 (M-F3 hero restyled at 7.16 in, colours as
+    M-F4), mf1 (M-F1 overview diagram; tags read from git); M-F2 and M-F5 layout fixes. Current outputs:
+    results/v0.11/paper/{mt3/20261119_231259, mt4/20261119_231302, mf1/20261119_231410, mf2/20261119_231307,
+    mf3/20261119_231413, mf5/20261119_231342}; superseded first attempts marked in runs/RUNS.md. All main-text items
+    of docs/paper_assets.md §13.2 now exist. M-F2 check again 1.8e-15 mg/kg. Open: item 16 (i) (Lobell transfer
+    copies in M-F2 a). Next: the paper skeleton.
 
 ## 7. Where things live
 
@@ -360,7 +368,7 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
 | A7 feasibility check (read-only) | hv2bench/scripts/check_a7_inputs.py; table in runs/20261118_095030_a7_feasibility_check/results/table.md |
 | A7 draft (uncommitted) | docs/A7_DRAFT.md |
 | A7 code and outputs | hv2bench/scripts/run_v10_a7.py (pre-step), analysis_v10_a7.py (rule), report_v10_a7.py (reporting note items); pre-step outputs results/v0.10/a7/{p0_checks, lob_cal_units, test_copy_units}; rule results/v0.10/a7/analysis/rule/20261119_103025; report results/v0.10/a7/analysis/report/20261119_103419 |
-| Main-text tables and figures (writing phase) | hv2bench/scripts/paper_v11.py, launcher scripts/v11_paper.sh; outputs results/v0.11/paper/{mt1, mt2, mt3, mf2, mf4, mf5}/<timestamp>/; map in docs/paper_assets.md §13 |
+| Main-text tables and figures (writing phase) | hv2bench/scripts/paper_v11.py, launcher scripts/v11_paper.sh; outputs results/v0.11/paper/{mt1, mt2, mt3, mt4, mf1, mf2, mf3, mf4, mf5}/<timestamp>/; map in docs/paper_assets.md §13 |
 | Backup of results/, runs/, PREREGISTRATION.md | scripts/backup_outputs.py; run runs/20261118_095306_backup_outputs: 8,754 files, 107.7 GB (incl. all 335 model files, 104.4 GB) in D:Backup_Pathhv2bench_20261118, manifest MANIFEST.sha256 there, read-back verified (0 mismatches). **Same physical disk as the project (disk 0, D:), so not a real backup**; C: is disk 2. **Second copy on C: (disk 2, a different physical disk):** run runs/20261118_105901_backup_outputs_C, 8,761 files, 107.7 GB incl. all 335 model files, C:\Backup_hv2bench\MANIFEST.sha256, read-back verified (0 mismatches); its manifest equals the D: manifest for all 8,754 shared files except runs/RUNS.md (rows appended in between) |
 | Licence confirmations | docs/DATA_LICENCES.md |
 | A3 code | hv2bench/scripts/run_v08_a3.py (fits), analysis_v08_a3.py (A3.0–A3.4), analysis_v08_a3b.py (budget, A3.5, E_Lob), analysis_v08_a37.py (A3.7), analysis_v08_a4.py (A4; results in results/v0.8/a4/); launchers scripts/v08_a3*.sh, v08_a4.sh |
