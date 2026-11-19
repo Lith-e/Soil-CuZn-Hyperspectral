@@ -2395,3 +2395,9 @@ full-mask, A7b_M meets (a) in 3 of 4 folds and fails (b) 0/4; A7b meets (a) in 0
 Units note: the Lobell_2002 workbook ReadMe describes SMCv as gravimetric, while this file has used 'vol%'
 throughout. Levels and results are unchanged; the unit label is to be confirmed against Lobell & Asner (2002, SSSAJ,
 doi:10.2136/sssaj2002.7220) before the paper states it.
+
+### Units resolved (note added 2026-11-19; additions only, nothing above is changed)
+
+Units resolved (19 Nov): SMCv in Lobell_2002 is volumetric. The workbook ReadMe swaps
+the SMCv/SMCg descriptions; the Database sheet computes SMCg = SMCv x water density / bulk density
+(soil 3: 70/0.64 = 109.4), checked by analysis_v08_a3b.py:34. All 'vol%' labels stand.
