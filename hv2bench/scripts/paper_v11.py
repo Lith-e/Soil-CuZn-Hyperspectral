@@ -1,7 +1,16 @@
 #!/usr/bin/env python
 """v0.11 writing phase: main-text tables and figures from SAVED outputs only (no fit, no new analysis).
 
-    python paper_v11.py --stage mt1|mt2|mt3|mf2|mf4|mf5 --out results/v0.11/paper
+    python paper_v11.py --stage mt1|mt2|mt3|mt4|mf1|mf2|mf3|mf4|mf5 --out results/v0.11/paper
+
+Added 19 Nov 2026 (second instruction):
+  mt4  M-T4 A4 Shapley split, condensed: shares by band group, all test plots, Cu and Zn, MARMIT m4 and Lobell 23 vol%,
+       from results/v0.8/a4/analysis/shapley/20261113_115607/shapley_mean.csv. Groups shown by a fixed rule: share >= 10%
+       in at least one of the four columns; the rest pooled as "Other three". Full table to the supplement.
+  mf3  M-F3 hero restyled: the data and aggregation of analysis_v10_a7.hero (coverage_cells.csv, held-out soil, mean over
+       the 4 soils per level), IEEE width, no title, colours / markers as M-F4.
+  mf1  M-F1 overview diagram (no data): six boxes left to right and a pre-registration strip; tag names and dates read
+       from git (git for-each-ref refs/tags/prereg-v1*).
 
 Each stage writes results/v0.11/paper/<stage>/<YYYYmmdd_HHMMSS>/ with the table (csv, md, tex) or the figure (vector PDF
 and PNG at 300 dpi), and a meta.json naming every source folder / file and the git state. Decisions of 19 Nov 2026 are
@@ -276,20 +285,20 @@ def stage_mt2(an):
 def stage_mt3(an):
     rows = []
 
-    def add(attempt, where, rule, result, status, asset):
-        rows.append({"Attempt": attempt, "Registered": where, "Rule": rule, "Result": result, "Status": status,
-                     "Full table": asset})
+    def add(attempt, where, rule, result, status, asset, ident):
+        rows.append({"Attempt": attempt, "Rule": rule, "Result": result, "Status": status, "Registered": where,
+                     "ID (full table)": f"{ident} ({asset})"})
 
     # E4 variant 1 bottleneck (T24): NI rule item 2; verdict A2.1 (PREREGISTRATION.md 249-254): no κ non-inferior
     bn = pd.read_csv(BOTTLENECK)
     if bn.non_inferior.any():
         stop("bottleneck: some κ is non-inferior, the A2.1 verdict says none")
     k5 = bn[(bn.variant == "a") & (bn.kappa == 0.5)].set_index("element")
-    add("E4 v1: concept bottleneck (OM_vis)", "items 2, 7; verdict A2.1",
+    add("Concept-bottleneck model", "items 2, 7; verdict A2.1",
         "non-inferior: one-sided 95% NB upper bound of Δ nMSE < 0.02, Cu and Zn",
         f"best κ 0.5: Δ Cu {k5.mean_diff['Cu']:+.3f} (UB {k5.ni_upper95['Cu']:+.3f}), "
         f"Zn {k5.mean_diff['Zn']:+.3f} (UB {k5.ni_upper95['Zn']:+.3f}); no κ non-inferior",
-        "NOT MET", "T24")
+        "NOT MET", "T24", "E4 v1")
     # item-9 hypotheses (T28)
     hy = pd.read_csv(HYPOTHESES)
     tested = hy[hy.D.notna()]
@@ -297,20 +306,20 @@ def stage_mt3(an):
     mo = tested[tested.hypothesis.str.startswith("moisture")].set_index("simple_fix").D
     if sup != 1 or not (mo > 0.02).all():
         stop("item-9 hypotheses differ from A2.1 (1 supported; moisture worse than both simple fixes)")
-    add("E4 v1: robustness hypotheses", "item 9; verdict A2.1",
+    add("Robustness hypotheses (bottleneck vs simple fixes)", "item 9; verdict A2.1",
         "tie band |D| ≤ 0.02 in six-element score vs SG derivative and CLR",
         f"{sup} of {len(tested)} tested comparisons as predicted; moisture: D {mo['winner_sgd1']:+.3f} vs SG, "
-        f"{mo['winner_clr']:+.3f} vs CLR (worse, 'better' predicted)", "NOT SUPPORTED", "T28")
+        f"{mo['winner_clr']:+.3f} vs CLR (worse, 'better' predicted)", "NOT SUPPORTED", "T28", "E4 v1, item 9")
     # E4 variant 2 pilot (T33)
     res = json.loads((A2 / "results.json").read_text(encoding="utf-8"))
     ps = pd.read_csv(A2 / "pilot_summary.csv").set_index("model")
     prop = res["pilot"]["proposed"]
     if res["pilot"]["success"]:
         stop("A2 pilot success flag is true; the A2 outcome says NOT SUCCESS")
-    add("E4 v2: MARMIT-EPO pilot (repeat 0)", "A2.5; outcome A2",
+    add("MARMIT augmentation pilot (repeat 0)", "A2.5; outcome A2",
         "(a) accuracy within +0.02, (b) held-out moisture loss −40%, (c) D < −0.02 vs winner + CLR",
         f"selected '{prop.replace('_', ' ')}': ΔCu {ps.d_Cu[prop]:+.3f}, ΔZn {ps.d_Zn[prop]:+.3f}; "
-        f"loss −{100 * ps.reduction[prop]:.1f}% (< 40%); D {ps.D_vs_clr[prop]:+.3f}", "NOT SUCCESS", "T33")
+        f"loss −{100 * ps.reduction[prop]:.1f}% (< 40%); D {ps.D_vs_clr[prop]:+.3f}", "NOT SUCCESS", "T33", "E4 v2, A2.5")
     # A2.8 learning curve (T34): flattened if |mean d| ≤ 0.02, d = nMSE(0.8) − nMSE(1.0)
     lc = pd.read_csv(A2 / "a28_folds.csv")
     piv = {t: lc.pivot(index="fold", columns="fraction", values=t) for t in EL}
@@ -318,13 +327,13 @@ def stage_mt3(an):
     flat = {t: abs(d[t].mean()) <= 0.02 for t in EL}
     if not all(flat.values()):
         stop("A2.8: not flattened, the A2 outcome says flattened")
-    add("Ceiling: learning curve", "A2.8; outcome A2",
+    add("Learning curve (ceiling)", "A2.8; outcome A2",
         "flattened if |mean nMSE(0.8 n) − nMSE(n)| ≤ 0.02",
         f"Cu {d['Cu'].mean():+.3f} ± {d['Cu'].std(ddof=1):.3f}, Zn {d['Zn'].mean():+.3f} ± {d['Zn'].std(ddof=1):.3f}",
-        "FLATTENED", "T34")
+        "FLATTENED", "T34", "A2.8")
     # A5 (T56)
     a5 = pd.read_csv(A5_RULE)
-    for cand, label in (("F1", "A5 F1: no SWIR-1 (148 bands)"), ("F2", "A5 F2: block PCA")):
+    for cand, label in (("F1", "Remove SWIR-1 (148 PRISMA bands)"), ("F2", "Block PCA (3 SWIR-1 + 17 other components)")):
         q = a5[a5.candidate == cand].set_index("element")
         met = bool((q.a_met & q.b_met & q.c_met).all())
         if met:
@@ -332,10 +341,10 @@ def stage_mt3(an):
         add(label, "A5.3; outcome A5",
             "accuracy UB ≤ +0.02 and R ≥ 0.25 with NB interval < 0 on E_KM and E_Lob, Cu and Zn",
             f"Cu acc. UB {q.acc_upper1['Cu']:+.3f}, R_Lob {q.D_Lob_R['Cu']:.2f}; "
-            f"Zn R_KM {q.D_KM_R['Zn']:.2f}, R_Lob {q.D_Lob_R['Zn']:.2f}", "NOT MET", "T56")
+            f"Zn R_KM {q.D_KM_R['Zn']:.2f}, R_Lob {q.D_Lob_R['Zn']:.2f}", "NOT MET", "T56", f"A5 {cand}")
     # A6 (T58)
     a6 = pd.read_csv(A6_RULE)
-    for cand, label in (("G1", "A6 G1: S2 soil-pixel statistics"), ("G2", "A6 G2: S2 non-soil context")):
+    for cand, label in (("G1", "Within-plot S2 statistics (SD, quartiles)"), ("G2", "S2 non-soil context")):
         q = a6[a6.candidate == cand].set_index("element")
         if q.path_met.any():
             stop(f"A6 {cand} met; the A6 outcome says NOT MET")
@@ -344,7 +353,7 @@ def stage_mt3(an):
             "Δ nMSE ≤ −0.02 with 95% NB interval < 0 (Holm), other element UB ≤ +0.01",
             f"Δ Cu {q['diff']['Cu']:+.3f} [{q.lo['Cu']:+.3f}, {q.hi['Cu']:+.3f}], "
             f"Zn {q['diff']['Zn']:+.3f} [{q.lo['Zn']:+.3f}, {q.hi['Zn']:+.3f}]{extra}",
-            "NOT MET" + (" (not evaluable as intended)" if cand == "G2" else ""), "T58" + (", T59" if cand == "G2" else ""))
+            "NOT MET" + (" (not evaluable as intended)" if cand == "G2" else ""), "T58" + (", T59" if cand == "G2" else ""), f"A6 {cand}")
     # A7 (rule pass map)
     pm = pd.read_csv(A7_RULE / "pass_map.csv")
     for m in ("A7a", "A7b"):
@@ -356,21 +365,24 @@ def stage_mt3(an):
         fail = q[~q.cell_pass]
         why = "; ".join(f"{r.element} {S2_NAME[r.g_s2]} fails " + ", ".join(k for k in "abc" if not r[k])
                         for _, r in fail.iterrows())
-        add(f"A7: {M_NAME[m]}", "A7.6; outcome A7",
+        add("Moisture-robust conformal: " + {"A7a": "max score over states", "A7b": "spread in the scale"}[m],
+            "A7.6; outcome A7",
             "per cell: held-out-soil and K-M coverage CI ∋ 0.90 or above in ≥ 3/4 folds; width ≤ 1.25 × ref; all 4 cells",
-            f"{n}/4 cells pass (one-pixel); {why}", status, "M-T2")
+            f"{n}/4 cells pass (one-pixel); {why}", status, "M-T2", m)
     # not registered
     orc = pd.read_csv(ORACLE).set_index(["element", "subset"])
-    add("Ceiling: multi-element oracle (true B, Fe, S, Mn labels)", "not registered",
+    add("Multi-element oracle (true B, Fe, S, Mn labels; ceiling)", "not registered",
         "descriptive, no test",
         f"oracle nMSE Cu {orc.nmse_oracle_mean[('Cu', 'all')]:.3f} vs B {orc.nmse_B_mean[('Cu', 'all')]:.3f}; "
         f"Zn {orc.nmse_oracle_mean[('Zn', 'all')]:.3f} vs B {orc.nmse_B_mean[('Zn', 'all')]:.3f}",
-        "EXPLORATORY", "T55")
+        "EXPLORATORY", "T55", "diagnostic 14 Nov")
     add("Simple-fix transforms and proxies as features (SNV, CR, SG, CLR)", "item 8 (parameters only)",
-        "no verdict recorded in PREREGISTRATION.md", "see supplement", "EXPLORATORY", "T27 (supplement)")
+        "no verdict recorded in PREREGISTRATION.md", "see supplement", "EXPLORATORY", "T27, supplement", "v0.4 Task 3")
     D = pd.DataFrame(rows)
     D.to_csv(an / "table_mt3.csv", index=False)
-    note = ("Registered = the PREREGISTRATION.md item or amendment that fixed the rule before the run, and the note that "
+    note = ("Status: NOT MET / NOT SUPPORTED / NOT SUCCESS = registered rule not met; FLATTENED = learning-curve "
+            "criterion (registered); PARTIAL = rule met in some cells only; EXPLORATORY = no registered rule or verdict. "
+            "Registered = the PREREGISTRATION.md item or amendment that fixed the rule before the run, and the note that "
             "records the verdict. NB = Nadeau–Bengio corrected t (n_test/n_train = 0.25); UB = one-sided 95% upper "
             "bound; Δ = candidate − comparator (nMSE, > 0 worse); R = relative reduction of the moisture damage D. "
             "15 grouped folds unless stated (E4 v1 robustness and the A2 pilot: repeat 0, 5 folds). T27 parameters are "
@@ -378,7 +390,7 @@ def stage_mt3(an):
             "docs/paper_assets.md.")
     (an / "table_mt3.md").write_text("# M-T3 Registered improvement attempts and ceiling tests\n\n" + md_table(D)
                                      + "\n\n" + note + "\n", encoding="utf-8")
-    (an / "table_mt3.tex").write_text(tex_table(D, "p{2.6cm}p{1.6cm}p{3.6cm}p{4.6cm}p{1.6cm}l", note),
+    (an / "table_mt3.tex").write_text(tex_table(D, "p{2.8cm}p{3.4cm}p{4.4cm}p{1.6cm}p{1.6cm}p{1.6cm}", note),
                                       encoding="utf-8")
     return {"sources": [rel(BOTTLENECK), rel(HYPOTHESES), rel(A2 / "results.json"), rel(A2 / "pilot_summary.csv"),
                         rel(A2 / "a28_folds.csv"), rel(A5_RULE), rel(A6_RULE), rel(A7_RULE / "pass_map.csv"),
@@ -461,7 +473,7 @@ def stage_mf2(an, args):
             ax.plot(wl, y(spectra[lab]), color=c, lw=0.9,
                     label=lab.split(" ", 1)[1] if k in (0, len(labels) - 1) else None)
         ax.set_xlim(400, 2500)
-        ax.set_ylim(0, 0.37)
+        ax.set_ylim(0, 0.41)
         ax.set_xlabel("Wavelength (nm)")
         ax.text(0.03, 0.97, name, transform=ax.transAxes, va="top", fontsize=7.5)
         ax.legend(frameon=False, loc="lower center", ncol=3, handlelength=1.2, columnspacing=0.8, handletextpad=0.4,
@@ -565,7 +577,7 @@ def stage_mf5(an):
     if len(Q) != 20 or (Q.repeats != 3).any():
         stop("secondary_is2_quintiles.csv: expected 20 rows with 3 repeats")
     plt = mpl()
-    fig, axes = plt.subplots(1, 2, figsize=(COL1, 2.3), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(COL1, 2.5), sharey=True, layout="constrained")
     for a, t in enumerate(EL):
         ax = axes[a]
         ax.axhline(NOM, color="#6b6a64", lw=0.8, ls="--", zorder=1)
@@ -577,18 +589,189 @@ def stage_mf5(an):
                         label=f"{S2_NAME[g]} (n ≈ {int(round(q.n.mean()))}/bin)")
         ax.set_xticks([1, 2, 3, 4, 5])
         ax.text(0.03, 0.04, f"({'ab'[a]}) {t}", transform=ax.transAxes, fontsize=7.5)
-    fig.supxlabel("I_S2 quintile within S2 group (1 = driest, 5 = wettest)", fontsize=8, y=0.02)
+    fig.supxlabel("I_S2 quintile within S2 group (1 = driest, 5 = wettest)", fontsize=8)
     axes[0].set_ylabel("90% coverage (reference)")
     h, lab = axes[0].get_legend_handles_labels()
-    fig.legend(h, lab, ncol=1, frameon=False, loc="upper center", bbox_to_anchor=(0.55, 1.12))
-    fig.tight_layout(rect=(0, 0, 1, 0.92))
+    fig.legend(h, lab, ncol=1, frameon=False, loc="outside upper center")
     files = save_fig(fig, an, "fig_mf5_is2_quintiles")
     plt.close(fig)
     return {"sources": [rel(A7_RULE / "secondary_is2_quintiles.csv")], "figure": files,
             "summary": "M-F5: reference coverage by I_S2 quintile, 2 S2 groups x Cu, Zn (CP 95%)"}
 
 
-STAGES = {"mt1": stage_mt1, "mt2": stage_mt2, "mt3": stage_mt3, "mf2": stage_mf2, "mf4": stage_mf4, "mf5": stage_mf5}
+# ============================================================================ M-F3 (hero, restyled)
+HERO = ("cvplus", "ref", "M1_IS2_W", "A7a", "A7b")      # as analysis_v10_a7.HERO (A7.8)
+
+
+def stage_mf3(an):
+    """Same data and aggregation as analysis_v10_a7.hero (coverage_cells.csv, set 'heldout', mean over the 4 soils per
+    moisture level); restyled: IEEE width, no title, colours and markers per method as M-F4."""
+    C = pd.read_csv(A7_RULE / "coverage_cells.csv")
+    d = C[(C.set == "heldout") & C.method.isin(HERO)].copy()
+    d["smc"] = d.level.str.split("v").str[1].astype(int)
+    if len(d) != len(HERO) * 2 * 2 * 4 * 4:
+        stop(f"coverage_cells: {len(d)} held-out rows for the hero methods, expected {len(HERO) * 64}")
+    plt = mpl()
+    fig, axes = plt.subplots(2, 2, figsize=(COL2, 4.4), sharex=True, sharey=True, layout="constrained")
+    rows = []
+    for a, t in enumerate(EL):
+        for c, g in enumerate(S2_ORDER):
+            ax = axes[a, c]
+            ax.axhline(NOM, color="#6b6a64", lw=0.8, ls="--", zorder=1)
+            for m in HERO:
+                k = M_ORDER.index(m)
+                q = d[(d.element == t) & (d.g_s2 == g) & (d.method == m)].groupby("smc").coverage.agg(["mean", "count"])
+                if (q["count"] != 4).any():
+                    stop(f"{m} {t} {g}: a moisture level has {q['count'].tolist()} soils, expected 4")
+                ax.plot(q.index, q["mean"], marker=MARKERS[k], color=SERIES[k], ms=5, mec="white", mew=0.6, lw=1.2,
+                        label=M_SHORT[m], zorder=3)
+                rows += [{"element": t, "g_s2": g, "method": m, "smc": i, "coverage_mean_4_soils": v}
+                         for i, v in q["mean"].items()]
+            ax.set_xticks([5, 9, 16, 23])
+            ax.text(0.02, 0.04, f"({'abcd'[2 * a + c]}) {t}, {S2_NAME[g]}", transform=ax.transAxes, fontsize=7.5)
+            if a == 1:
+                ax.set_xlabel("Moisture level of the held-out soil (vol%)")
+            if c == 0:
+                ax.set_ylabel("90% coverage, held-out soil")
+    axes[0, 0].text(23.3, NOM + 0.004, "nominal 0.90", fontsize=6.5, color="#6b6a64", ha="right", va="bottom")
+    h, lab = axes[0, 0].get_legend_handles_labels()
+    fig.legend(h, lab, ncol=len(HERO), frameon=False, loc="outside upper center", handletextpad=0.3, columnspacing=1.2)
+    files = save_fig(fig, an, "fig_mf3_hero")
+    plt.close(fig)
+    pd.DataFrame(rows).to_csv(an / "fig_mf3_data.csv", index=False)
+    return {"sources": [rel(A7_RULE / "coverage_cells.csv")], "figure": files, "methods": HERO,
+            "summary": "M-F3: hero restyled (coverage vs held-out moisture level, 5 methods x 4 cells, mean of 4 soils)"}
+
+
+# ============================================================================ M-T4 (A4 Shapley, condensed)
+SHAPLEY = ROOT / "results/v0.8/a4/analysis/shapley/20261113_115607"
+# band groups of A4 (analysis_v08_a4.py:58) with the zone edges of A3.7 (reliance table 20261113_110119)
+GROUP_WL = {"VIS": "PRISMA 400–700 nm", "NIR": "PRISMA 700–1273 nm", "SWIR-1": "PRISMA 1273–1808 nm",
+            "SWIR-2": "PRISMA 2040–2500 nm", "S2-VNIR": "S2 B01–B09", "S2-SWIR": "S2 B11–B12"}
+TOP_SHARE = 10.0    # %: a group is shown if its share is >= 10% in at least one of the four columns
+
+
+def stage_mt4(an):
+    d = pd.read_csv(SHAPLEY / "shapley_mean.csv")
+    d = d[(d.subset == "all") & d.game.isin(["m4", "lob23"])]
+    cols = [("Cu", "m4"), ("Cu", "lob23"), ("Zn", "m4"), ("Zn", "lob23")]
+    name = {"m4": "MARMIT m4", "lob23": "Lobell 23 vol%"}
+    sh = {c: d[(d.element == c[0]) & (d.game == c[1])].set_index("group") for c in cols}
+    for c, q in sh.items():
+        if len(q) != 6 or abs(q.share.sum() - 100) > 1e-6:
+            stop(f"{c}: {len(q)} groups, shares sum to {q.share.sum()}")
+    t4 = pd.read_csv(SHAPLEY / "table_m4.csv")     # cross-check with the saved display table
+    chk = t4[(t4.Element == "Cu") & (t4.Plots == "all test plots") & (t4.Group == "SWIR-1")]["Share of the total change (%)"]
+    if abs(float(chk.iloc[0]) - round(sh[("Cu", "m4")].share["SWIR-1"], 1)) > 1e-9:
+        stop("shapley_mean.csv and table_m4.csv disagree")
+    groups = list(sh[cols[0]].index)
+    top = [g for g in groups if max(sh[c].share[g] for c in cols) >= TOP_SHARE]
+    rest = [g for g in groups if g not in top]
+    rows = []
+    for g in top:
+        rows.append({"Band group": g, "Range": GROUP_WL[g],
+                     **{f"{e}, {name[k]}": f"{sh[(e, k)].share[g]:.0f}%" for e, k in cols}})
+    rows.append({"Band group": "Other three", "Range": ", ".join(rest),
+                 **{f"{e}, {name[k]}": f"{sh[(e, k)].share[rest].sum():.0f}%" for e, k in cols}})
+    rows.append({"Band group": "Whole spectrum", "Range": "Δ nMSE, mean ± SD (15 folds)",
+                 **{f"{e}, {name[k]}": f"+{sh[(e, k)].vN.iloc[0]:.3f} ± {sh[(e, k)].vN_sd.iloc[0]:.3f}"
+                    for e, k in cols}})
+    D = pd.DataFrame(rows)
+    D.to_csv(an / "table_mt4.csv", index=False)
+    d[["game", "element", "group", "phi", "phi_sd", "share", "vN", "vN_sd"]].to_csv(
+        an / "table_mt4_full_all_plots.csv", index=False)
+    note = (f"A4 (exploratory, descriptive; tag prereg-v1-a4): exact Shapley split of the change in model B's nMSE when "
+            f"the whole spectrum is wetted, over six band groups (64 coalitions per fold, 15 grouped folds), all test "
+            f"plots. Share = the group's part of the total change in squared error, summed over folds (%); shares can be "
+            f"negative and sum to 100. MARMIT m4 = the registered primary game; Lobell 23 vol% = mean of the four "
+            f"soils' Lobell-transfer copies at 23 vol%. Groups shown: share ≥ {TOP_SHARE:.0f}% in at least one column; "
+            f"'Other three' = the sum of the remaining groups. Attribution is to input regions, not model features. "
+            f"Full table (per S2 group, per soil, Shapley values, fold ranges): supplement ({rel(SHAPLEY / 'table.md')}).")
+    (an / "table_mt4.md").write_text("# M-T4 Shapley split of the moisture effect (condensed)\n\n" + md_table(D)
+                                     + "\n\n" + note + "\n", encoding="utf-8")
+    (an / "table_mt4.tex").write_text(tex_table(D, "llllll", note), encoding="utf-8")
+    return {"sources": [rel(SHAPLEY / "shapley_mean.csv"), rel(SHAPLEY / "table_m4.csv")], "top_rule": TOP_SHARE,
+            "top_groups": top, "summary": f"M-T4: groups shown {top}; other three {rest}"}
+
+
+# ============================================================================ M-F1 (overview diagram, no data)
+TAG_TOPIC = {   # PREREGISTRATION.md headings / docs/HANDOFF.md §5
+    "prereg-v1": "plan, items 1–12", "prereg-v1-a1": "proxies, MARMIT, E4 v1", "prereg-v1-a2": "MARMIT-EPO pilot",
+    "prereg-v1-a3": "model B, moisture coverage", "prereg-v1-a3-elob": "E_Lob cell layout",
+    "prereg-v1-a4": "Shapley split", "prereg-v1-a5": "moisture-robust features", "prereg-v1-a6": "within-plot S2",
+    "prereg-v1-a7": "moisture-aware conformal"}
+BOXES = [  # header, body lines; counts: docs/HANDOFF.md §2 (1,876 plots; one-pixel = n_soil_s2 <= 2, data.py:89)
+    ("Data", ["HYPERVIEW2", "1,876 training plots", "PRISMA, 230 bands", "Sentinel-2, 12 bands", "Cu, Zn (Mehlich-3)",
+              "S2 groups:", "full-mask 1,502", "one-pixel 374"]),
+    ("Model B", ["leak-free benchmark:", "15 models, grouped", "5-fold × 3 repeats", "B = in-fold search,",
+                 "30 audit bands out,", "fixed for all", "moisture analyses"]),
+    ("Moisture copies", ["MARMIT m1–m7", "Kubelka–Munk k1–k4", "Lobell transfer:", "4 soils × 5, 9,", "16, 23 vol%"]),
+    ("Intervals (90%)", ["Mondrian by S2 group", "plain CV+", "reference", "M1 (I_S2;", "registered: I_P)", "A7a, A7b"]),
+    ("Evaluation", ["coverage by S2 group", "width / reference", "interval score", "leave-one-soil-out",
+                    "K-M held out", "I_S2 on real plots"]),
+    ("Outputs", ["coverage–width", "trade-off", "", "sampling budget"]),
+]
+
+
+def tags_from_git():
+    import subprocess
+    out = subprocess.run(["git", "for-each-ref", "--sort=creatordate", "--format=%(refname:short) %(creatordate:short)",
+                          "refs/tags/prereg-v1*"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    T = [ln.split() for ln in out.splitlines() if ln.strip()]
+    if [t for t, _ in T] != list(TAG_TOPIC):
+        stop(f"git tags {[t for t, _ in T]} differ from the expected list {list(TAG_TOPIC)}")
+    return T
+
+
+def stage_mf1(an):
+    from matplotlib.patches import FancyBboxPatch
+    plt = mpl()
+    plt.rcParams.update({"axes.grid": False})
+    W, H = COL2, 3.0
+    fig = plt.figure(figsize=(W, H))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, W)
+    ax.set_ylim(0, H)
+    ax.axis("off")
+    n, bw, m = len(BOXES), 1.0, 0.04
+    gap = (W - 2 * m - n * bw) / (n - 1)
+    y0, y1 = 1.12, 2.95
+    ink, face = "#1a1a19", "#f4f3ef"
+    for i, (head, body) in enumerate(BOXES):
+        x = m + i * (bw + gap)
+        ax.add_patch(FancyBboxPatch((x, y0), bw, y1 - y0, boxstyle="round,pad=0,rounding_size=0.05", fc=face, ec=ink,
+                                    lw=0.7))
+        ax.text(x + bw / 2, y1 - 0.08, head, ha="center", va="top", fontsize=7.5, fontweight="bold", color=ink)
+        ax.plot([x + 0.08, x + bw - 0.08], [y1 - 0.30, y1 - 0.30], color="#b5b3aa", lw=0.5)
+        ax.text(x + bw / 2, y1 - 0.38, "\n".join(body), ha="center", va="top", fontsize=6.3, color=ink,
+                linespacing=1.35)
+        if i < n - 1:
+            ax.annotate("", xy=(x + bw + gap - 0.01, (y0 + y1) / 2), xytext=(x + bw + 0.01, (y0 + y1) / 2),
+                        arrowprops=dict(arrowstyle="-|>", lw=0.9, color=ink, mutation_scale=8, shrinkA=0, shrinkB=0))
+    T = tags_from_git()                       # pre-registration strip
+    ly = 0.50
+    xs = np.linspace(m + 0.38, W - m - 0.38, len(T))
+    ax.plot([xs[0] - 0.2, xs[-1] + 0.2], [ly, ly], color=ink, lw=0.7)
+    ax.text(m, 1.00, "Pre-registration (git tags; amendments are additions only)", fontsize=6.5, color="#6b6a64",
+            va="center")
+    for k, ((tag, date), x) in enumerate(zip(T, xs)):
+        ax.plot([x, x], [ly - 0.05, ly + 0.05], color=ink, lw=0.7)
+        dd = pd.Timestamp(date).strftime("%d %b").lstrip("0")
+        up = k % 2 == 0
+        ax.text(x, ly + 0.08 if up else ly - 0.08, f"{tag}\n{dd}: {TAG_TOPIC[tag]}", ha="center",
+                va="bottom" if up else "top", fontsize=5.6, color=ink, linespacing=1.2)
+    fig.savefig(an / "fig_mf1_overview.pdf", bbox_inches=None)
+    fig.savefig(an / "fig_mf1_overview.png", dpi=300, bbox_inches=None)
+    plt.close(fig)
+    return {"sources": ["none (design figure); tags from git for-each-ref", "PREREGISTRATION.md headings (tag topics)",
+                        "docs/HANDOFF.md §2 (plot counts)"], "tags": T,
+            "figure": {"pdf": rel(an / "fig_mf1_overview.pdf"), "png": rel(an / "fig_mf1_overview.png"),
+                       "size_in": [W, H]},
+            "summary": f"M-F1: overview diagram, 6 boxes + {len(T)} pre-registration tags"}
+
+
+STAGES = {"mt1": stage_mt1, "mt2": stage_mt2, "mt3": stage_mt3, "mt4": stage_mt4, "mf1": stage_mf1, "mf2": stage_mf2,
+          "mf3": stage_mf3, "mf4": stage_mf4, "mf5": stage_mf5}
 
 
 def main():
