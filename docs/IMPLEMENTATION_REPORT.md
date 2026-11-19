@@ -1,9 +1,12 @@
 # hv2bench implementation report (read-only audit)
 
-First written 2026-11-14 from the code at commit `3457d8c`. **Updated 2026-11-17 from commit `993e582`** (the head
-of `main` and of `origin/main` before this update). Nothing was run, refitted or edited for this report or its
-update; only this file was changed. Every technical statement cites the code as `path/file.py:function (lines)`;
-line numbers refer to commit `993e582`. Labels:
+First written 2026-11-14 from the code at commit `3457d8c`; updated 2026-11-17 from commit `993e582`. **Updated
+again 2026-11-19 from commit `02938b0`** (the head of `main` and of `origin/main` before this update). Nothing was
+run, refitted or edited for this report or its updates; only this file was changed (two read-only loads of the
+Lobell index file and one read of the disk layout were made for §2.9 and §15.2). Every technical statement cites the
+code as `path/file.py:function (lines)`. No code file that existed at `993e582` has changed since: `git diff --stat
+993e582 02938b0` lists only new files and documents (verified, files). Line numbers of the earlier files therefore
+still refer to `993e582` and hold at `02938b0`; the new files are cited at `02938b0`. Labels:
 
 - **verified (code)**: read in the cited file.
 - **verified (data)**: checked on the cached files with a read-only load (no fit).
@@ -24,14 +27,33 @@ Where the documents and the code disagree, the difference is listed in section 1
 | Two new options of `HypeSpectralInFold` (block PCA; extra S2 columns) and four new functions in `data.py`; **model B's code path is unchanged** | 8d28899, 4a0fd71 | §4.5 |
 | `models_classical.py` lines after 314 moved (by +18 to +69 lines); every citation in §2–§4 and §12 updated | – | §3, §4, §12 |
 | Paper drafts `docs/paper/` (methods, spaces table, reference list) | 7ed33cc | §1.5, D19 |
-| Private GitHub remote since 16 Nov 2026; `main` and all eight tags pushed | – | §10.5, §15 |
+| Private GitHub remote since 16 Nov 2026; `main` and all eight tags pushed (nine since 18 Nov) | – | §10.5, §15 |
 | `runs/RUNS.md`: 31 rows added; line endings normalised to LF; failed rows marked "SUPERSEDED" | 8d28899, b7447a0 | D13 |
 | HANDOFF: A4 table path corrected; paper-assets triage | 993e582 | D3 |
 | §13: status column for every earlier item; new items D15–D19, S12–S14 | – | §13 |
 
+### Changes since 993e582 (17 Nov → 19 Nov 2026)
+
+| What | Commits | Where in this report |
+|---|---|---|
+| Documentation fixes of the audit items (D1, D2, D4, D10–D12, D15–D18 fixed; D19 marked) | 44cc9dc, f6cc7a2, 05a7adb | §13 |
+| A7 feasibility check (read-only; CASE B) | c2cff66 (script), 99516ec (record) | §9.7 |
+| Backups of `results/`, `runs/`, `PREREGISTRATION.md`: D: (same physical disk) and C: (second disk) | e8cdf45 (script), 99516ec, b1d684b (records) | §15.2 |
+| A7 registered (tag `prereg-v1-a7`), timed, coded, tested, pre-step run and checked, permuted-label check, reporting note, real run, report, outcome, clarification; **analysis phase closed** | 1070bbb, 0dc2199, 88d7509, 5e68f94, c007c4e, d2def40, b0626ed, 9bfd2b0; HANDOFF records 21b3494, ff0b75b, ddbf070, 71aacfb, 2eb8d90, 56ea38c, b5a452d | §0, §9.7 |
+| Lobell units resolved: `SMCv` is volumetric (the workbook ReadMe swaps the labels); Lobell soil identities | 7e8df98 (note); b5a452d (soil 3 in HANDOFF) | §2.9 |
+| Writing phase: decisions on the paper assets; main-text tables M-T1–M-T4 and figures M-F1–M-F5 made from saved outputs | d7f73de, e9b61cc, 7373a30, cdc621c, b50e3a5, 02938b0 | §9.8 |
+| New files: 7 scripts, 1 test, 1 launcher, 1 backup tool (no existing code file changed) | see §1.3–§1.5 | §1 |
+| §13: status update of 19 Nov; open-items list; new items D20, D21, S15 | – | §13 |
+
 ---
 
 ## 0. One-page summary
+
+**Status on 2026-11-19.** The **analysis phase is closed**: the plan (`prereg-v1`) and amendments A1–A7 are
+registered, run and recorded, and nothing registered is left to run (from the docs: PREREGISTRATION "A7 outcome",
+2365-2388, "Analysis phase closed; no further amendments planned"; HANDOFF §6 item 15). The **writing phase** started
+on 19 Nov 2026: the main-text tables and figures are made from saved outputs only, with no fit and no new analysis
+(§9.8). Model B stays the main model.
 
 **What the project estimates.** The amount of copper (Cu) and zinc (Zn) in farm soil, in mg/kg, for small field
 plots. The labels are laboratory values (Mehlich-3 extraction; from the docs).
@@ -62,6 +84,10 @@ intervals are when the soil is wet, and why. The steps are:
 6. Test two changes of B's PRISMA input designed to lower the moisture damage (A5: drop SWIR-1, or compress it
    separately), and two sets of extra Sentinel-2 columns from inside the plot for accuracy (A6). None met its
    registered rule, so B stays the main model (§9.5, §9.6).
+7. Test two interval methods that use each calibration plot's own wet copies (A7a: the worst score over its copies;
+   A7b: the spread of its predictions over its copies, added to the interval scale), judged on a soil left out of
+   the calibration (leave-one-soil-out over the four Lobell soils). Both are **partial**: each passes the two
+   one-pixel cells and fails the two full-mask cells, A7a on width and A7b on coverage (§9.7).
 
 ### Data flow
 
@@ -78,6 +104,10 @@ flowchart TD
   W --> E
   E --> H
   H --> I[Coverage and width tables]
+  F --> P[A7 pre-step: saved inner models predict<br/>Lobell copies of calibration plots and copies of test inputs]
+  P --> Q[A7a, A7b intervals<br/>leave-one-soil-out]
+  Q --> I
+  I --> R[Paper tables and figures<br/>results/v0.11/paper]
 ```
 
 ### Read this first
@@ -100,14 +130,19 @@ flowchart TD
 | Where the documents and the code disagree; the 0.891 trace | §13 |
 | What a term means | §14 |
 | Where the code is hosted and what is not pushed | §15.1 |
+| A7 (moisture-aware calibration per plot): design, runs, outcome | §9.7 |
+| The Lobell moisture unit (volumetric) and the four Lobell soils | §2.9 |
+| The paper's main-text tables and figures: scripts, run folders, checks | §9.8 |
+| Where each output lives | §1.6 |
+| Backups and which one is a real backup | §15.2 |
 
 ---
 
 ## 1. Repository map
 
-Legend: **core** = used by model B and the A3–A6 analyses; **phase** = used only by an earlier phase;
+Legend: **core** = used by model B and the A3–A7 analyses; **phase** = used only by an earlier phase;
 **legacy** = superseded or no longer called (list in §13.6); **diagnostic** = unregistered, exploratory.
-Files added since `3457d8c` are marked **(new)**.
+Files added since `3457d8c` are marked **(new)**; files added since `993e582` are marked **(new, 19 Nov)**.
 
 ### 1.1 Folders
 
@@ -118,11 +153,11 @@ Files added since `3457d8c` are marked **(new)**.
 | `hv2bench/tests/` | 14 test files (12 on synthetic data; `test_a5.py` and `test_a6.py` also read the real data and saved B outputs); run as plain scripts | yes |
 | `hv2bench/tools/` | synthetic-data generator | yes |
 | `scripts/` | run logger, downloads, dataset audits, Phase-0 report builders, launchers (`.sh`, `.ps1`) | yes |
-| `docs/` | HANDOFF.md, paper_assets.md, DATA_LICENCES.md, this report | yes |
+| `docs/` | HANDOFF.md, paper_assets.md, DATA_LICENCES.md, this report; **(new, 19 Nov)** `A7_DRAFT.md` (the A7 draft, committed unchanged in 1070bbb as its record) | yes |
 | `docs/paper/` **(new)** | draft Methods section, spaces table and reference to-do list (LaTeX, Markdown); no results | yes |
 | `reports/` | early dataset reports, amendment drafts, literature queries | yes |
 | `runs/` | one folder per logged run; only `RUNS.md` is in git | `RUNS.md` only |
-| `results/` | analysis outputs by version (`v0.4` … `v0.9`), fitted models, prediction units | no |
+| `results/` | analysis outputs by version (`v0.4` … `v0.11`; `v0.10` = A7, `v0.11` = paper tables and figures), fitted models, prediction units | no |
 | `data/` | raw datasets and cached features | no |
 
 Source for "in git": `.gitignore` (verified, files): `data/`, `results/`, `runs/*` except `runs/RUNS.md`, and every
@@ -182,6 +217,13 @@ Source for "in git": `.gitignore` (verified, files): `data/`, `results/`, `runs/
 | `run_v09_a6.py` **(new)** | A6 fits of G1 and G2: stages `test`, `check`, `fit` (30 full units, no inner fits) | core (A6) |
 | `analysis_v09_a6.py` **(new)** | A6 stage `rule` (A6.2 rule, A6.3 per S2 group, RFE counts of the new columns) | core (A6) |
 | `check_s2_mask_zeros.py` **(new)** | read-only count of masked and soil pixels that are exactly 0 in the raw S2 and PRISMA cubes (§2.7); no launcher, run through `scripts/run_hv2bench.py` | check (A6 outcome) |
+| `check_a7_inputs.py` **(new, 19 Nov)** | A7 feasibility: file lists, key names, shapes and plot IDs of B's saved units, calibration copies, Lobell units and model files; reads no prediction value and loads no model (`main (49-186)`; commit c2cff66) | check (A7) |
+| `time_a7_inference.py` **(new, 19 Nov)** | timing only: one inner model, 100 predictions, projection of the A7 pre-step wall time (`main (35-87)`; commit 0dc2199) | check (A7) |
+| `run_v10_a7.py` **(new, 19 Nov)** | A7 pre-step, inference only: stages P0 (reload check), P1 (Lobell copies of calibration plots), P2 (copies of test inputs as presented); claiming workers, atomic resumable files, STOP rule (§9.7) | core (A7) |
+| `check_a7_prestep.py` **(new, 19 Nov)** | read-only completeness check of the pre-step: 75 files per stage, shapes, NaN, IDs, STOP file, worker logs, stale locks, worst differences (`main (31-104)`; commit 5e68f94) | check (A7) |
+| `analysis_v10_a7.py` **(new, 19 Nov)** | A7 analysis (A7a, A7b, comparators, MARMIT-only sensitivity, A7.6 rule, pass map, I_S2 secondary, hero figure); `--smoke` = permuted labels (§9.7) | core (A7) |
+| `report_v10_a7.py` **(new, 19 Nov)** | reporting-note items of 19 Nov on one finished A7 analysis folder: interval score / reference, width / as-observed reference, over-covered folds, diagnostic pass map of all methods (`fold_extras (45-64)`, `main (67-139)`; commit d2def40) | core (A7 reporting) |
+| `paper_v11.py` **(new, 19 Nov)** | main-text tables and figures from saved outputs; stages `mt1`–`mt4`, `mf1`–`mf5` (§9.8) | paper |
 
 ### 1.4 Tests and tools
 
@@ -199,6 +241,7 @@ Source for "in git": `.gitignore` (verified, files): `data/`, `results/`, `runs/
 | `tests/test_scan_equivalence.py` | fast Mamba scan vs reference loop (Linux + CUDA only) |
 | `tests/test_a5.py` **(new)** | SWIR-1 set = the 32 bands of A4 group "SWIR-1"; F1 has 148 PRISMA bands; F2 has 3 + 17 components; option guards; a B model pickled before v0.9 still reproduces its stored predictions (≤ 1e-9 mg/kg); `nb_stats` equals `analysis_v08_a3.nb_ci`, Holm on known values; the A5 code reproduces B's A3.0 (f) fold nMSE and the lobboot table (docstring, 1-17; tests at 56-170) |
 | `tests/test_a6.py` **(new)** | `s2_within_plot` on synthetic cubes (one pixel, several, no masked pixel, guards); the cache against the raw files for all 368 one-pixel plots plus 200 random others; design width B + 36 / + 13 with the new columns last; with the columns removed the design equals B's; pre-v0.9 pickle; A6.2 rule logic on constructed differences; B's A3.0 (f) reproduced (docstring, 1-20; tests at 44-179) |
+| `tests/test_a7.py` **(new, 19 Nov)** | A7a with zero copies equals the reference (`test_a7a_reduces (57-66)`); A7b with s_wet = 0 equals the reference, s_wet of no copy = 0, ddof 0 (`test_a7b_reduces (69-82)`); the held-out soil never enters W_s, and NaN or 1e6 in its copies changes nothing (`test_heldout_excluded (85-116)`); P2 copy code reproduces the saved `lob_units` to ≤ 1e-12 and the MARMIT draws of seed 150000 (`test_p2_lobell (119-143)`). Synthetic data except the last test, which loads one saved model. Passed 4/4 (run `20261118_114942_v10_a7_unit_test`, 22 s; log: "all 4 tests passed"; verified, files) |
 | `tools/make_synthetic.py` | fake data in the HYPERVIEW2 layout for smoke tests |
 
 ### 1.5 Top-level `scripts/` and other files
@@ -218,10 +261,35 @@ Source for "in git": `.gitignore` (verified, files): `data/`, `results/`, `runs/
 | `v09_a5.sh` **(new)** | A5 launcher: `unit`, `test`, `smoke`, `fit` (4 claiming workers, 20 s apart), `analysis` | core (A5) |
 | `v09_a6.sh` **(new)** | A6 launcher: `prep`, `unit`, `test`, `smoke`, `fit`, `analysis` | core (A6) |
 | `v09_diag_multielement.sh` **(new)** | diagnostic launcher: `smoke`, `run` | diagnostic |
-| `docs/paper/methods.tex`, `spaces_table.tex`, `refs_todo.md` **(new)** | draft Methods section and spaces table written from this report at commit 5ff9c24 (header comments, lines 1-2 of each `.tex`); citation keys with VERIFY marks. They predate A5 and A6 (D19) | paper draft |
+| A7 runs (no launcher) | every A7 run was started directly through `scripts/run_hv2bench.py`; the exact command is in each run's `config.json` (§11) | – |
+| `v11_paper.sh` **(new, 19 Nov)** | paper launcher: one logged run per stage `mt1`–`mt4`, `mf1`–`mf5`, or `all` (§9.8) | paper |
+| `backup_outputs.py` **(new, 19 Nov)** | resumable copy of `results/`, `runs/` and `PREREGISTRATION.md` with a SHA-256 manifest; models optional and copied last; never overwrites a file it did not list; optional read-back check (docstring 1-15; `main (50-115)`; commit e8cdf45) (§15.2) | support |
+| `docs/paper/methods.tex`, `spaces_table.tex`, `refs_todo.md` **(new)** | draft Methods section and spaces table written from this report at commit 5ff9c24 (header comments, lines 1-2 of each `.tex`); citation keys with VERIFY marks. They predate A5, A6 and A7 (D19) | paper draft |
 | `wsl_setup.sh`, `wsl_run.sh` | Linux (WSL2) environment for the fast Mamba scan only | phase 0 |
 | `starter_pack.py` (root) | the organisers' starter notebook; byte-identical to `data/HYPERVIEW2/starter_pack.py` (verified, files: `cmp`), which `check_s2_mask_zeros.py` cites for the mask convention (docstring, 4) | legacy (not imported by any hv2bench file) |
 | `requirements.txt`, `requirements-wsl.txt` | pinned package lists | core |
+
+### 1.6 Where things live (new, 19 Nov)
+
+Outputs of record, pinned to the folder each result was read from (all git-ignored except `runs/RUNS.md`).
+
+| What | Location |
+|---|---|
+| Run records (one folder per run) and index | `runs/<timestamp>_<name>/`; `runs/RUNS.md` |
+| Phase-0 benchmark | `runs/20261031_150634_phase0_final/` |
+| v0.4.1-winner intervals; v0.5–v0.7 outputs | `results/v0.4/`, `results/v0.5/` … `results/v0.7/` |
+| A2 runs | `results/v0.6/a2/analysis/20261110_232124/` |
+| B's units, fitted models, calibration copies, Lobell units | `results/v0.8/a3/{units, models, calib_units, lob_units}/` |
+| A3 analyses; A4 | `results/v0.8/a3/analysis/<stage>/<timestamp>/`; `results/v0.8/a4/analysis/shapley/20261113_115607/` |
+| A5, A6, multi-element diagnostic | `results/v0.9/a5/`, `results/v0.9/a6/`, `results/v0.9/diag_multielement/20261114_152615/` |
+| **A7 pre-step** (P0 checks 75 `.json`, P1 75 `.npz`, P2 75 `.npz`; 99 KB, 19 MB, 516 MB by `du`) | `results/v0.10/a7/{p0_checks, lob_cal_units, test_copy_units}/`; pre-step config `results/v0.10/a7/meta_prestep_20261118_115605.json` |
+| **A7 analysis, permuted-label check, report** | `results/v0.10/a7/analysis/rule/20261119_103025/`; `…/analysis/smoke/20261119_091721/`; `…/analysis/report/20261119_103419/`, `…/analysis/report_smoke/20261119_103416/` |
+| A7 pre-step smoke (one unit, 50 test plots) | `results/v0.10/a7_smoke/` |
+| **Paper tables and figures** | `results/v0.11/paper/<stage>/<timestamp>/` (current folders in §9.8) |
+| Backups | `C:\Backup_hv2bench\` (second disk), `D:\Backup_Path\hv2bench_20261118\` (same disk) (§15.2) |
+
+Sizes and file counts verified with `du -sh` and `ls` (verified, files). HANDOFF §7 holds the same list in working
+form.
 
 ---
 
@@ -334,7 +402,7 @@ Two points a reader should know:
 
 | Data | Location (git-ignored) | Read by | Used for |
 |---|---|---|---|
-| Lobell & Asner (2002) laboratory spectra: 4 soils, 41 spectra, 350–2490 nm in 1-nm steps, moisture in vol% (`SMCv`) | `data/Lobell_2002/raw/Lobell_2002.csv` + `spectra/*` | `analysis_v08_a3b.py:lob_data (248-265)`; the SHA-256 of the index file is checked against a constant (`LOB_SHA`, line 95) | A3.5 fit error, index check V3, transfer factors |
+| Lobell & Asner (2002) laboratory spectra: 4 soils, 41 spectra, 350–2490 nm in 1-nm steps, moisture in vol% (`SMCv`, volumetric; the workbook ReadMe labels it "gravimetric" by mistake, §2.9) | `data/Lobell_2002/raw/Lobell_2002.csv` + `spectra/*` | `analysis_v08_a3b.py:lob_data (248-265)`; the SHA-256 of the index file is checked against a constant (`LOB_SHA`, line 95) | A3.5 fit error, index check V3, transfer factors |
 | Sentinel-2 spectral response functions (ESA, v4.0, one `.xlsx`) | `data/Sentinel2_SRF/raw/` | `analysis_v08_a3b.py:s2_response (268-279)`; SHA-256 checked (`SRF_SHA`, line 97); sheets `Spectral Responses (S2A)` and `(S2B)`; 12 bands, B10 left out (`S2_COLS`, line 98) | bringing laboratory spectra and transfer factors to the S2 bands |
 | Water optical constants (refractive index and absorption) | `data/literature/water_optics/` (`segelstein81_index.txt`, `buiteveld94.txt`, `kou93b.txt`, `wieliczka89.txt`) | `simulate.py:water_tables (51-63)`; folder fixed by `WATER_DIR` (line 29) | MARMIT and Kubelka–Munk |
 | MARMIT repository | `data/literature/marmit_repo/` | no code reads it; `simulate.marmit` is written from the thesis equations (docstring, `simulate.py (1-16)`) | reference only |
@@ -396,6 +464,33 @@ written by the first, failed run `20261116_170600_v09_a6_prep` (it stopped in th
 and reused unchanged by the rerun (status "existing file reused"; from the docs: RUNS.md marks the first run
 superseded).
 
+### 2.9 Lobell & Asner (2002): moisture unit and soil identities (new, 19 Nov)
+
+**Unit: `SMCv` is volumetric (resolved 19 Nov 2026).** Every "vol%" label in the code, the tables and the
+pre-registration is right.
+
+| Evidence | Detail | Label |
+|---|---|---|
+| The ReadMe labels are swapped | `data/Lobell_2002/raw/Lobell_2002.xlsx`, sheet `ReadMe`: row 13 "SMCv — gravimetric soil moisture content", row 14 "SMCg — volumetric soil moisture content" | verified (data) |
+| The ReadMe's own definition says volumetric | same sheet, row 32: `SMCv=100*((m_w-m_d)/rho_w)/(m_d/rho_b)` and `SMCg=SMCv*rho_w/rho_b`. (m_w − m_d)/ρ_w is a volume of water and m_d/ρ_b the bulk volume of the dry soil, so SMCv is a volume ratio; SMCg is then mass of water per mass of dry soil | verified (data) |
+| The numbers follow the definition | SMCg = SMCv × `Density_of_water` / `Density` holds on all 41 rows of `data/Lobell_2002/raw/Lobell_2002.csv` (the `Database` sheet), largest difference 0.05 (SMCg is stored with one decimal). Example: soil 3, SMCv 70, density 0.64 → SMCg 109.4 (CSV row 22) | verified (data): read-only load for this report |
+| The code reads SMCv and checks the relation | reading stated in the docstring `analysis_v08_a3b.py (34)` ("SMCv = SMCg x Density is checked"); computed in `stage_lobfit (402)` as `max abs(SMCg × Density − SMCv)` and printed in the lobfit table (`512`); SMC = `SMCv` in `lob_data (263)` | verified (code) |
+| Record | PREREGISTRATION "Units resolved (note added 2026-11-19)", lines 2399-2403, commit 7e8df98. It cites `analysis_v08_a3b.py:34`, the docstring line; the calculation is at `:402`. It closes the open point of the "Clarification to the A7 outcome" (9bfd2b0, lines 2396-2398), which had asked for a check against Lobell & Asner (2002, doi:10.2136/sssaj2002.7220) before the paper states the unit. The resolution rests on the workbook, not on the paper | verified (files) |
+
+**The four soils** (verified, data: `Lobell_2002.csv`; rows counted with the header as row 1). Level names
+`s<ID>v<vol%>` use the file's `ID` column (`analysis_v08_a3b.py:lob_data (263)`, `lob_setup (327)`).
+
+| Soil (level prefix) | Name (USDA order) | Origin (file text) | Spectra | SMCv range (vol%) | Bulk density (g/cm³) | CSV rows |
+|---|---|---|---|---|---|---|
+| 1 (`s1`) | Argic Aridisol | Chihuahuan desert (New Mexico) | 10 | 0–32 | 1.54 | 2–11 |
+| 2 (`s2`) | Xeric Andisol | coniferous forest in Central Oregon | 10 | 0–58 | 1.12 | 12–21 |
+| 3 (`s3`) | Ustic Mollisol | North Texas Savanna | 14 | 0–70 | 0.64 | 22–35 |
+| 4 (`s4`) | Aridic Entisol | North Texas Savanna | 7 | 0–44 | 1.35 | 36–42 |
+
+All four soils reach the four transfer levels 5, 9, 16 and 23 vol% (none skipped; verified, files:
+`runs/20261118_095030_a7_feasibility_check/results/check.json`, `levels_skipped` empty for each soil). Soil 3 has the
+widest moisture range and the lowest bulk density; it is the worst held-out fold in 7 of the 8 ruled A7 cells (§9.7).
+
 ---
 
 ## 3. Cross-validation
@@ -435,6 +530,10 @@ Fold sizes are 375 or 376 plots (verified, data).
 | **(new)** Multi-element diagnostic, oracle ExtraTrees | `random_state = 1`, 500 trees | `diag_multielement.py:N_TREES, SEED (74)`, `main (158)` |
 | **(new)** Multi-element diagnostic, `--smoke` | rows `12345`; Cu and Zn columns against the other four `12346` | `diag_multielement.py:main (115-119)` |
 | **(new)** Synthetic data in the A5 / A6 unit tests | `default_rng(3)`; `default_rng(0)`, `(1)`, `rule_case(seed=0)` | `test_a5.py (129)`; `test_a6.py (45, 77, 135-137)` |
+| **(new, 19 Nov)** A7 calibration-side MARMIT copies | none new: the saved A3.3 copies (`90000 + 100·r + f`) are reused | `analysis_v10_a7.py:fold_data (168, 182-185)` re-draws them with `analysis_v08_a3.cal_copies` only to check that the saved L values match |
+| **(new, 19 Nov)** A7 P2: MARMIT copies of the outer test plots | `150000 + 100·r + f`; 3 copies, copy-major; the same 3 draws for all 21 inputs of a plot | `run_v10_a7.py:TEST_SEED (55)`, `test_draws (91-98)` |
+| **(new, 19 Nov)** A7 plot bootstrap | `130000`, 2,000 resamples, percentiles 1.25 / 98.75; one draw matrix per S2 group, shared by every cell | `analysis_v10_a7.py (69)`, `summarise (269-270)` |
+| **(new, 19 Nov)** A7 permuted-label check | `12345` (as A3) | `analysis_v10_a7.py:setup (154-155)` |
 
 The A5 and A6 candidates add no new random step to the model: every ExtraTrees inside `HypeSpectralInFold` keeps
 `random_state = 1`, and the two block PCAs of F2 use the exact solver (`fit_transformers (401-402)`).
@@ -806,6 +905,8 @@ Where: `calib_fold (742-751, 778, 781)`.
 | **Reference**: Mondrian normalised CV+ (G_S2) | as-observed | S2 group | σ̂ + β | log | `conformal.mondrian_cvplus(scale_te_k=…)` |
 | M1 | as-observed + 3 MARMIT copies | S2 group × index tercile | σ̂ + β_m | log | `analysis_v08_a3.calib_fold (783)` |
 | M2 | as-observed + 3 MARMIT copies | S2 group | (σ̂ + β_m) · exp(γ(v − v̄)) | log | `analysis_v08_a3.calib_fold (781)` |
+| **(new, 19 Nov)** A7a | one score per plot: max over as-observed + the 15 copies of W_s of \|z − μ_c\| / (σ̂_c + β) | S2 group | test side as the reference: σ̂ + β | log | `analysis_v10_a7.a7a_scores (102-104)`, `a7a_interval (107-109)` (§9.7) |
+| **(new, 19 Nov)** A7b | as-observed residual / (σ_tot + β), σ_tot = √(σ̂² + s_wet²) | S2 group | σ_tot + β, with each inner model's s_wet on the test input's own copies | log | `analysis_v10_a7.s_wet (112-117)`, `sigma_tot (120-121)`, `a7b_interval (124-127)` (§9.7) |
 
 All widths in the A3.1 and A3.3 tables are in **mg/kg** (`frame (208-209)`: `w = exp(hi) − exp(lo)`). The
 A3.5 (c) width ratios are in **log** (`analysis_v08_a3b.py:stage_lobell (779, 788)`: `width_z`, `wz`).
@@ -1044,6 +1145,8 @@ RUNS.md and PREREGISTRATION.md (from the docs), not recomputed.
 | Multi-element diagnostic (new) | Could B, Fe, S, Mn help predict Cu and Zn? | label correlations; oracle ExtraTrees on true labels; residual correlations | labels; saved B and model-A units (§9.4) |
 | A5 (new) | Does dropping or separately compressing SWIR-1 lower B's moisture damage without losing accuracy? | refit F1, F2 (full + 5 inner per fold); damage D on E_KM and E_Lob; NB + Holm rule | HYPERVIEW2; B's saved units (§9.5) |
 | A6 (new) | Do within-plot S2 statistics or non-soil S2 pixels improve accuracy? | refit G1, G2 (full fits only); fold nMSE; NB + Holm rule | HYPERVIEW2; A6 feature cache; B's saved units (§9.6) |
+| A7 (new, 19 Nov) | Can a calibration that uses each plot's own wet copies keep 90% coverage on a soil it has not seen, without much wider intervals? | pre-step predictions with the saved inner models (no refit); A7a, A7b and comparators on 4 leave-one-soil-out folds and on K-M copies; rule (a)–(c) per element × S2 group | B's saved units, models and copies; Lobell transfer factors (§9.7) |
+| Paper assets (new, 19 Nov) | Main-text tables and figures | read saved outputs only; one re-prediction check for M-F2 | the pinned folders of §9.8 |
 
 ### 9.2 Where each analysis lives and its status
 
@@ -1077,11 +1180,13 @@ RUNS.md and PREREGISTRATION.md (from the docs), not recomputed.
 | A5 (new) | `scripts/v09_a5.sh unit, test, smoke, fit, analysis` → `run_v09_a5.py:main`; `analysis_v09_a5.py:stage_rule`, `stage_secondary` | `results/v0.9/a5/analysis/rule/20261116_144952/`, `…/secondary/20261116_145004/` | §9.5 | registered | `prereg-v1-a5` (58c33e1) |
 | A6 (new) | `scripts/v09_a6.sh prep, unit, test, smoke, fit, analysis` → `prep_a6.py:main`, `run_v09_a6.py:main`, `analysis_v09_a6.py:stage_rule` | `results/v0.9/a6/analysis/rule/20261116_181942/` | §9.6 | registered | `prereg-v1-a6` (f908374) |
 | S2 mask-zero check (new) | `scripts/run_hv2bench.py … -- hv2bench/scripts/check_s2_mask_zeros.py` (no launcher) | `runs/20261117_094825_a6_s2_mask_zero_check/results/` | same | input check (no label, no fit) | – (code 449b5ba) |
+| A7 (new, 19 Nov) | `scripts/run_hv2bench.py … --` `check_a7_inputs.py`, `time_a7_inference.py`, `tests/test_a7.py`, `run_v10_a7.py`, `check_a7_prestep.py`, `analysis_v10_a7.py`, `report_v10_a7.py` (no launcher) | `results/v0.10/a7/` (§1.6) | §9.7 | registered; **partial** (A7a, A7b) | `prereg-v1-a7` (1070bbb) |
+| Paper assets (new, 19 Nov) | `scripts/v11_paper.sh <stage>` → `paper_v11.py:main` | `results/v0.11/paper/<stage>/<timestamp>/` | §9.8 | writing phase; saved outputs only | – (code d7f73de … b50e3a5) |
 
 Permuted-label checks of each stage wrote to `results/v0.8/a3_smoke_analysis/` and
 `results/v0.8/a4_smoke_analysis/` (run names `v08_a3_smoke_*`, `v08_a37_smoke_*`, `v08_a4_smoke_*`), and since
-16 Nov to `results/v0.9/a5_smoke/`, `results/v0.9/a6_smoke/` and `results/v0.9/diag_multielement_smoke/`. They are
-code checks and hold no result.
+16 Nov to `results/v0.9/a5_smoke/`, `results/v0.9/a6_smoke/` and `results/v0.9/diag_multielement_smoke/`, and since
+19 Nov to `results/v0.10/a7/analysis/smoke/` and `…/report_smoke/`. They are code checks and hold no result.
 
 ### 9.3 Notes on four analyses that need more than a table row
 
@@ -1177,13 +1282,157 @@ summaries were chosen for the diagnostic; CV+ itself uses the five inner models 
 | Tag / commits | `prereg-v1-a6` (annotated) on f908374; code 4a0fd71 with fixes fbbeb73 (prep path), ba9689c (test sample), b7782be (table columns); outcome note f58ece1. The fits recorded b7447a0 (`config_fit_*.json`); A6.4 asks that the code be committed **and pushed** before the real run: the remote-tracking log shows b7447a0 pushed at 17:16:15, the first fit started at 17:22:29 (verified, files: `git reflog refs/remotes/origin/main`, `status.json`) |
 | Verdict (copied from "A6 outcome", PREREGISTRATION 2071-2100) | **G1: NOT MET.** No accuracy change: d Cu −0.0037 [−0.0103, +0.0029], Zn +0.0008 [−0.0108, +0.0123]; RFE kept 6.9 ± 1.6 (Cu) and 8.1 ± 1.8 (Zn) of the 36 new columns. **G2: NOT MET; NOT EVALUABLE AS INTENDED.** Every masked S2 pixel is stored as 0 (§2.7), so the 12 non-soil columns were 0 for every plot and G2 tested only B + soil-pixel fraction (the one new column RFE kept, in every fit); d Cu −0.0008, Zn −0.0023, intervals include 0. Not a code bug. Per S2 group (descriptive): one-pixel Zn slightly worse with both (+0.014, +0.008; intervals include 0). B stays the main model (A6.3) |
 
+### 9.7 A7: moisture-aware calibration per plot (new, 19 Nov; registered)
+
+**What and why.** Under the Lobell-transfer copies the reference method under-covers the full-mask group and
+over-covers the one-pixel group, and M1 did not repair this (PREREGISTRATION A7.0, 2183-2190). A7 tests two
+calibrations that use each calibration plot's **own** wet copies instead of index bins, and judges them on a soil
+that the calibration never saw. No model is refitted: the missing predictions are made with B's saved inner models.
+
+**Sequence** (each row: verified, files, unless marked).
+
+| Step | When | Code / record | Run folder | What it showed |
+|---|---|---|---|---|
+| Feasibility check (read-only) | 18 Nov 09:50 | `check_a7_inputs.py`, c2cff66 | `runs/20261118_095030_a7_feasibility_check` (1.2 s) | `results/check.json`: the 75 MARMIT calibration-copy files are complete (reload difference ≤ 3.6e-15); inner units hold calibration-side predictions **as observed only** (`inner_cal_side_conditions` = [""]); **0** Lobell calibration-side keys; 15 full + 75 inner B models saved (27.4 GB); all 4 soils reach all 4 levels. The registration names this **CASE B**: the Lobell (and K-M) predictions on the calibration plots do not exist, but every model is saved, so they can be made by inference (from the docs: PREREGISTRATION 2178-2181) |
+| Registration | 18 Nov 11:39 | PREREGISTRATION "Amendment A7", 2173-2345; commit 1070bbb; annotated tag `prereg-v1-a7` (tagger date 11:39:27), on `origin` | – | registered before any A7 code; the draft `docs/A7_DRAFT.md` committed unchanged in the same commit; the six decisions of the user are in the table at 2335-2345 |
+| Timing | 18 Nov 11:40 | `time_a7_inference.py`, 0dc2199 | `runs/20261118_114033_a7_timing` (56 s) | RUNS.md row (written from the script's summary): 0.0091 s per prediction, model load 5.7 s; P0 22,512 + P1 360,192 + P2 11,227,860 predictions; projected 7.4 h with 4 workers |
+| Code | 18 Nov | `run_v10_a7.py`, `analysis_v10_a7.py`, `tests/test_a7.py`, commit 88d7509 | – | readings of open details written in the analysis docstring (1-42) before any A7 analysis ran |
+| Unit tests | 18 Nov 11:49 | `tests/test_a7.py` | `runs/20261118_114942_v10_a7_unit_test` (22 s) | 4/4 passed (log); tests in §1.4 |
+| Pre-step smoke | 18 Nov 11:50 | `run_v10_a7.py --units r0f0k0 --limit-te 50` | `runs/20261118_115022_v10_a7_prestep_smoke` (320 s) → `results/v0.10/a7_smoke/` | one inner model, 50 test plots: P0 worst 2.7e-15 (`p0_checks/B__r0f0__inner0__p0.json`), P2 Lobell check 2.7e-15 and array shape (21, 19, 50) (`test_copy_units/…__compound.npz`); code 88d7509, clean |
+| **Full pre-step** | 18 Nov 11:56:04 – 14:42:32 | `run_v10_a7.py --out results/v0.10/a7 --log-dir {out} --workers 4` (config recorded git 88d7509: `results/v0.10/a7/meta_prestep_20261118_115605.json`) | `runs/20261118_115604_v10_a7_prestep` (9,988 s = **2.77 h**; the projection was 7.4 h) | P0 75/75 passed, worst **3.6e-15**; P1 75 files; P2 75 files, worst Lobell check **4.4e-15** (read from the 75 `p0_checks/*.json` and the `lob_check_max_abs_diff` of the 75 P2 files for this report) |
+| Completeness check | 19 Nov 09:16 | `check_a7_prestep.py`, 5e68f94 | `runs/20261119_091637_v10_a7_prestep_check` (35 s) | `results/check.json`: complete; 75 units; P2 test rows 28,140 = 5 × 5,628 (5 inner models; 5,628 = 3 repeats × 1,876 plots); worst P0 3.6e-15, worst P2 4.4e-15; no STOP file, no stale lock, no worker-log error; wall 2.77 h |
+| Permuted-label check | 19 Nov 09:17 | `analysis_v10_a7.py --smoke` (recorded git 5e68f94) | `runs/20261119_091719_v10_a7_smoke_permuted` (64 s) → `results/v0.10/a7/analysis/smoke/20261119_091721/` | `table.md` line 18: A7a **success**, A7b **success** on permuted labels. Diagnostic map of all methods (`report_smoke/20261119_103416/pass_map_all_methods_diagnostic.csv`): reference 4/4 cells, registered M1 4/4, A7a_M 4/4, A7b_M 4/4, plain CV+ 3/4, M1 with I_S2 2/4. See "Why the permuted check is a code check only" below |
+| Reporting note | 19 Nov, before the real run | PREREGISTRATION "A7 reporting note", 2347-2363; commit c007c4e | – | rule unchanged; adds interval score / reference, width / as-observed reference and an "over-covered" label (fold 97.5% CI lower bound > 0.95; descriptive) to every verdict |
+| **Real run** | 19 Nov 10:30 | `analysis_v10_a7.py --out results/v0.10/a7`, recorded git c007c4e, clean (`meta.json`) | `runs/20261119_103021_v10_a7_rule` (160 s) → `results/v0.10/a7/analysis/rule/20261119_103025/` | verdict in `meta.json`: **A7a partial, A7b partial** |
+| Report | 19 Nov 10:34 | `report_v10_a7.py`, d2def40 (recorded d2def40, dirty: S12) | smoke `runs/20261119_103415_v10_a7_report_smoke`; real `runs/20261119_103417_v10_a7_report` → `…/analysis/report/20261119_103419/` | `report.md`, `cell_summary.csv`, `fold_table.csv`, `pass_map_all_methods_diagnostic.csv` |
+| Outcome; clarification | 19 Nov | PREREGISTRATION "A7 outcome", 2365-2388 (b0626ed); "Clarification to the A7 outcome", 2390-2398 (9bfd2b0) | – | user's wording; analysis phase closed. The clarification adds that A7b_M meets (a) in 3 of 4 folds in Cu full-mask (A7b 0 of 4) and raises the unit question that 7e8df98 closed (§2.9) |
+
+**Design as coded** (verified, code: `analysis_v10_a7.py` unless stated; registration A7.1–A7.6, 2192-2312).
+
+| Item | Detail | Where |
+|---|---|---|
+| Folds | 15 outer folds of B (3 repeats × 5); inside each, 4 leave-one-soil-out folds s = 1…4 | `fold_frames (193-253)`, loop over s at 224 |
+| Copy set W_s | the 3 saved MARMIT calibration copies (A3.3) + the Lobell copies of the 3 soils other than s at all their levels = 15 copies; copies of soil s never enter a score or an s_wet of fold s (asserted) | `copy_set (86-90)`; assertion in `fold_frames (227)` |
+| Reference | Mondrian normalised CV+ by S2 group, β = 0.1 × median as-observed σ̂ | `ref_beta (93-94)`, `ref_interval (97-99)` |
+| A7a | per calibration plot, S_i = max over its as-observed state and its 15 copies of \|z − μ_c\| / (σ̂_c + β), each state scaled by its own σ̂; β of the reference; test side as the reference | `a7a_scores (102-104)`, `a7a_interval (107-109)` |
+| A7b | σ_tot = √(σ̂² + s_wet²); s_wet = SD with ddof 0 of μ over exactly the 15 copies of the input as presented (calibration: the as-observed plot; test: each inner model's predictions on the test input's own copies, from P2); β = 0.1 × median σ_tot of the calibration plots | `s_wet (112-117)`, `sigma_tot (120-121)`, `a7b_interval (124-127)` |
+| Comparators | plain CV+; reference; M1 with I_S2 on W_s (A3.3 form); registered M1 (as observed + 3 MARMIT copies, I_P) | `m1_interval (130-139)`; calls in `fold_frames (239-246)` |
+| Sensitivity | A7a_M, A7b_M: W = the 3 MARMIT copies only, one calibration set for all test sets | `copy_set(copies, None)`; `fold_frames (226, 243-244)` |
+| Test sets | (i) held-out soil s: its 4 Lobell copies of the test plots; (ii) K-M k1–k4 of the test plots under the calibration set of fold s; (iii) as observed | `fold_frames (233)` |
+| Pre-step inputs | P1: 16 Lobell copies of the calibration plots (`run_p1 (148-157)`); P2: 21 inputs (as observed, 16 Lobell, 4 K-M) × 19 copies (3 MARMIT, seed 150000 + 100·r + f, + 16 Lobell) per test plot (`run_p2 (160-191)`) | `run_v10_a7.py` |
+| STOP rules | P0: every inner model re-predicts its saved calibration predictions (mg/kg, log μ, log σ̂) to ≤ 1e-12 before P1 / P2 may run; P2: the Lobell copies of the as-observed input must equal the saved `lob_units` to ≤ 1e-12; the analysis refuses to start if any needed P0 file is missing or failed | `run_v10_a7.py:run_p0 (140-145)`, `work (200-246)` (STOP at 219, 231), `run_p2 (178-191)`; `analysis_v10_a7.py:main (383-386)` |
+| Fold coverage | coverage pooled over the plots of the S2 group, the 3 repeats and the available levels (each level weighted equally) | docstring (25-27); `summarise (265-304)` |
+| 97.5% CI | plot bootstrap within S2 group, 2,000 resamples, seed 130000, percentiles 1.25 and 98.75 (Bonferroni over the 2 methods) | `BOOT_N, BOOT_SEED, CI_PCT (69)`; `boot_ci (142-146)` |
+| Rule (a)–(c) | (a) held-out-soil fold coverage: CI contains 0.90 or lies above it (upper bound ≥ 0.90) in ≥ 3 of 4 folds; (b) the same on the K-M copies (mean over k1–k4) under the 4 fold calibration sets; (c) median width / reference ≤ 1.25 on held-out and K-M copies (median over folds). A method succeeds only if all 4 cells (element × S2 group) pass, else "partial" | `FOLDS_NEEDED, WIDTH_MAX (70)`; `pass_map (307-325)`, verdict at 324 |
+| Interval score | Gneiting & Raftery 2007, mean in mg/kg | `fold_frames (248-252)` via `conformal.winkler` |
+| Invariance check | methods that do not use the held-out soil must give identical intervals in every fold s (asserted) | `main (389-394)` |
+| Secondary | reference coverage on as-observed plots by o · I_S2 quintile within each S2 group; Clopper–Pearson 95%, mean of per-repeat bounds | `secondary (328-343)` |
+| Reporting-note items | interval score / reference on the same rows; median width / the reference's as-observed width; "over-covered" = fold CI lower bound > 0.95 | `report_v10_a7.py` docstring (10-22), `OVER (41)`, `fold_extras (45-64)` |
+
+**Why the permuted check is a code check only.** With permuted labels there is no signal, so the normalised
+methods' σ̂ grows on wet inputs and their intervals widen and over-cover. Coverage holds whatever the labels are, and
+rules (a)–(c) have no penalty for over-coverage, so "success" on permuted labels says nothing about the rule (from the
+docs: PREREGISTRATION "A7 reporting note", 2350-2354; HANDOFF §6 item 12). What the check did show: the code runs end
+to end, and the built-in checks pass (the invariance assertion and, for the reference, a width ratio of exactly 1).
+
+**Result per cell** (90%; verified, files: `rule/20261119_103025/pass_map.csv`, `report/20261119_103419/cell_summary.csv`;
+coverage ranges are over the 4 folds; width and interval score are medians over the folds, relative to the reference
+on the same copies; "over" lists the over-covered folds, held-out / K-M).
+
+| Cell | A7a: (a), (b), (c) | A7a coverage held-out; width; IS | A7a over | A7b: (a), (b), (c) | A7b coverage held-out; width; IS |
+|---|---|---|---|---|---|
+| Cu, one-pixel | 4/4, 4/4, 1.14 → **pass** | 0.970–0.984; 1.14; 1.10 | 1–4 / 1–4 | 4/4, 4/4, 0.93 → **pass** | 0.928–0.951; 0.93; 0.97 |
+| Cu, full-mask | 4/4, 4/4, **1.42** → fail (c) | 0.964–0.983; 1.42; 1.19 | 1–4 / 1–4 | **0/4, 0/4**, 0.91 → fail (a, b) | 0.815–0.871; 0.91; 1.01 |
+| Zn, one-pixel | 4/4, 4/4, 1.09 → **pass** | 0.977–0.988; 1.09; 1.06 | 1–4 / 1–4 | 4/4, 4/4, 0.82 → **pass** | 0.910–0.960; 0.82; 0.92 |
+| Zn, full-mask | 4/4, 4/4, **1.70** → fail (c) | 0.937–0.990; 1.70; 1.17 | 1, 2, 4 / 1–4 | **0/4, 0/4**, 0.89 → fail (a, b) | 0.764–0.823; 0.89; 1.03 |
+
+A7b has no over-covered fold. K-M widths agree with the held-out ones to 0.06 or less; K-M interval-score ratios are
+1.08 / 1.13 (A7a, Cu one-pixel / full-mask), 1.07 / 1.13 (Zn) and 0.94–1.03 for A7b. **Verdict: A7a partial, A7b
+partial**; no success is claimed (`meta.json`; PREREGISTRATION 2371). **Worst held-out fold:** soil 3 (Ustic
+Mollisol, §2.9) in 7 of the 8 cells; soil 2 for A7a, Zn one-pixel (`pass_map.csv`, column `worst_fold`).
+
+**Comparators and sensitivity** (diagnostic, not ruled; verified, files: `report/20261119_103419/pass_map_all_methods_diagnostic.csv`,
+`cell_summary.csv`).
+
+| Method | Cells meeting (a)–(c) | Note |
+|---|---|---|
+| Plain CV+ | 0 of 4 | held-out coverage 0.64–0.85 |
+| Reference | 2 of 4 (one-pixel) | full-mask fails (b) (Cu) and (a), (b) (Zn); Zn one-pixel over-covered in held-out folds 1, 3, 4 |
+| M1 with I_S2 on W_s | 2 of 4 (one-pixel) | Cu full-mask fails (b) (2/4), Zn full-mask fails (a) (2/4) |
+| Registered M1 (I_P) | 3 of 4 | fails Zn one-pixel ((a) 1/4); under-covers as-observed one-pixel plots (Cu 0.886, Zn 0.840); uses I_P, which is not validated (§8.3) |
+| A7a_M (MARMIT only) | 3 of 4 | fails Zn full-mask width only (1.37) |
+| A7b_M (MARMIT only) | 2 of 4 (one-pixel) | Cu full-mask: (a) 3/4, (b) 0/4; Zn full-mask (a) 0/4, (b) 0/4 |
+
+**I_S2 secondary** (descriptive, direction stated in advance; verified, files: `secondary_is2_quintiles.csv`).
+Reference coverage on the as-observed plots by quintile 1 (driest) to 5 (wettest), with Clopper–Pearson 95%:
+
+| Group | Q1 | Q2 | Q3 | Q4 | Q5 |
+|---|---|---|---|---|---|
+| Cu, full-mask (n 300–301) | 0.914 | 0.910 | 0.917 | 0.904 | 0.900 [0.861, 0.932] |
+| Zn, full-mask (n 300–301) | 0.929 | 0.942 | 0.922 | 0.914 | **0.848 [0.803, 0.887]** |
+| Cu, one-pixel (n 74–75) | 0.884 | 0.898 | 0.883 | 0.929 | 0.973 |
+| Zn, one-pixel (n 74–75) | 0.938 | 0.849 | 0.829 | 0.956 | 0.964 |
+
+Zn full-mask falls at the wet end, in the predicted direction; Cu full-mask is flat; the one-pixel bins are too
+small to read (95% intervals up to 0.18 wide). I_S2 mixes soil type with moisture across plots, so this stays
+descriptive (PREREGISTRATION A7.7, 2313-2321).
+
+**Reading** (from the docs: "A7 outcome", 2386-2388): a coverage–width trade-off. A7a restores coverage in the
+full-mask group at a width cost; A7b removes the one-pixel over-coverage at no cost but does not repair the full-mask
+group. B stays the main model.
+
+### 9.8 Paper assets: the writing phase (new, 19 Nov)
+
+**What and why.** The main-text tables and figures are made from saved outputs only: no fit, no new analysis. One
+script, `hv2bench/scripts/paper_v11.py`, has one stage per item; the launcher `scripts/v11_paper.sh` runs each
+stage as its own logged run. Every stage writes a new folder `results/v0.11/paper/<stage>/<timestamp>/` with the
+table (CSV, Markdown, LaTeX) or the figure (vector PDF and PNG at 300 dpi), and a `meta.json` that names the git
+state and every source folder (`main (778-794)`). Figures use the IEEE widths 3.5 in and 7.16 in, 8 pt text and no
+title inside (`mpl (143-152)`, `COL1, COL2`). Code was committed before each run (d7f73de, e9b61cc, cdc621c,
+b50e3a5; verified, files: git log and run start times).
+
+**Decisions of the user on the open items** (19 Nov 2026; recorded in `docs/paper_assets.md` §13.1, commit 7373a30;
+from the docs):
+
+| # | Item | Decision | As coded |
+|---|---|---|---|
+| 1 | M-F2 wet copies | regenerate from saved transform and fit parameters, figure only; plot chosen by a fixed rule (the full-mask plot with median dry mean reflectance, repeat 0); re-predict with B and match the saved predictions to ≤ 1e-12, else stop | `stage_mf2 (402-529)`: dry mean = mean of the as-observed PRISMA spectrum over B's 180 input bands; the plot closest to the median over the 1,502 full-mask plots, ties to the lowest index; STOP if the check fails |
+| 2 | Lobell spectra in a figure | until the permission holder confirms, panel (b) shows the MARMIT fit error by moisture level, not raw spectra | panel (b) from `lobfit/20261113_094438/a_fit_per_spectrum.csv`; panel (a) shows a HYPERVIEW2 plot × the saved transfer factors (derived, not raw Lobell spectra; whether this is within the permission is still open, HANDOFF §6 item 16) |
+| 3 | T24, T27, T28 in M-T3 | rows only if PREREGISTRATION gives a rule and a verdict | T24 and T28 are rows (rule: items 2, 7, 9; verdict A2.1, 249-267); T27 is one "exploratory" row (parameters in item 8, no verdict) |
+| 4 | M-T1 rows | "Model B (used in all moisture analyses)" Cu 0.534 / Zn 0.372; "best benchmark configuration (v0.2 in-fold run)" Cu 0.536; v0.4.1 (0.538) to the supplement | `stage_mt1 (167-219)`; stops if B's fold mean ± SD differ from the record or row 1 of T1 is not the v0.2 run |
+
+**Main-text map** (current folders; earlier attempts of mt3, mf1, mf2, mf3, mf4, mf5 are marked "SUPERSEDED" in
+RUNS.md; layout only).
+
+| Item | Content | Stage (lines) | Sources (pinned) | Run → output |
+|---|---|---|---|---|
+| M-T1 | benchmark, condensed: B row + 15 configurations, Cu / Zn nMSE, score, marks, Friedman mean ranks | `mt1` (167-219) | `runs/20261031_150634_phase0_final/tables/table1_main_benchmark.csv`; `runs/20261114_104813_posthoc_friedman_phase0/results/avg_ranks.csv`; `results/v0.8/a3/analysis/tables/20261112_155401/accuracy_folds.csv` | `20261119_230041_v11_paper_mt1` → `mt1/20261119_230050` |
+| M-T2 | 90% coverage under moisture, element × S2 group × 6 methods: as observed, held-out-soil range, K-M range, width / ref, interval score / ref, over-covered folds, A7.6 cell verdict | `mt2` (223-281) | `results/v0.10/a7/analysis/report/20261119_103419/cell_summary.csv`; `…/rule/20261119_103025/pass_map.csv` | `20261119_230050_v11_paper_mt2` → `mt2/20261119_230052` |
+| M-T3 | 12 registered attempts and ceiling tests, descriptive names, internal ID last, status legend; each computed verdict checked against PREREGISTRATION (STOP if different) | `mt3` (285-398) | `results/v0.5/bottleneck/statistics.csv`, `results/v0.5/robustness/hypotheses.csv`, `results/v0.6/a2/analysis/20261110_232124/`, A5 and A6 `rule_table.csv`, A7 `pass_map.csv`, `results/v0.9/diag_multielement/20261114_152615/step2_oracle_summary.csv` | `20261119_231258_v11_paper_mt3` → `mt3/20261119_231259` |
+| M-T4 | A4 Shapley shares, all test plots, Cu / Zn × MARMIT m4 / Lobell 23 vol%; groups with share ≥ 10% in any column (VIS, SWIR-1, S2-VNIR), the other three pooled; whole-spectrum Δ nMSE | `mt4` (655-695), `TOP_SHARE (652)` | `results/v0.8/a4/analysis/shapley/20261113_115607/shapley_mean.csv` (cross-checked with `table_m4.csv`) | `20261119_231300_v11_paper_mt4` → `mt4/20261119_231302` |
+| M-F1 | overview diagram: Data → Model B → Moisture copies → Intervals → Evaluation → Outputs; strip of the 9 pre-registration tags (names and dates read from git) | `mf1` (727-771), `tags_from_git (717-724)` | none (design figure); box text in `BOXES (704-715)` | `20261119_231409_v11_paper_mf1` → `mf1/20261119_231410` |
+| M-F2 | (a) dry and wet copies of one plot (MARMIT m1–m7, K-M k1–k4, 16 Lobell-transfer copies); (b) MARMIT fit RMSE by moisture level, per soil | `mf2` (402-529) | B r0f1 full unit and model (`results/v0.8/a3/{units, lob_units, models}/B__r0f1__full.*`); `lobfit/20261113_094438/{transfer_factors.npz, a_fit_per_spectrum.csv}`; `simulate.MOISTURE_LEVELS`, `KM_LEVELS` | `20261119_231305_v11_paper_mf2` → `mf2/20261119_231307` |
+| M-F3 | hero: coverage vs held-out moisture level, 5 methods × 4 cells (mean of the 4 soils), restyled from `analysis_v10_a7.hero` (346-370) | `mf3` (606-644) | `results/v0.10/a7/analysis/rule/20261119_103025/coverage_cells.csv` | `20261119_231412_v11_paper_mf3` → `mf3/20261119_231413` |
+| M-F4 | coverage vs width / reference, held-out soil, 6 methods × 4 cells: median and fold range | `mf4` (533-571) | `report/20261119_103419/fold_table.csv` | `20261119_230302_v11_paper_mf4` → `mf4/20261119_230304` |
+| M-F5 | reference coverage by I_S2 quintile per S2 group | `mf5` (575-599) | `rule/20261119_103025/secondary_is2_quintiles.csv` | `20261119_231341_v11_paper_mf5` → `mf5/20261119_231342` |
+| M-F6 | sampling-budget curve of B | – (exists) | `results/v0.8/a3/analysis/budget/20261113_094430/fig_budget.png` | `20261113_094429_v08_a3_budget` |
+
+**The M-F2 re-prediction check** (verified, files: `mf2/20261119_231307/check_repredict.csv` and `meta.json`). The
+rule picks sample 1141 (repeat-0 fold 1). Model B r0f1 re-predicts 28 regenerated conditions of that plot (as
+observed, MARMIT m1–m7, K-M k1–k4, 16 Lobell levels), Cu and Zn, and the largest difference from the saved
+predictions is **1.8e-15 mg/kg** (limit 1e-12). The copies are made with the same functions as the saved predictions
+(`run_v06_a2._both`, `analysis_v08_a3b.transfer_bundle`). The earlier runs of the stage gave the same check value.
+
+**Moved to the supplement** (from the docs: `docs/paper_assets.md` §13.3): the post-hoc tail diagnostic, the
+Shapley bars, the A7 MARMIT-only check and the per-fold A7 tables.
+
 ---
 
 ## 10. Run system and record keeping
 
 ```mermaid
 flowchart TD
-  A[Write or amend PREREGISTRATION.md<br/>additions only] --> B[Commit, then tag<br/>prereg-v1 ... prereg-v1-a6<br/>push to origin]
+  A[Write or amend PREREGISTRATION.md<br/>additions only] --> B[Commit, then tag<br/>prereg-v1 ... prereg-v1-a7<br/>push to origin]
   B --> C[Write the analysis code<br/>readings of open details in the module docstring]
   C --> D[Unit tests on synthetic data]
   D --> E[Permuted-label check: --smoke<br/>labels shuffled, repeat 0]
@@ -1256,6 +1505,12 @@ Some later stages read an earlier stage's output by taking the **last folder in 
 The three new readers are checks, not inputs: they compare B's recomputed numbers with the stored table and stop
 on any difference larger than 1e-9, and they print the folder they read into `table.md`.
 
+**(new, 19 Nov)** The A7 and paper code adds no "latest folder" reader. `run_v10_a7.py` and `analysis_v10_a7.py`
+read fixed folders (`results/v0.8/a3/{units, calib_units, lob_units, models}` and `--out`); `report_v10_a7.py` takes
+the analysis folder as a required argument (`--analysis`); `paper_v11.py` pins every source folder in module
+constants (`PHASE0 … S2_ZERO (76-90)`, `SHAPLEY (648)`) (verified, code: no `sorted(...glob)` lookup of dated
+folders in these files). Pinning by constant is safe but is another case of S3.
+
 After the deviation-6 re-runs of 13 Nov, `budget`, `lobfit`, `lobell` and `top3` each have two dated folders.
 The re-run copies were shown to be byte-identical in their data tables, so today both give the same numbers.
 The risk is for the future: any new run of `lobell` would become "the latest" for `lobboot` without any message.
@@ -1273,14 +1528,18 @@ The folder actually read is recorded in the reader's output text, not pinned by 
 | `prereg-v1-a4` | 29d62e2 | 2026-11-13 | lightweight | A4 |
 | `prereg-v1-a5` **(new)** | 58c33e1 | 2026-11-16 (tagger date 10:59:05) | annotated | A5 (registered before any A5 code) |
 | `prereg-v1-a6` **(new)** | f908374 | 2026-11-16 (tagger date 16:29:04) | annotated | A6 (registered before any A6 code) |
+| `prereg-v1-a7` **(new, 19 Nov)** | 1070bbb | 2026-11-18 (tagger date 11:39:27) | annotated | A7 (registered before any A7 code) |
 
 Commits and dates verified with `git log -1 <tag>`; tag types of the first six from PREREGISTRATION.md ("Tags"
-paragraph of "A3 outcome, part 2"); the types and tagger dates of `-a5` and `-a6` verified with `git cat-file -t`
-and `git for-each-ref` (verified, files). **Remote (since 2026-11-16):** all eight tags are on `origin`; the peeled
-commits listed by `git ls-remote --tags origin` equal the table (verified, files; §15.1). Before 16 Nov there was no
-remote and the tags were local, which is what the earlier notes describe. The file is changed by additions only;
-outcome notes and the tag-slip note are appended sections. Outcome notes since the first audit: "Gap closure,
-14 Nov 2026" (6f1bf79, before `3457d8c`), "A5 outcome" (5d3be3c), "A6 outcome" (f58ece1).
+paragraph of "A3 outcome, part 2"); the types and tagger dates of `-a5`, `-a6` and `-a7` verified with `git cat-file
+-t` and `git for-each-ref` (verified, files). **Remote (since 2026-11-16):** all nine tags are on `origin`
+(`git ls-remote --tags origin` lists 16 refs = 7 annotated tags with their peeled commits + 2 lightweight tags;
+verified, files; §15.1). Before 16 Nov there was no remote and the tags were local, which is what the earlier notes
+describe. The file is changed by additions only; outcome notes and the tag-slip note are appended sections. Outcome
+notes since the first audit: "Gap closure, 14 Nov 2026" (6f1bf79, before `3457d8c`), "A5 outcome" (5d3be3c), "A6
+outcome" (f58ece1); since `993e582`: "Record corrections (17 Nov 2026)" and its addendum of 18 Nov (44cc9dc,
+f6cc7a2), "A7 reporting note" (c007c4e, before the real run), "A7 outcome" (b0626ed), "Clarification to the A7
+outcome" (9bfd2b0) and "Units resolved" (7e8df98). PREREGISTRATION.md has 2,403 lines at `02938b0`.
 
 ### 10.6 Permuted-label ("smoke") checks, unit tests, comparison scripts
 
@@ -1295,6 +1554,9 @@ outcome notes and the tag-slip note are appended sections. Outcome notes since t
 | Byte-identity comparison | two output folders compared file by file: SHA-256, largest absolute and relative difference of numeric cells | `compare_outputs.py:compare_file`, `main (83)`; launcher `scripts/v08_dev6.sh` |
 | **(new)** Equivalence test before a candidate refit | the candidate with its change switched off must reproduce B's saved r0f0 full unit (≤ 1e-9 mg/kg); writes `tests/PASS.json` or `FAIL.json`; the `fit` stage refuses to start without PASS | `run_v09_a5.py:check (163-208)`, `main (245-246)`; `run_v09_a6.py:check (139-184)`, `main (220-221)` |
 | **(new)** Real-run guards | the real fits refuse other tree counts than 5,000 / 1,000; a smoke run must write to a folder whose name contains "smoke", and the analyses refuse to mix smoke and real units | `run_v09_a5.py:main (227-232)`; `run_v09_a6.py:main (202-207)`; `analysis_v09_a5.py:main (457-458)`, `load_fold (143-144)`; `analysis_v09_a6.py:main (245-246)`, `load_full (91-92)` |
+| **(new, 19 Nov)** A7 inference checks | P0 reload check (≤ 1e-12) before any Lobell inference, P2 check against the saved `lob_units` (≤ 1e-12), STOP file; the analysis refuses to start without passed P0 files and asserts that the fold-independent methods give identical intervals in every held-out-soil fold | `run_v10_a7.py:run_p0 (140-145)`, `work (200-246)`, `run_p2 (178-191)`; `analysis_v10_a7.py:main (383-386, 389-394)` (§9.7) |
+| **(new, 19 Nov)** Completeness check of a long inference job | file counts, shapes, NaN, IDs, STOP file, stale locks, worker-log errors, worst differences, wall time | `check_a7_prestep.py:main (31-104)` |
+| **(new, 19 Nov)** Re-prediction check for a regenerated figure | wet copies rebuilt for M-F2 are re-predicted with B and must match the saved predictions to ≤ 1e-12 mg/kg, else STOP and no figure | `paper_v11.py:stage_mf2 (402-529)` (§9.8) |
 
 ---
 
@@ -1346,6 +1608,18 @@ each call writes a new dated folder.
 | **(new)** A6.2 rule and A6.3 tables | `bash scripts/v09_a6.sh analysis` | 2 s | `results/v0.9/a6/analysis/rule/20261116_181942` |
 | **(new)** S2 mask-zero check | `.venv/Scripts/python.exe scripts/run_hv2bench.py --name a6_s2_mask_zero_check --purpose "<text>" -- hv2bench/scripts/check_s2_mask_zeros.py --data-dir data/HYPERVIEW2 --split train --out {out}` (exact command in the run's `config.json`) | 1.5 s | `runs/20261117_094825_a6_s2_mask_zero_check/results` |
 
+| **(new, 19 Nov)** A7 feasibility check | `.venv/Scripts/python.exe scripts/run_hv2bench.py --name a7_feasibility_check --purpose "<text>" -- hv2bench/scripts/check_a7_inputs.py …` (exact command in the run's `config.json`) | 1.2 s | `runs/20261118_095030_a7_feasibility_check/results` |
+| **(new, 19 Nov)** A7 unit tests | `… run_hv2bench.py --name v10_a7_unit_test … -- hv2bench/tests/test_a7.py` | 22 s | `runs/20261118_114942_v10_a7_unit_test` |
+| **(new, 19 Nov)** A7 pre-step (P0, P1, P2) | `… run_hv2bench.py --name v10_a7_prestep … -- hv2bench/scripts/run_v10_a7.py --out results/v0.10/a7 --log-dir {out} --workers 4` (resumable: finished files are skipped) | **2.77 h** (4 workers) | `results/v0.10/a7/{p0_checks, lob_cal_units, test_copy_units}` |
+| **(new, 19 Nov)** A7 pre-step completeness check | `… -- hv2bench/scripts/check_a7_prestep.py --pre results/v0.10/a7 --run runs/20261118_115604_v10_a7_prestep --out {out}` | 35 s | `runs/20261119_091637_v10_a7_prestep_check/results` |
+| **(new, 19 Nov)** A7 permuted-label check | `… -- hv2bench/scripts/analysis_v10_a7.py --out results/v0.10/a7 --smoke` | 64 s | `results/v0.10/a7/analysis/smoke/20261119_091721` (code check only) |
+| **(new, 19 Nov)** A7 rule (real run) | `… -- hv2bench/scripts/analysis_v10_a7.py --out results/v0.10/a7` | 160 s | `results/v0.10/a7/analysis/rule/20261119_103025` |
+| **(new, 19 Nov)** A7 reporting items | `… -- hv2bench/scripts/report_v10_a7.py --analysis results/v0.10/a7/analysis/rule/20261119_103025 --out results/v0.10/a7/analysis/report` | 3 s | `results/v0.10/a7/analysis/report/20261119_103419` |
+| **(new, 19 Nov)** Paper tables and figures | `bash scripts/v11_paper.sh <stage>` or `all` (stages `mt1`–`mt4`, `mf1`–`mf5`) | ≤ 2 s per stage; `mf2` about 30 s (loads one saved model) | `results/v0.11/paper/<stage>/<timestamp>` (§9.8) |
+
+A7 needs no refit: the pre-step only predicts with saved models, and a rerun into the same folder skips every
+finished file. A rerun of the analysis or report writes a new dated folder.
+
 As for A3, the A5 and A6 fit launchers skip every unit already on disk, so running them again today does nothing;
 a true reproduction needs a new output folder and the user's approval. Times are the `seconds` of each run's
 `status.json` (verified, files).
@@ -1396,7 +1670,7 @@ Every row was checked in the code at the cited line. "log" means the natural log
 | MARMIT coverage ε | fraction 0–1 | `simulate.py:marmit (100)` |
 | Water absorption α | 1/cm | `simulate.py:water_tables (52)` |
 | Kubelka–Munk w | cm | `simulate.py:km_wet (134-143)` |
-| Laboratory moisture SMC | vol% (column `SMCv`) | `analysis_v08_a3b.py:lob_data (263)` |
+| Laboratory moisture SMC | vol% (column `SMCv`; volumetric, confirmed 19 Nov from the workbook's own definition, §2.9) | `analysis_v08_a3b.py:lob_data (263)`; relation to `SMCg` checked in `stage_lobfit (402)` |
 | Transfer-fit rate c | per vol% | `analysis_v08_a3b.py:C_GRID (100)` |
 | Moisture indices | unitless (ratio of reflectances) | `analysis_v08_a3.py:idx_from (469-473)` |
 | Wavelengths | nm | `data.py:load_wavelengths (57-60)` |
@@ -1414,6 +1688,11 @@ Every row was checked in the code at the cited line. "log" means the natural log
 | **(new)** Multi-element step-3 residual | mg/kg (observed − predicted); the CSV also holds the log residual `log y − μ` | `diag_multielement.py:main (161-162)` |
 | **(new)** Multi-element label correlations | mg/kg (Spearman, Pearson) and log–log (Pearson) | `diag_multielement.py:main (132-135)` |
 | **(new)** Mask-zero check | raw stored values compared with 0 (no scaling; for S2 the scale is 1.0 anyway, `data.py:SENSORS (16-20)`) | `check_s2_mask_zeros.py:scan (29-33)` |
+| **(new, 19 Nov)** A7 pre-step outputs | `raw` mg/kg; `mu` and `sd` log (as `conformal.base_outputs`) | `run_v10_a7.py:outputs (129-132)`, docstring (6-19) |
+| **(new, 19 Nov)** A7a scores, A7b s_wet and σ_tot, β | log (s_wet = SD of log predictions; scores are unitless ratios of log quantities) | `analysis_v10_a7.py:a7a_scores (102-104)`, `s_wet (112-117)`, `sigma_tot (120-121)` |
+| **(new, 19 Nov)** A7 coverage | computed in log, the same in mg/kg | `analysis_v10_a7.py:fold_frames (248-251)` |
+| **(new, 19 Nov)** A7 widths and interval score | mg/kg (`exp(hi) − exp(lo)`; Gneiting–Raftery score of the mg/kg bounds); the ratios to the reference are unitless | `analysis_v10_a7.py:fold_frames (248-252)`; `report_v10_a7.py:fold_extras (45-64)` |
+| **(new, 19 Nov)** Paper tables | as their sources (nMSE in mg/kg; coverage; width ratios unitless; Shapley shares in % of the SSE change in (mg/kg)²) | `paper_v11.py` stages (§9.8) |
 
 **Check against HANDOFF.md §4.** The table "Which space each quantity of B uses" in HANDOFF has seven rows with
 13 `file:line` citations. All 13 were opened and each supports its row. One addition from this audit: the
@@ -1441,6 +1720,27 @@ row in a PREREGISTRATION addendum (18 Nov 2026); §0 and the glossary state B's 
 and 30 (overlap 24); D12 documented under CLAUDE.md rule 12; D19 marked STALE in both paper files (rewrite open).
 Counts now: earlier items fixed 7 (D1–D4, D10–D12), no longer relevant 2, still open 27 of 36; new items fixed 4,
 marked 1 (D19), still open 3 (S12–S14). `__version__` stays "0.6.0.dev0" (D5; to be fixed at the Zenodo release).
+
+**Status update (2026-11-19, this update; documentation only, nothing run).** What the two documentation commits of
+18 Nov closed (verified, files: `git show --stat`): **f6cc7a2** finished D4 (B's own row Cu 0.534, Zn 0.372 in the
+PREREGISTRATION addendum of 18 Nov) and added the D2 statement to `hv2bench/README.md` (374 = 368 + 6); **05a7adb**
+closed D12 (note under CLAUDE.md rule 12) and marked D19 (a "STALE" first line in `docs/paper/methods.tex` and
+`spaces_table.tex`). On 19 Nov the last open part of D4, the wording of the M-T1 rows, was decided by the user and
+applied (§9.8), so D4 is fully closed. No item was reopened. D13 gained one more manual edit (nine existing rows
+prefixed "SUPERSEDED by …" on 19 Nov), and S12 gained three more cases (A7 pre-step, permuted check, report). New in
+this update: D20, D21 (documents vs files) and S15 (values typed into the paper code).
+
+Counts now: earlier 36 items: fixed 7 (D1–D4, D10–D12), no longer relevant 2 (D7, D8), still open 27; items added
+17 Nov: fixed 4 (D15–D18), marked 1 (D19), still open 3 (S12–S14); items added 19 Nov: 3, all open.
+
+**Open items on 2026-11-19** (D-numbers kept; details in the tables below):
+
+| Group | Still open | Fixed or closed | Note |
+|---|---|---|---|
+| Documents vs code or files (D) | D5, D6, D9, D13, D14, D19 (marked, rewrite open), **D20**, **D21** | D1, D2, D3, D4, D10, D11, D12, D15, D16, D17, D18; D7, D8 no longer relevant | D19's rewrite is the paper's Methods section, now in the writing phase |
+| Silent defaults and hard-coded values (S) | S1–S14, **S15** | – | S3 and S12 extended on 19 Nov |
+| Nondeterminism (N) | N1–N5 | – | A7 used inference only; its checks matched to ≤ 4.4e-15 |
+| Dependencies (P) | P1–P6 | – | A7 and the paper code needed no new package (`requirements.txt` unchanged since `3457d8c`) |
 
 ### 13.1 The v0.7 per-group table: Cu and Zn both show 0.891 [0.855, 0.921]
 
@@ -1480,13 +1780,13 @@ out a copied row.
 
 ### 13.2 Documents vs code or files
 
-| # | What the documents say | What the code or files show | Evidence | Status on 2026-11-17 |
+| # | What the documents say | What the code or files show | Evidence | Status on 2026-11-17 (19 Nov changes marked) |
 |---|---|---|---|---|
 | D1 | HANDOFF §4: the B refit saved "106 joblib files" | `results/v0.8/a3/models/` holds 105 `.joblib` files: 90 for B and 15 for the repeat-0 comparison models. That is what `run_v08_a3.py:fit_units (84-88)` and `saves_model (103-104)` produce | verified (files) | **fixed** 17 Nov 2026 (HANDOFF §4 now says 105: 90 for B, 15 comparison models) |
 | D2 | "S2 one-pixel plots (374)" (HANDOFF §2; PREREGISTRATION item 4) | the rule is `n_soil_s2 <= 2` (`data.py:89`): 368 plots with one soil pixel and 6 with two | verified (data) | **fixed** in HANDOFF §2 on 17 Nov 2026 (at most 2 S2 soil pixels: 368 + 6); README `Subsets` row added 18 Nov 2026 (374 = 368 + 6); CLAUDE.md has no such statement; PREREGISTRATION item 4 is not edited (additions only); stated correctly in "A6 outcome" ("at most 2 S2 soil pixels (374 plots)", PREREGISTRATION 2104-2105) and in `docs/paper/methods.tex (34)` |
 | D3 | HANDOFF §5 gives the A4 table as `…/shapley/20261113_115606` | the folder on disk, the RUNS.md row and PREREGISTRATION ("A3 outcome, part 2" table) are `20261113_115607` | verified (files) | **fixed** in 993e582 (HANDOFF line 140: "…_115607 … path corrected 17 Nov 2026") |
-| D4 | PREREGISTRATION A3.0 (f): the benchmark's "winner row is the v0.4.1 model"; HANDOFF §4 labels the 0.538 / 0.374 / 0.422 row "v0.4.1 winner (benchmark row…)" | `runs/20261031_150634_phase0_final/tables/table1_main_benchmark.csv`: the winner row is run `20261029_120422_hv2v2_B2_hs_infold`, version v0.2, score 0.4220, Cu 0.5364, Zn 0.3754. HANDOFF §5 (Friedman note) says the same as the file | verified (files); the two documents disagree with each other | **fixed** 17 Nov 2026: HANDOFF §4 (table label and the benchmark note: v0.2 row Cu 0.536, Zn 0.375; v0.4.1 Cu 0.538, Zn 0.374) and PREREGISTRATION "Record corrections (17 Nov 2026)" (a), with B's own row (Cu 0.534, Zn 0.372) added in the addendum of 18 Nov 2026; the M-T1 caption wording stays an open decision for the user (HANDOFF §6 item 6 (4)) |
-| D5 | outputs and documents speak of v0.7 and v0.8 | `hv2bench/__init__.py:6` is `__version__ = "0.6.0.dev0"`; that string is printed in every A3 and A4 table header and stored in every unit file | verified (code) | **still open**; the A5 and A6 tables and units carry the same string while their folders are `v0.9` (e.g. `analysis_v09_a5.py:stage_rule (283)`, `run_v09_a6.py:main (248)`) |
+| D4 | PREREGISTRATION A3.0 (f): the benchmark's "winner row is the v0.4.1 model"; HANDOFF §4 labels the 0.538 / 0.374 / 0.422 row "v0.4.1 winner (benchmark row…)" | `runs/20261031_150634_phase0_final/tables/table1_main_benchmark.csv`: the winner row is run `20261029_120422_hv2v2_B2_hs_infold`, version v0.2, score 0.4220, Cu 0.5364, Zn 0.3754. HANDOFF §5 (Friedman note) says the same as the file | verified (files); the two documents disagree with each other | **fixed** 17 Nov 2026: HANDOFF §4 (table label and the benchmark note: v0.2 row Cu 0.536, Zn 0.375; v0.4.1 Cu 0.538, Zn 0.374) and PREREGISTRATION "Record corrections (17 Nov 2026)" (a), with B's own row (Cu 0.534, Zn 0.372) added in the addendum of 18 Nov 2026 (f6cc7a2); **closed 19 Nov 2026**: the M-T1 rows are labelled "Model B (used in all moisture analyses)" and "best benchmark configuration (v0.2 in-fold run)", v0.4.1 to the supplement (user's decision; `paper_v11.py:stage_mt1 (167-219)`; §9.8) |
+| D5 | outputs and documents speak of v0.7 and v0.8 | `hv2bench/__init__.py:6` is `__version__ = "0.6.0.dev0"`; that string is printed in every A3 and A4 table header and stored in every unit file | verified (code) | **still open**; the A5 and A6 tables and units carry the same string while their folders are `v0.9` (e.g. `analysis_v09_a5.py:stage_rule (283)`, `run_v09_a6.py:main (248)`); on 19 Nov the A7 outputs (folder `v0.10`) carry it too (`results/v0.10/a7/analysis/rule/20261119_103025/meta.json`: `"version": "0.6.0.dev0"`; verified, files) |
 | D6 | A3.0: "B = the in-fold winner with the rule applied" | the model reads the constant `PRISMA_DROP_AUDIT`; `prep_a3.py:check_bandrule` only checks that the rule gives the same list (check `removed_equals_audit_list`). Equal today; not linked in code | verified (code) | **still open** (unchanged; A5 and A6 also use the constant, `run_v09_a5.py (87, 91)`, `run_v09_a6.py (70)`) |
 | D7 | A3.5 (a): file grid "400–2500 nm" | the file runs 350–2490 nm; model fits use 400–2490 nm; the transfer fit uses 350–2490 nm. Declared as deviation 1 in "A3 outcome, part 2" | declared | **no longer relevant** (declared deviation; nothing new) |
 | D8 | A3.6: file hashes go into "the run's config.json" | the record is in the run's log and RUNS.md. Declared in "A3 outcome, part 2" | declared | **no longer relevant** (declared deviation; nothing new) |
@@ -1494,17 +1794,19 @@ out a copied row.
 | D10 | `CLAUDE.md` project layout lists `data/`, `scripts/`, `runs/`, `reports/` | `hv2bench/`, `results/` and `docs/` are not in that table, although most code and all outputs since v0.4 live there | verified (files) | **fixed** 17 Nov 2026 (CLAUDE.md layout now lists `hv2bench/`, `results/`, `docs/`, `docs/paper/`, `PREREGISTRATION.md`) |
 | D11 | `CLAUDE.md` rule 6: each run writes its results (`metrics.json` / CSVs) to `runs/<timestamp>_<name>/` | since v0.4 the results go to `results/…` through `--results`; the run folder holds the record, and its `metrics.json` has an empty leaderboard for A3/A4 runs | verified (files) | **fixed** 17 Nov 2026 (note under CLAUDE.md rule 6: since v0.4 results go to `results/`, `runs/` holds the record; read-only checks may keep results in the run folder). A5 and A6 follow the same pattern; the A6 prep and the mask-zero check are the exceptions |
 | D12 | `CLAUDE.md` rule 12: "put settings in config files rather than hard-coded values" | there is one config file (`scripts/phase0_final_config.json`). Other settings are command-line arguments in launchers and module-level constants (thresholds, seeds, band lists). They are recorded per run in `meta.json` / `config_*.json` | verified (files) | **fixed** (documented) 18 Nov 2026: note under CLAUDE.md rule 12 says how settings are actually kept; the code is unchanged. Earlier note: A5 and A6 add module constants (`analysis_v09_a5.py (78-83)`, `analysis_v09_a6.py (68-70)`, `run_v09_a5.py (68-73)`), recorded in each `meta.json` / `config_*.json` |
-| D13 | RUNS.md is described as "one line per run" | true, but rows are appended at the end of a run, so they are not in start order; ten rows were added by hand on 11 Nov for runs that died without a status | verified (code and file) | **still open**, with two new kinds of edit: 8d28899 rewrote the whole file with LF line endings (243 lines added, 239 removed; ignoring line endings the change since `3457d8c` is 31 added rows and no removed row), and b7447a0 changed two existing failed rows by prefixing "SUPERSEDED by …" (verified, files: `git diff --ignore-cr-at-eol`) |
+| D13 | RUNS.md is described as "one line per run" | true, but rows are appended at the end of a run, so they are not in start order; ten rows were added by hand on 11 Nov for runs that died without a status | verified (code and file) | **still open**, with two new kinds of edit: 8d28899 rewrote the whole file with LF line endings (243 lines added, 239 removed; ignoring line endings the change since `3457d8c` is 31 added rows and no removed row), and b7447a0 changed two existing failed rows by prefixing "SUPERSEDED by …" (verified, files: `git diff --ignore-cr-at-eol`). On 19 Nov nine paper rows were prefixed the same way after layout-only reruns (7373a30, 02938b0), and two "tooling" rows without a run folder were added by hand for the scripts `check_a7_inputs.py` and `backup_outputs.py` (b1d684b) |
 | D14 | PREREGISTRATION cites code by `file:line` (for example A3.0 (g): `models_classical.py:345-378`) | the file is frozen, so its line numbers refer to the code at the time of the tag. Some no longer match the current file (the `elements` option moved lines) | verified (code) | **still open**, and wider: since 8d28899 and 4a0fd71 every `models_classical.py` line after 314 has moved again (see D15). The A6 outcome's own citations (`data.py:155`, `:166`) match today |
 | D15 (new) | HANDOFF §4, table "Which space each quantity of B uses": `models_classical.py:365, :374-389` | those lines are now the A6 `_raw` code (364-372) and the S2 split / start of `fit_transformers` (374-389); the cited content (target `y`, RFE to final fit) is at `fit_infold (434, 442-458)` | verified (code) | **fixed** 17 Nov 2026 (HANDOFF §4 cites `:434`, `:442-458`) |
 | D16 (new) | HANDOFF §5, A5 paragraph (line 98): "State: registered; implementation started 16 Nov 2026" | A5 is done; HANDOFF §6 item 7 and "A5 outcome" say so. HANDOFF §6 also opens with "State on 14 Nov 2026" although its items run to 17 Nov | verified (files) | **fixed** 17 Nov 2026 (A5 state "done"; §6 "State on 17 Nov 2026") |
 | D17 (new) | HANDOFF §7 "Where things live" | rows for the multi-element diagnostic, A6 and the mask-zero check, but none for the A5 code and outputs (`run_v09_a5.py`, `analysis_v09_a5.py`, `results/v0.9/a5/`) | verified (files) | **fixed** 17 Nov 2026 (row "A5 code and outputs" added) |
 | D18 (new) | commit 8d28899: "A5 code …, committed before any real A5 fit"; A5.6: "Code committed before the real run" | true for the real fits (they recorded 348f8cf). The A5 unit tests (11:25, 11:26) and the A5.6 equivalence fit and check (11:26–11:29) ran **before** 8d28899 was committed (11:29:49) and recorded git 5693117 (`results/v0.9/a5/config_test_20261116_112603_pid23508.json`). No registered rule is broken; the code that passed A5.6 cannot be shown from git to equal 8d28899. A6 did not have this gap (its checks recorded the fix commits) | verified (files) | **fixed** (on record) 17 Nov 2026: PREREGISTRATION "Record corrections (17 Nov 2026)" (b); the procedure gap itself cannot be undone |
-| D19 (new) | `docs/paper/methods.tex`, `spaces_table.tex` "Source: docs/IMPLEMENTATION_REPORT.md (commit 5ff9c24)" | they predate A5, A6 and the S2 zero finding and mention none of them; they need updating if A5 or A6 enter the paper | verified (files) | **marked** 18 Nov 2026: both files now start with the line "% STALE: predates A5, A6 and the S2 non-soil zero finding; rewrite before use."; the rewrite itself is still open |
+| D19 (new) | `docs/paper/methods.tex`, `spaces_table.tex` "Source: docs/IMPLEMENTATION_REPORT.md (commit 5ff9c24)" | they predate A5, A6 and the S2 zero finding and mention none of them; they need updating if A5 or A6 enter the paper | verified (files) | **marked** 18 Nov 2026: both files now start with the line "% STALE: predates A5, A6 and the S2 non-soil zero finding; rewrite before use."; the rewrite itself is still open, and the files also predate A7 and the units note (§2.9) |
+| D20 (new, 19 Nov) | PREREGISTRATION A7.1 (2194): "The pre-step is logged as its own run (runs/<timestamp>_a7_inference/, RUNS.md row)" | the pre-step run is `runs/20261118_115604_v10_a7_prestep` (name `v10_a7_prestep`), with its own RUNS.md row and separate from the analysis run; only the name differs. Not mentioned in the A7 outcome note | verified (files) | **still open** (naming only; the registered substance, a separate logged run, holds) |
+| D21 (new, 19 Nov) | `CLAUDE.md` project layout: `results/` holds "`results/v0.4/` … `results/v0.9/`" (line 52) | `results/v0.10/` (A7) and `results/v0.11/` (paper) exist since 18–19 Nov | verified (files) | **still open** |
 
 ### 13.3 Silent defaults and hard-coded values
 
-| # | Item | Detail | Status on 2026-11-17 |
+| # | Item | Detail | Status on 2026-11-17 (19 Nov changes marked) |
 |---|---|---|---|
 | S1 | Unused seed | Runners pass a per-repeat seed to the winner (`run_conformal.py:129`, `seed=args.seed + r`). `registry.build (18-20)` does not forward it, and `HypeSpectral.__init__ (210-212)` stores `seed` but every estimator uses `random_state=1`. The three repeats differ only through the folds. HANDOFF §3 states `random_state=1`, so the documents are right; the unused argument can mislead a reader | **still open** (unchanged; the A5 / A6 launchers do not pass `seed` at all) |
 | S2 | Results pasted into code | `analysis_v08_a3b.py`: `O_SIM` (103) and `v2 = {"I_P": False, "I_P2": False, "I_S2": True}` (472) are outcomes of the index run. `simulate.py:KM_LEVELS (119)` is pasted from a results file. `LOB_SHA`, `SRF_SHA` (95, 97) are file hashes. If an upstream stage were re-run with another outcome, these would not follow | **still open** (unchanged); the multi-element diagnostic's `B_PUBLISHED` (`diag_multielement.py (73)`) is a further pasted result, used only as a stop rule |
@@ -1517,23 +1819,24 @@ out a copied row.
 | S9 | Quantities computed on all 1,876 plots | inputs only, never labels: the band rule (`prep_a3.py:check_bandrule`), the Kubelka–Munk level matching (`simulate.py:km_solve_w`, `KM_LEVELS`), and the index orientation o (`analysis_v08_a3.py:index_validation (519-522)`). They include the plots of every test fold | **still open** (unchanged); nothing new of this kind: A5's SWIR-1 set is fixed by wavelength from A4, and A6's columns are computed per plot from that plot's pixels only |
 | S10 | Empty-cell reading | `analysis_v08_a3.py:stage_calib (836)`: an empty (bin × level) cell counts as a miss. Recorded in "A3 outcome, part 1"; it decides the Cu result on E_KM | **still open** (unchanged; concerns A3 only) |
 | S11 | Launcher usage text | `scripts/v08_a3b.sh` prints a usage line that omits five accepted stages | **still open** (unchanged; the new launchers list all their stages) |
-| S12 (new) | "dirty" flag in the run records | `git_info` records `git_dirty = True` whenever the working tree differs from HEAD. Because `runs/RUNS.md` is tracked and every logged run appends to it, the flag is True after almost every run, whether or not code was uncommitted (e.g. A6 test at ba9689c: dirty True; A5 fits at 348f8cf: dirty False). To know which code ran, compare the recorded hash with the code commit (as in D18) | **still open** |
+| S12 (new) | "dirty" flag in the run records | `git_info` records `git_dirty = True` whenever the working tree differs from HEAD. Because `runs/RUNS.md` is tracked and every logged run appends to it, the flag is True after almost every run, whether or not code was uncommitted (e.g. A6 test at ba9689c: dirty True; A5 fits at 348f8cf: dirty False). To know which code ran, compare the recorded hash with the code commit (as in D18) | **still open**; on 19 Nov: the A7 pre-step config recorded 88d7509 dirty (`meta_prestep_20261118_115605.json`), the permuted-label check 5e68f94 dirty and the report run d2def40 dirty, while the real A7 rule run recorded c007c4e clean (`meta.json` files; verified, files). Between 88d7509 and c007c4e only documents and the read-only `check_a7_prestep.py` changed (`git log`), so the analysis code that ran is 88d7509's |
 | S13 (new) | k grid with wider designs | A6 kept B's k grid (24–36) while G1 adds 36 columns (up to 76) and G2 13 (up to 53); at most 36 columns can ever be selected (`HS_K_GRID (281)`, `fit_infold (445-446)`). Consistent with "everything else identical to B" (A6.1); not mentioned in the outcome note | **still open** (point to state) |
 | S14 (new) | Fourth copy of the Nadeau–Bengio code | `analysis_v09_a5.py:nb_stats (87-100)` and `holm (103-115)` join `summarize.py:nadeau_bengio`, `run_v06_a2.py:nb_stats` and `analysis_v08_a3.py:nb_ci`. `test_a5.py:test_stats (128-142)` checks that it equals `nb_ci` | **still open** (consistency is tested, duplication remains) |
+| S15 (new, 19 Nov) | Values typed into the paper code | `paper_v11.py` holds values that come from elsewhere: B's recorded mean ± SD and the 0.536 of T1 as stop checks (`stage_mt1 (175-178, 183-184)`); the expected A7 and earlier verdicts as stop checks (`stage_mt2`, `stage_mt3`); the M-F1 box text with plot counts (1,876; 1,502; 374) and tag topics (`BOXES (704-715)`, `TAG_TOPIC (699-703)`); the band-group wavelength ranges (`GROUP_WL (650-651)`); and every source folder (`(76-90)`, `(648)`, the S3 kind). The checks stop on a mismatch, but the figure text would not follow a change upstream | **still open** (point to state) |
 
 ### 13.4 Nondeterminism
 
-| # | Item | Detail | Status on 2026-11-17 |
+| # | Item | Detail | Status on 2026-11-17 (19 Nov changes marked) |
 |---|---|---|---|
 | N1 | Tree models | all ExtraTrees have a fixed `random_state`; results do not depend on `n_jobs` or on the joblib backend. Fits use `--backend threading` because the process-based backend broke on Windows (FIXES K4). Saved models are checked to reproduce their predictions to 1e-9 mg/kg | **still open** as a note; the A5.6 and A6.4 refits match B's saved predictions to 3.6e-15 and 2.7e-15 mg/kg (not bit-identical, inside tolerance; §4.5) |
 | N2 | PCA | the two PRISMA PCAs use the exact solver (`svd_solver="full"`). The S2 PCA uses the default `"auto"`; for a 1,500 × 12 input scikit-learn 1.9.1 documents that `"auto"` selects an exact solver, and FIXES K5 says the same. This holds for this library version; it is not fixed in the project's code | **still open** (`fit_transformers (391)` unchanged); the F2 block PCAs use the exact solver |
 | N3 | Deep models on the GPU | `models_deep.py` seeds PyTorch and NumPy (365-366, 405) but sets no deterministic cuDNN flag (none found in the file). RUNS.md records that two identical fits of one unit differed (run `20261030_180102_v03_untuned_equivalence`: 0.540607 vs 0.559510). This affects the Phase-0 deep rows only, not B | **still open** (Phase 0 only; unchanged) |
 | N4 | Exit crash | with the GRU model on CUDA, Python crashes at exit after all results are saved (FIXES K1); the wrapper records it as a warning (`run_hv2bench.py:main (97-102)`) | **still open** (Phase 0 only; unchanged) |
-| N5 | Floating point across machines | exact-match tolerances are 1e-9 mg/kg; byte-identity of tables was shown on this PC only | **still open** (A5 and A6 also ran on this PC only) |
+| N5 | Floating point across machines | exact-match tolerances are 1e-9 mg/kg; byte-identity of tables was shown on this PC only | **still open** (A5, A6 and A7 also ran on this PC only; A7's checks matched to ≤ 4.4e-15) |
 
 ### 13.5 Dependencies
 
-| # | Item | Detail | Status on 2026-11-17 |
+| # | Item | Detail | Status on 2026-11-17 (19 Nov changes marked) |
 |---|---|---|---|
 | P1 | Pinning | `requirements.txt` pins every package with `==` (116 lines). There is no lock file with hashes | **still open** (`requirements.txt` unchanged since `3457d8c`; A5 and A6 needed no new package) |
 | P2 | PyTorch | `torch==2.14.1+cu130` needs the PyTorch wheel index; the install command is only in a comment on that line | **still open** (unchanged) |
@@ -1591,6 +1894,24 @@ files, run folders and git only.
 - The GitHub repository's visibility ("private") was not re-checked from outside; it is taken from HANDOFF §8
   item 6. That `main` and the tags are on the remote was checked with `git ls-remote` (§15.1).
 
+**Update of 2026-11-19 (commit `02938b0`).** Nothing was run, refitted or recomputed with a model. Read-only
+actions: one load of `data/Lobell_2002/raw/Lobell_2002.csv` and one read of the workbook's `ReadMe` sheet (§2.9);
+`Get-Partition` for the drive-to-disk map (§15.2); reading the worst differences out of the 75 P0 and 75 P2 files
+(§9.7).
+
+- Read in full: `run_v10_a7.py` (stages, checks, worker), `analysis_v10_a7.py`, `report_v10_a7.py` (docstring,
+  `fold_extras`, `main` in outline), `tests/test_a7.py` (test list and log), `paper_v11.py`;
+  PREREGISTRATION.md lines 2173-2280 and 2335-2403 (A7 header to A7.4, decisions, reporting note, outcome,
+  clarification, units); lines 2281-2334 (A7.5–A7.8, procedure) and 2142-2172 (record corrections) in part.
+- Read in part: `check_a7_inputs.py`, `check_a7_prestep.py`, `time_a7_inference.py`, `scripts/backup_outputs.py`
+  (docstrings, function list, the lines cited).
+- Read in saved outputs: `status.json` and `config.json` of the 12 A7 and backup runs; `check.json` of the
+  feasibility and completeness checks; `meta.json` of the A7 rule, smoke and report folders and of the pre-step;
+  `pass_map.csv`, `cell_summary.csv`, `secondary_is2_quintiles.csv`, the diagnostic pass maps (real and smoke); the
+  backup logs; `check_repredict.csv` of M-F2. Every A7 number in §9.7 comes from these files, not from HANDOFF.
+- Not re-read: the A3–A6 sections (unchanged code); `docs/paper_assets.md` beyond §13; `report.md` of the A7 report
+  (its CSVs were read instead).
+
 ---
 
 ## 14. Glossary
@@ -1599,6 +1920,9 @@ files, run folders and git only.
 |---|---|
 | α (alpha) | miscoverage level: 0.1 for a 90% interval, 0.2 for 80%. Also the absorption of water in MARMIT (context makes it clear) |
 | A5, A6 | the two amendments registered on 16 Nov 2026: A5 tests moisture-robust input changes (F1, F2), A6 tests extra within-plot S2 columns (G1, G2); neither succeeded (§9.5, §9.6) |
+| A7 | the amendment registered on 18 Nov 2026 (tag `prereg-v1-a7`): moisture-aware calibration per plot, methods A7a and A7b; both "partial"; the last registered analysis (§9.7) |
+| A7a ("max score") | interval method of A7: each calibration plot's score is the largest normalised error over its as-observed state and its 15 wet copies (W_s), each state scaled by its own σ̂; test side as the reference (§9.7) |
+| A7b ("spread in the scale") | interval method of A7: the reference with σ̂ replaced by σ_tot, which adds the spread s_wet of the predictions over the input's own wet copies (§9.7) |
 | As observed | the HYPERVIEW2 spectrum as delivered; its field moisture is unknown |
 | AUSE | area under the sparsification error: how far a ranking by uncertainty is from the ranking by true error (lower is better) |
 | β (beta) | a small constant added to σ̂ in normalised scores: 0.1 × median σ̂ of the calibration points |
@@ -1627,11 +1951,13 @@ files, run folders and git only.
 | Full-mask | S2 group of 1,502 plots with 11–18 soil pixels |
 | γ (gamma) | in M2, the fitted slope of log score against the moisture index |
 | Group | plots that must stay together in a split (same labels or same PRISMA spectrum) |
+| Held-out soil | in A7, the Lobell soil left out of a fold's calibration set; the test copies of that fold are made with its transfer factors only, so the method is judged on a soil it has not seen. Four folds, one per soil (leave-one-soil-out) |
 | G_S2, G_PR | Mondrian groupings: by S2 group; by PRISMA visibility (V0 vs V1+) |
 | G1, G2 | the A6 candidates: G1 = B + 36 S2 soil-pixel statistics (SD, 25th and 75th percentile per band); G2 = B + 12 S2 non-soil means and the soil-pixel fraction (§4.5) |
 | Holm | step-down correction for several tests |
 | HySpex | the airborne hyperspectral sensor in HYPERVIEW2 (430 bands; not used by B) |
 | I_P, I_P2, I_S2 | the three moisture indices (§8) |
+| Interval score | Gneiting & Raftery (2007) score of an interval: its width plus 2/α times the distance by which the true value falls outside it; lower is better; in mg/kg. The A7 tables give it relative to the reference on the same rows (`conformal.winkler`; same as "Winkler score") |
 | Inner fold / inner model | a split of the training fold; the model fitted without that part |
 | K–M | Kubelka–Munk wet-soil model (§7.2) |
 | L | in MARMIT, the thickness of the water film (mm) |
@@ -1650,6 +1976,7 @@ files, run folders and git only.
 | o | orientation sign of an index, so that larger o × index means wetter |
 | One-pixel | S2 group of 374 plots with at most 2 S2 soil pixels |
 | One-sided upper bound | mean difference + t(0.95, 14) × corrected SE; used for "not worse by more than" rules (A5.3 (a), A6.2 other element) |
+| Over-covered | in the A7 reporting, a fold whose 97.5% plot-bootstrap lower bound of coverage is above 0.95: the intervals are wider than needed. Descriptive label, not part of the rule (`report_v10_a7.OVER`) |
 | Oracle (multi-element diagnostic) | a model given the true labels of B, Fe, S, Mn as inputs; shows how much those labels could explain at best; not usable for prediction |
 | OSSL | Open Soil Spectral Library (laboratory spectra) |
 | Patch mean | mean spectrum over all pixels of a plot, mask ignored |
@@ -1665,7 +1992,9 @@ files, run folders and git only.
 | SG | Savitzky–Golay smoothing derivative of the spectrum |
 | Shapley value | a fair split of a total effect among players, averaged over all orders of adding them |
 | σ̂ (sigma-hat) | spread of the single-tree predictions for one plot, in log space |
-| SMC | soil moisture content, vol% in the laboratory data |
+| σ_tot (sigma-tot) | A7b's scale: √(σ̂² + s_wet²), in log space |
+| s_wet | A7b: standard deviation (ddof 0) of the log predictions of one inner model over the 15 wet copies (W_s) of an input as presented; measures how sensitive the prediction is to further wetting, not how wet the soil is |
+| SMC | soil moisture content, vol% in the laboratory data (column `SMCv`, volumetric; §2.9) |
 | SNV | standard normal variate: each spectrum centred and scaled by its own mean and SD |
 | Soil-pixel (masked) mean | mean spectrum over the unmasked pixels of a plot |
 | Soil-pixel fraction | soil pixels / all pixels of the S2 patch; G2's only varying column |
@@ -1680,6 +2009,7 @@ files, run folders and git only.
 | V1, V2, V3 (index checks) | within-plot, across-plot and measured-moisture checks of an index (§8.2) |
 | VIS, NIR, SWIR-1, SWIR-2 | the four PRISMA band groups of A4: 400–700, 700–1273, 1273–1808 and 2040–2500 nm |
 | Wet copy | a spectrum after a moisture model has been applied |
+| W_s | A7's copy set for held-out soil s: the 3 saved MARMIT calibration copies plus the Lobell-transfer copies of the other 3 soils at their 4 levels (15 copies); soil s is never in it |
 | Winner / Hype-Spectral | the method that won HYPERVIEW2; "in-fold winner" is its leak-free version |
 | Winkler score | interval score: width plus a penalty for misses (v0.4 tables) |
 | Zero bands | the 15 PRISMA bands with an exact zero in some pixel |
@@ -1724,7 +2054,7 @@ not verified (HANDOFF §8, item 3).
 | playwright | 1.64.0 | `requirements.txt (47)` |
 
 **What uses the GPU.** Only the deep models of Phase 0 (`models_deep.py:TorchModel`, device chosen at line 345).
-Model B, the intervals and every A3 and A4 analysis run on the CPU with scikit-learn.
+Model B, the intervals and every A3–A7 analysis and paper stage run on the CPU with scikit-learn.
 
 **Windows and WSL.**
 
@@ -1741,6 +2071,13 @@ uses another encoding.
 `runs/20261116_172229_v09_a6_fit_w1`: Python 3.12.15, Windows 11 10.0.26300, the same CPU and GPU, numpy 2.5.4,
 pandas 3.0.6, scipy 1.18.1, scikit-learn 1.9.1). `requirements.txt` is unchanged since `3457d8c`.
 
+**A7 and the paper code ran in the same environment** (verified, files: `env.json` of
+`runs/20261118_115604_v10_a7_prestep`: Python 3.12.15, Windows 11 10.0.26300, the same CPU and GPU, numpy 2.5.4,
+pandas 3.0.6, scipy 1.18.1, scikit-learn 1.9.1, matplotlib 3.11.2). `requirements.txt` is still unchanged
+(`git diff 993e582 02938b0 -- requirements.txt` is empty). The palette validator of the figure guidance needs
+Node.js, which is not installed; the paper figures use a fixed documented palette plus distinct markers instead
+(from the docs: HANDOFF §6 item 16).
+
 ### 15.1 Git remote (new)
 
 | Item | Value | Source |
@@ -1748,7 +2085,25 @@ pandas 3.0.6, scipy 1.18.1, scikit-learn 1.9.1). `requirements.txt` is unchanged
 | Remote | `origin` = `https://github.com/YazhiniRaja27/Soil-CuZn-Hyperspectral.git` | `git remote -v` (verified, files) |
 | Visibility | **private** (an unauthenticated API request returned 404) | from the docs: HANDOFF §8 item 6; not re-checked for this report |
 | Since | 2026-11-16; first push recorded at 11:09:03 (commit 58c33e1) | `git reflog refs/remotes/origin/main` (verified, files) |
-| Pushed | branch `main` (head `993e582` before this update; local `main` tracks `origin/main`) and all eight tags `prereg-v1` … `prereg-v1-a6`, each pointing to the commit listed in §10.5 | `git ls-remote --heads --tags origin`; `git status -sb` (verified, files) |
-| Push habit | 17 pushes between 16 Nov 11:09 and 17 Nov 09:58, each within seconds of its commit (f58ece1 went out with 1cdf470; the first push carried all earlier history) | `git reflog refs/remotes/origin/main` (verified, files) |
+| Pushed | branch `main` (head `02938b0` before this update; local `main` tracks `origin/main`) and all nine tags `prereg-v1` … `prereg-v1-a7`, each pointing to the commit listed in §10.5 | `git ls-remote --heads --tags origin`; `git status -sb` (verified, files) |
+| Push habit | 17 pushes between 16 Nov 11:09 and 17 Nov 09:58, each within seconds of its commit (f58ece1 went out with 1cdf470; the first push carried all earlier history); 45 pushes in all up to 19 Nov 23:14:54 (`02938b0`) | `git reflog refs/remotes/origin/main` (verified, files) |
 | Not pushed | everything in `.gitignore`: `data/` (HYPERVIEW2, LUCAS, Lobell spectra, S2 response file, feature caches), `results/` (units, tables, and the fitted models: 34 GB for A3 from the docs, 53 GiB for A5 and 11 GiB for A6 by `du`), `runs/*` except `runs/RUNS.md`, and all `*.npz`, `*.parquet`, `*.pdf`, `*.pptx`, `*.docx`, `*.zip`; also `.venv/` and `.claude/` | `.gitignore` (verified, files) |
-| Why it matters | keeps the HYPERVIEW2 (non-commercial), LUCAS (no wholesale redistribution) and Lobell / S2 response (no redistribution) terms; the numbers of record (run folders, `results/`) exist only on this PC | from the docs: HANDOFF §8 item 6, §9 |
+| Why it matters | keeps the HYPERVIEW2 (non-commercial), LUCAS (no wholesale redistribution) and Lobell / S2 response (no redistribution) terms; the numbers of record (run folders, `results/`) exist only on this PC and in the local backups (§15.2) | from the docs: HANDOFF §8 item 6, §9 |
+
+### 15.2 Backups (new, 19 Nov)
+
+The outputs of record are git-ignored (§15.1), so they are copied by `scripts/backup_outputs.py` (commit e8cdf45):
+`results/`, `runs/` and `PREREGISTRATION.md`, with models copied last (`--models`); a SHA-256 manifest is written
+as the copy proceeds, so an interrupted backup resumes; a file at the destination that the manifest does not list
+is never overwritten (the script stops); `--verify` re-reads every copy and compares its hash (docstring 1-15; `main (50-115)`;
+verified, code).
+
+| Copy | Run | Files, size | Manifest | Read-back check | Physical disk | Real backup? |
+|---|---|---|---|---|---|---|
+| `D:\Backup_Path\hv2bench_20261118\` | `runs/20261118_095306_backup_outputs` (2,176 s) | 8,754 files, 107.7 GB, models included | `MANIFEST.sha256` (present) | 0 mismatches | disk 0, the **same disk as the project** (D:) | **no**: a disk failure loses both |
+| `C:\Backup_hv2bench\` | `runs/20261118_105901_backup_outputs_C` (792 s) | 8,761 files, 107.7 GB, models included | `MANIFEST.sha256`, 8,761 lines | 0 mismatches | disk 2 (C:) | **yes**, on another physical disk of the same PC |
+
+Sources: the last line of each run's `log.txt` and its `status.json`; the drive-to-disk map from `Get-Partition`
+(C: → disk 2, D: → disk 0); both manifests exist (verified, files). The C: copy has 7 more files because RUNS.md rows
+and run folders were added between the two backups (from the docs: HANDOFF §7). Neither copy holds anything made
+after 18 Nov 11:12 (A7 pre-step and analysis, paper outputs); both are on this one PC.
