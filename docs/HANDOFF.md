@@ -281,7 +281,17 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     2026-11-18 11:56:04** (run runs/20261118_115604_v10_a7_prestep, outputs results/v0.10/a7/, progress in the run
     folder's results/progress.txt; resumable: re-run the same command and finished files are skipped). **Finished
     2026-11-18 14:42:32 (2.77 h, status ok):** P0 75/75 passed (worst 3.6e-15), P1 75/75, P2 75/75 (Lobell check worst
-    4.4e-15; every P2 file covers its full test fold, 5,628 = 3 × 1,876 plot-repeats); 535 MB. Not yet run:
+    4.4e-15; every P2 file covers its full test fold, 5,628 = 3 × 1,876 plot-repeats); 535 MB.
+    Completeness check 19 Nov (script check_a7_prestep.py, run 20261119_*_v10_a7_prestep_check): COMPLETE, no STOP,
+    no worker error, no stale lock. **Permuted-label check** (run 20261119_091719_v10_a7_smoke_permuted, table
+    results/v0.10/a7/analysis/smoke/20261119_091721; labels permuted, repeat 0; 64 s): ran without error; checks inside
+    passed (soil-independent methods identical across folds; reference width ratio exactly 1). Rule output on permuted
+    labels: A7a and A7b 'success'; the same rule applied to the other methods (diagnostic only) gives the reference and
+    registered M1 'success', plain CV+ and M1 with I_S2 'partial'. Reason: with no label signal the normalised methods
+    widen on wet inputs (sigma-hat grows) and over-cover (held-out 0.98-1.00), and rules (a)-(c) do not penalise
+    over-coverage, so the permuted check is a code check, not a negative control for the rule. Waiting for the user
+    before the real A7 run.
+    Not yet run:
     the permuted-label check (`analysis_v10_a7.py --smoke`) and the real A7 analysis (wait for the user).
 
 ## 7. Where things live
