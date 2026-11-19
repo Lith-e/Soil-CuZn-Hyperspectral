@@ -2343,3 +2343,21 @@ whatever the result.
 | 5 | M1 comparator | M1 with I_S2 on W_s; registered M1 (I_P, MARMIT copies) alongside |
 | 6 | K-M fold coverage for rule (b) | mean over k1–k4 |
 | + | pre-step | P0 reload check of the as-observed calibration predictions ≤ 1e-12 before the Lobell inference, STOP otherwise; inference logged as its own run |
+
+### A7 reporting note (19 Nov 2026; note added 2026-11-19, before the real A7 run; additions only, nothing above is changed)
+
+Added after the A7 permuted-label check and before the real A7 analysis. The A7.6 success rule is **unchanged**.
+
+1. **The permuted-label check is a code check only.** The check (run `runs/20261119_091719_v10_a7_smoke_permuted`;
+   table `results/v0.10/a7/analysis/smoke/20261119_091721`) gave A7a and A7b "success" on permuted labels. Conformal
+   coverage holds whatever the labels are, and rules (a)-(c) have no over-coverage penalty, so the check is not a
+   negative control for the rule.
+2. **Reported with the verdict, for every cell** (element × S2 group), on the held-out-soil copies and the K-M copies:
+   (i) the interval score of A7a and A7b relative to the reference (A7.5, already registered);
+   (ii) the median width relative to the **as-observed** reference width (the reference's median width on the
+   as-observed test plots of the same cell);
+   (iii) cells whose coverage lower CI bound is > 0.95 are labelled **"over-covered"** (checked per fold coverage and
+   its 97.5% interval, as in rules (a) and (b); the folds are named). This label is descriptive and is not part of
+   the rule.
+3. **Any "success" or "pass" statement in the paper** names the over-covered cells and gives the interval score next
+   to it.
