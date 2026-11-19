@@ -1,4 +1,4 @@
-# Handoff: hv2bench (state on 2026-11-18)
+# Handoff: hv2bench (state on 2026-11-19)
 
 For a new session or collaborator. Read this, then CLAUDE.md (working rules) and PREREGISTRATION.md
 (registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4, A5 and A6; outcome notes for A2, A5, A6 and
@@ -291,8 +291,21 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     widen on wet inputs (sigma-hat grows) and over-cover (held-out 0.98-1.00), and rules (a)-(c) do not penalise
     over-coverage, so the permuted check is a code check, not a negative control for the rule. Waiting for the user
     before the real A7 run.
-    Not yet run:
-    the permuted-label check (`analysis_v10_a7.py --smoke`) and the real A7 analysis (wait for the user).
+13. **A7 real run (19 Nov 2026).** (a) PREREGISTRATION.md "A7 reporting note" (commit c007c4e, pushed before the
+    run; rule unchanged): the permuted check is a code check only; reported with the verdict per cell: interval score
+    vs reference, median width vs the as-observed reference width, "over-covered" label (fold 97.5% CI lower bound
+    > 0.95; descriptive); paper "success/pass" statements name the over-covered cells with the interval score.
+    (b) Real analysis, run 20261119_103021_v10_a7_rule (code c007c4e, clean; repeats 0-2; 160 s; outputs
+    results/v0.10/a7/analysis/rule/20261119_103025). **Verdict: A7a partial; A7b partial.** A7a: one-pixel cells pass;
+    both full-mask cells fail (c) only (width / reference 1.42 Cu, 1.70 Zn; (a), (b) 4/4). A7b: one-pixel cells pass;
+    both full-mask cells fail (a) and (b) (0/4 folds each; width 0.91 Cu, 0.89 Zn). Worst held-out fold: soil 3 in
+    7 of 8 cells (A7a Zn one-pixel: soil 2). (c) Reporting script hv2bench/scripts/report_v10_a7.py (commit d2def40;
+    read-only), checked on the permuted output (run 20261119_103415_v10_a7_report_smoke) and run on the real output
+    (run 20261119_103417_v10_a7_report; results/v0.10/a7/analysis/report/20261119_103419: report.md, fold_table.csv,
+    cell_summary.csv, pass_map_all_methods_diagnostic.csv). A7a is over-covered in every held-out-soil and K-M fold
+    of all 4 cells except Zn full-mask held-out fold 3; A7b in none. Interval score / reference (held-out, median
+    over folds): A7a 1.06-1.19, A7b 0.92-1.03. No interpretation written yet; no outcome note in
+    PREREGISTRATION.md yet (user's call).
 
 ## 7. Where things live
 
@@ -319,6 +332,7 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
 | S2 masked-pixel zero check (read-only) | hv2bench/scripts/check_s2_mask_zeros.py; table in runs/20261117_094825_a6_s2_mask_zero_check/results/table.md |
 | A7 feasibility check (read-only) | hv2bench/scripts/check_a7_inputs.py; table in runs/20261118_095030_a7_feasibility_check/results/table.md |
 | A7 draft (uncommitted) | docs/A7_DRAFT.md |
+| A7 code and outputs | hv2bench/scripts/run_v10_a7.py (pre-step), analysis_v10_a7.py (rule), report_v10_a7.py (reporting note items); pre-step outputs results/v0.10/a7/{p0_checks, lob_cal_units, test_copy_units}; rule results/v0.10/a7/analysis/rule/20261119_103025; report results/v0.10/a7/analysis/report/20261119_103419 |
 | Backup of results/, runs/, PREREGISTRATION.md | scripts/backup_outputs.py; run runs/20261118_095306_backup_outputs: 8,754 files, 107.7 GB (incl. all 335 model files, 104.4 GB) in D:Backup_Pathhv2bench_20261118, manifest MANIFEST.sha256 there, read-back verified (0 mismatches). **Same physical disk as the project (disk 0, D:), so not a real backup**; C: is disk 2. **Second copy on C: (disk 2, a different physical disk):** run runs/20261118_105901_backup_outputs_C, 8,761 files, 107.7 GB incl. all 335 model files, C:\Backup_hv2bench\MANIFEST.sha256, read-back verified (0 mismatches); its manifest equals the D: manifest for all 8,754 shared files except runs/RUNS.md (rows appended in between) |
 | Licence confirmations | docs/DATA_LICENCES.md |
 | A3 code | hv2bench/scripts/run_v08_a3.py (fits), analysis_v08_a3.py (A3.0–A3.4), analysis_v08_a3b.py (budget, A3.5, E_Lob), analysis_v08_a37.py (A3.7), analysis_v08_a4.py (A4; results in results/v0.8/a4/); launchers scripts/v08_a3*.sh, v08_a4.sh |
