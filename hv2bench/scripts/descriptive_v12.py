@@ -332,8 +332,8 @@ def row_predictions():
         for f in FOLDS:
             u = np.load(A3 / "units" / f"B__r{r}f{f}__full.npz", allow_pickle=False)
             fr.append(pd.DataFrame(dict(repeat=r, fold=f, sample_index=u["te"], Cu=u["Cu__raw_te"], Zn=u["Zn__raw_te"])))
-    out = [("Model B", pd.concat(fr, ignore_index=True), {t: float(B[t].mean()) for t in EL},
-            {(int(x.repeat), int(x.fold), t): float(x[t]) for _, x in B.iterrows() for t in EL})]
+    out = [("Model B (used in all moisture analyses)", pd.concat(fr, ignore_index=True), {t: float(B[t].mean()) for t in EL},
+            {(int(x["repeat"]), int(x["fold"]), t): float(x[t]) for _, x in B.iterrows() for t in EL})]
     cache = {}
     for i, x in T.iterrows():
         p = ROOT / "runs" / x.run / "results" / "predictions.csv"
