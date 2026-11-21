@@ -552,7 +552,8 @@ def stage_tradeoff(an):
                     ax.errorbar(r.width_ratio, r.coverage, xerr=[[r.width_ratio - r.width_ratio_lo], [r.width_ratio_hi - r.width_ratio]],
                                 yerr=[[r.coverage - r.coverage_lo], [r.coverage_hi - r.coverage]], color=c, marker=mk, ms=5.5,
                                 mfc=c if grp == "s2_full" else "white", mew=1.0, lw=0.8, capsize=1.5, zorder=3)
-            ax.text(0.02, 0.04, f"({'abcd'[2 * i + j]}) {t}, {'held-out-soil copies' if st == 'heldout' else 'K-M copies'}",
+            ax.set_ylim(0.74, 1.01)
+            ax.text(0.02, 0.03, f"({'abcd'[2 * i + j]}) {t}, {'held-out-soil copies' if st == 'heldout' else 'K-M copies'}",
                     transform=ax.transAxes, fontsize=7.5)
             if i == 1:
                 ax.set_xlabel("Median width relative to the reference")
