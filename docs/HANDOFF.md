@@ -1,4 +1,4 @@
-# Handoff: hv2bench (state on 2026-11-19)
+# Handoff: hv2bench (state on 2026-11-21)
 
 For a new session or collaborator. Read this, then CLAUDE.md (working rules) and PREREGISTRATION.md
 (registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4, A5, A6 and A7; outcome notes for A2, A5,
@@ -344,6 +344,28 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
 18. **Audit updated (19 Nov 2026; commit f5ee9ed, documentation only).** docs/IMPLEMENTATION_REPORT.md now covers
     993e582 to 02938b0: A7 (§9.7), Lobell units and soils (§2.9), paper assets (§9.8), backups (§15.2), where things
     live (§1.6), 19 Nov status and open items (§13; new D20 registered run name, D21 CLAUDE.md results layout, S15).
+19. **Backup, provenance fix, descriptive reporting (21 Nov 2026; no refit, no new rule or threshold).**
+    (a) Backup: scripts/backup_incremental.py (compares SHA-256 with the 18 Nov manifest; the 18 Nov copy is not touched),
+    run runs/20261121_134634_backup_incremental: 507 files, 2.22 GB (505 new, 2 changed, no model changed) in
+    D:\Backup_Path\hv2bench_20261121_incr, MANIFEST.sha256 and MANIFEST_combined.sha256 there, 0 read-back mismatches.
+    Archive without models: scripts/backup_archive.py, run runs/20261121_135852_backup_archive,
+    D:\Backup_Path\offsite\hv2bench_20261121_tables_predictions.tar.gz (2.33 GB, SHA-256 9f14e7ca…0b0 in the .sha256 file
+    beside it). It contains Lobell-derived files (listed in the .lobell_derived.txt beside it; permission: do not
+    redistribute). Both were made BEFORE the runs (b)-(c), so results/v0.12 is not in them. D: is the project's disk.
+    (b) S2/S15 (part): hv2bench/scripts/saved_values.py reads O_SIM, the V2 outcomes and the expected verdicts from pinned
+    run files (commit b830ab1). Regression results/v0.12/s2s15_regression (runs v12_regr_*): 14 files, largest numeric
+    difference 0, verdicts identical. Still typed in: M-T1 stop values, M-F1 box text, GROUP_WL, LOB_SHA, SRF_SHA, KM_LEVELS,
+    B_PUBLISHED.
+    (c) Post-hoc descriptive analyses, hv2bench/scripts/descriptive_v12.py, launcher scripts/v12_descriptive.sh:
+    test inference results/v0.12/testpred/20261121_140948 (B's 15 saved outer models, units in testpred/units; run
+    20261121_140947_v12_testpred); shift results/v0.12/shift/20261121_141427 (run 20261121_141426; the earlier folder
+    141339 has the same numbers, figure labels moved); metrics results/v0.12/metrics/20261121_141336 (run 20261121_141335;
+    run 20261121_140942 failed on a code bug before writing results); conditional coverage
+    results/v0.12/condcov/20261121_140946 (run 20261121_140944); trade-off and M-F4 effect-size figure
+    results/v0.12/tradeoff/20261121_141453 (run 20261121_141451; the earlier folder 141357 has the same numbers).
+    The published M-F4 (results/v0.11/paper/mf4) is unchanged; which version goes in the paper is open.
+    **Deferred to after submission:** D5 version stamping; S12 git_dirty; S3/S6 path manifest; make-paper rebuild
+    script; Docker/CI; Zenodo.
 
 ## 7. Where things live
 

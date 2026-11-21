@@ -2401,3 +2401,17 @@ doi:10.2136/sssaj2002.7220) before the paper states it.
 Units resolved (19 Nov): SMCv in Lobell_2002 is volumetric. The workbook ReadMe swaps
 the SMCv/SMCg descriptions; the Database sheet computes SMCg = SMCv x water density / bulk density
 (soil 3: 70/0.64 = 109.4), checked by analysis_v08_a3b.py:34. All 'vol%' labels stand.
+
+### Post-hoc descriptive analyses (note added 2026-11-21; additions only, nothing above is changed)
+
+The analyses below were made after the analysis phase closed. They are post-hoc and descriptive. They add no rule, no
+threshold and no claim of success, and they change no registered result. No model was refitted; the 1,888 unlabelled
+test plots were only passed through B's 15 saved outer models. Code: `hv2bench/scripts/descriptive_v12.py`.
+
+- Test-split covariate-shift check (label-free): runs/20261121_140947_v12_testpred, runs/20261121_141426_v12_shift
+  (same numbers as runs/20261121_141337_v12_shift; figure labels moved). I_S2 mixes soil type with moisture across plots,
+  so this shows whether simulated copies lie inside real spectral variation, not that real plots are wet.
+- Extra accuracy metrics for the M-T1 rows: runs/20261121_141335_v12_metrics.
+- Conditional coverage, as-observed plots, 90%: runs/20261121_140944_v12_condcov.
+- Trade-off effect sizes and M-F4 data: runs/20261121_141451_v12_tradeoff (same numbers as
+  runs/20261121_141355_v12_tradeoff; figure range changed). The 0.90 and 1.25 lines in that figure are reference lines only.
