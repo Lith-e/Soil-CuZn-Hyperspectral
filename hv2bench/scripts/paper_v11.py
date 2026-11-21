@@ -71,6 +71,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "hv2bench"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from run_conformal import git_info  # noqa: E402
+import saved_values as SV  # noqa: E402  expected verdicts, read from saved run files (audit S15)
 
 # ---------------------------------------------------------------- pinned sources
 PHASE0 = ROOT / "runs/20261031_150634_phase0_final/tables/table1_main_benchmark.csv"
@@ -257,13 +258,7 @@ def stage_mt2(an):
                     "_is_ref_km": q.km_is_ratio, "_over_ho": q.ho_over_folds, "_over_km": q.km_over_folds,
                     "_worst_fold": q.worst_fold})
     D = pd.DataFrame(rows)
-    # checks against the A7 outcome (PREREGISTRATION.md "A7 outcome"): A7a fails only (c) in full-mask; A7b fails (a), (b)
-    exp = {("A7a", "Cu", "S2 full-mask"): "fail (c)", ("A7a", "Zn", "S2 full-mask"): "fail (c)",
-           ("A7b", "Cu", "S2 full-mask"): "fail (a, b)", ("A7b", "Zn", "S2 full-mask"): "fail (a, b)"}
-    for (m, t, g), v in exp.items():
-        got = D[(D.Method == m) & (D.Element == t) & (D["S2 group"] == g)]["A7.6 cell"].iloc[0]
-        if got != v:
-            stop(f"{m} {t} {g}: pass map says {got}, A7 outcome says {v}")
+    SV.check_mt2(D)     # every cell verdict against the published M-T2 (saved_values.MT2_RECORD); stops on a mismatch
     D.to_csv(an / "table_mt2.csv", index=False)
     V = D[[c for c in D.columns if not c.startswith("_")]]
     note = ("90% intervals of model B, Mondrian by S2 group; coverage = share of test plots inside their interval. "
@@ -291,78 +286,69 @@ def stage_mt3(an):
 
     # E4 variant 1 bottleneck (T24): NI rule item 2; verdict A2.1 (PREREGISTRATION.md 249-254): no κ non-inferior
     bn = pd.read_csv(BOTTLENECK)
-    if bn.non_inferior.any():
-        stop("bottleneck: some κ is non-inferior, the A2.1 verdict says none")
-    k5 = bn[(bn.variant == "a") & (bn.kappa == 0.5)].set_index("element")
+    k5 =bn[(bn.variant == "a") & (bn.kappa == 0.5)].set_index("element")
     add("Concept-bottleneck model", "items 2, 7; verdict A2.1",
         "non-inferior: one-sided 95% NB upper bound of Δ nMSE < 0.02, Cu and Zn",
         f"best κ 0.5: Δ Cu {k5.mean_diff['Cu']:+.3f} (UB {k5.ni_upper95['Cu']:+.3f}), "
         f"Zn {k5.mean_diff['Zn']:+.3f} (UB {k5.ni_upper95['Zn']:+.3f}); no κ non-inferior",
-        "NOT MET", "T24", "E4 v1")
+        "MET" if bn.non_inferior.any() else "NOT MET", "T24", "E4 v1")
     # item-9 hypotheses (T28)
     hy = pd.read_csv(HYPOTHESES)
     tested = hy[hy.D.notna()]
     sup = int((tested.verdict == "supported").sum())
     mo = tested[tested.hypothesis.str.startswith("moisture")].set_index("simple_fix").D
-    if sup != 1 or not (mo > 0.02).all():
-        stop("item-9 hypotheses differ from A2.1 (1 supported; moisture worse than both simple fixes)")
     add("Robustness hypotheses (bottleneck vs simple fixes)", "item 9; verdict A2.1",
         "tie band |D| ≤ 0.02 in six-element score vs SG derivative and CLR",
         f"{sup} of {len(tested)} tested comparisons as predicted; moisture: D {mo['winner_sgd1']:+.3f} vs SG, "
-        f"{mo['winner_clr']:+.3f} vs CLR (worse, 'better' predicted)", "NOT SUPPORTED", "T28", "E4 v1, item 9")
+        f"{mo['winner_clr']:+.3f} vs CLR (worse, 'better' predicted)",
+        "SUPPORTED" if sup == len(tested) else "NOT SUPPORTED", "T28", "E4 v1, item 9")
     # E4 variant 2 pilot (T33)
     res = json.loads((A2 / "results.json").read_text(encoding="utf-8"))
     ps = pd.read_csv(A2 / "pilot_summary.csv").set_index("model")
     prop = res["pilot"]["proposed"]
-    if res["pilot"]["success"]:
-        stop("A2 pilot success flag is true; the A2 outcome says NOT SUCCESS")
     add("MARMIT augmentation pilot (repeat 0)", "A2.5; outcome A2",
         "(a) accuracy within +0.02, (b) held-out moisture loss −40%, (c) D < −0.02 vs winner + CLR",
         f"selected '{prop.replace('_', ' ')}': ΔCu {ps.d_Cu[prop]:+.3f}, ΔZn {ps.d_Zn[prop]:+.3f}; "
-        f"loss −{100 * ps.reduction[prop]:.1f}% (< 40%); D {ps.D_vs_clr[prop]:+.3f}", "NOT SUCCESS", "T33", "E4 v2, A2.5")
+        f"loss −{100 * ps.reduction[prop]:.1f}% (< 40%); D {ps.D_vs_clr[prop]:+.3f}",
+        "SUCCESS" if res["pilot"]["success"] else "NOT SUCCESS", "T33", "E4 v2, A2.5")
     # A2.8 learning curve (T34): flattened if |mean d| ≤ 0.02, d = nMSE(0.8) − nMSE(1.0)
     lc = pd.read_csv(A2 / "a28_folds.csv")
     piv = {t: lc.pivot(index="fold", columns="fraction", values=t) for t in EL}
     d = {t: (piv[t][0.8] - piv[t][1.0]) for t in EL}
     flat = {t: abs(d[t].mean()) <= 0.02 for t in EL}
-    if not all(flat.values()):
-        stop("A2.8: not flattened, the A2 outcome says flattened")
     add("Learning curve (ceiling)", "A2.8; outcome A2",
         "flattened if |mean nMSE(0.8 n) − nMSE(n)| ≤ 0.02",
         f"Cu {d['Cu'].mean():+.3f} ± {d['Cu'].std(ddof=1):.3f}, Zn {d['Zn'].mean():+.3f} ± {d['Zn'].std(ddof=1):.3f}",
-        "FLATTENED", "T34", "A2.8")
+        "FLATTENED" if all(flat.values()) else "NOT FLATTENED", "T34", "A2.8")
     # A5 (T56)
     a5 = pd.read_csv(A5_RULE)
     for cand, label in (("F1", "Remove SWIR-1 (148 PRISMA bands)"), ("F2", "Block PCA (3 SWIR-1 + 17 other components)")):
         q = a5[a5.candidate == cand].set_index("element")
         met = bool((q.a_met & q.b_met & q.c_met).all())
-        if met:
-            stop(f"A5 {cand} met; the A5 outcome says NOT MET")
         add(label, "A5.3; outcome A5",
             "accuracy UB ≤ +0.02 and R ≥ 0.25 with NB interval < 0 on E_KM and E_Lob, Cu and Zn",
             f"Cu acc. UB {q.acc_upper1['Cu']:+.3f}, R_Lob {q.D_Lob_R['Cu']:.2f}; "
-            f"Zn R_KM {q.D_KM_R['Zn']:.2f}, R_Lob {q.D_Lob_R['Zn']:.2f}", "NOT MET", "T56", f"A5 {cand}")
+            f"Zn R_KM {q.D_KM_R['Zn']:.2f}, R_Lob {q.D_Lob_R['Zn']:.2f}", "MET" if met else "NOT MET", "T56", f"A5 {cand}")
     # A6 (T58)
     a6 = pd.read_csv(A6_RULE)
     for cand, label in (("G1", "Within-plot S2 statistics (SD, quartiles)"), ("G2", "S2 non-soil context")):
         q = a6[a6.candidate == cand].set_index("element")
-        if q.path_met.any():
-            stop(f"A6 {cand} met; the A6 outcome says NOT MET")
-        extra = "; not evaluable as intended (masked S2 pixels stored as 0)" if cand == "G2" else ""
+        extra ="; not evaluable as intended (masked S2 pixels stored as 0)" if cand == "G2" else ""
         add(label, "A6.2; outcome A6",
             "Δ nMSE ≤ −0.02 with 95% NB interval < 0 (Holm), other element UB ≤ +0.01",
             f"Δ Cu {q['diff']['Cu']:+.3f} [{q.lo['Cu']:+.3f}, {q.hi['Cu']:+.3f}], "
             f"Zn {q['diff']['Zn']:+.3f} [{q.lo['Zn']:+.3f}, {q.hi['Zn']:+.3f}]{extra}",
-            "NOT MET" + (" (not evaluable as intended)" if cand == "G2" else ""), "T58" + (", T59" if cand == "G2" else ""), f"A6 {cand}")
+            ("MET" if q.path_met.any() else "NOT MET") + (" (not evaluable as intended)" if cand == "G2" else ""), "T58" + (", T59" if cand == "G2" else ""), f"A6 {cand}")
     # A7 (rule pass map)
     pm = pd.read_csv(A7_RULE / "pass_map.csv")
+    a7_saved = SV.a7_verdicts()
     for m in ("A7a", "A7b"):
         q = pm[pm.method == m]
         n = int(q.cell_pass.sum())
         status = "SUCCESS" if n == 4 else "PARTIAL"
-        if status != "PARTIAL":
-            stop(f"{m}: {status}; the A7 outcome says partial")
-        fail = q[~q.cell_pass]
+        if status.lower() != str(a7_saved[m]).lower():
+            stop(f"{rel(SV.A7_RULE_META)}: {m} verdict is {a7_saved[m]!r}, pass map gives {status!r}")
+        fail =q[~q.cell_pass]
         why = "; ".join(f"{r.element} {S2_NAME[r.g_s2]} fails " + ", ".join(k for k in "abc" if not r[k])
                         for _, r in fail.iterrows())
         add("Moisture-robust conformal: " + {"A7a": "max score over states", "A7b": "spread in the scale"}[m],
@@ -379,6 +365,7 @@ def stage_mt3(an):
     add("Simple-fix transforms and proxies as features (SNV, CR, SG, CLR)", "item 8 (parameters only)",
         "no verdict recorded in PREREGISTRATION.md", "see supplement", "EXPLORATORY", "T27, supplement", "v0.4 Task 3")
     D = pd.DataFrame(rows)
+    SV.check_mt3(D)     # Status and Result of every row against the published M-T3 (saved_values.MT3_RECORD)
     D.to_csv(an / "table_mt3.csv", index=False)
     note = ("Status: NOT MET / NOT SUPPORTED / NOT SUCCESS = registered rule not met; FLATTENED = learning-curve "
             "criterion (registered); PARTIAL = rule met in some cells only; EXPLORATORY = no registered rule or verdict. "

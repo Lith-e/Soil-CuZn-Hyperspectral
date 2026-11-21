@@ -86,6 +86,7 @@ from hv2bench.data import PRISMA_DROP_AUDIT, PRISMA_DROP_WINNER, Bundle  # noqa:
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import analysis_v08_a3 as A  # noqa: E402
 import run_budget as RB  # noqa: E402
+import saved_values as SV  # noqa: E402  orientation o and V2 outcomes, read from the saved index run (audit S2)
 from analysis_v07 import md_table  # noqa: E402
 from run_conformal import claim, git_info, load_unit, release, save_atomic  # noqa: E402
 
@@ -100,7 +101,6 @@ SMC_LEVELS = (5, 9, 16, 23)                 # A2.4
 C_GRID = np.geomspace(1e-3, 3.0, 2000)      # per vol%
 SEARCH = np.concatenate([[0.0], np.geomspace(1e-5, 1.0, 400)])
 V3_SOIL, V3_N, V3_POOL = 0.8, 3, 0.5        # A3.2 V3
-O_SIM = {"I_P": -1.0, "I_P2": 1.0, "I_S2": 1.0}   # orientation from the simulated part (run 20261112_155437_v08_a3_index)
 MODELS = list(A.A38)                        # B, aug_only, winner_clr, winner_sgd1
 LIMIT = ("Lab-vs-satellite limitation (A3.5): these are laboratory spectra of four sieved soil samples under a lamp, "
          "with no atmosphere, no mixed pixels, no residue or roughness, and none of them from the HYPERVIEW2 region. In "
@@ -391,6 +391,25 @@ def rho(x, y):
     return float(stats.spearmanr(x, y).statistic)
 
 
+def v3_table(vals, meta, o_sim, v2):
+    """A3.2 V3 per index from index values and SMC; o_sim and v2 come from the saved index run (saved_values)."""
+    v3 = []
+    for n, v in vals.items():
+        v = np.asarray(v)
+        base = n.split(" ")[0]
+        o = o_sim[base]
+        per = {int(s): rho(v[d.index], d.smc) for s, d in meta.groupby("soil")}
+        pooled = rho(v, meta.smc)
+        n_ok = sum(1 for r in per.values() if abs(r) >= V3_SOIL and np.sign(r) == o)
+        ok = bool(n_ok >= V3_N and abs(pooled) >= V3_POOL and np.sign(pooled) == o)
+        status = "not validated (V2 failed)" if not v2[base] else ("validated (V2 and V3 hold)" if ok else "not validated (V3 fails)")
+        v3.append({"Index": n, "Sign o (simulation)": f"{o:+.0f}", **{f"ρ soil {s}": r for s, r in per.items()},
+                   "Soils with |ρ| ≥ 0.8 and sign o (need 3)": n_ok, "ρ pooled (need |ρ| ≥ 0.5, sign o)": pooled,
+                   "V3": "holds" if ok else "fails", "V2 (simulated)": "holds" if v2[base] else "fails", "Status (A3.2)": status,
+                   "_ok": ok, "_pooled": pooled, "_per": per})
+    return pd.DataFrame(v3)
+
+
 def stage_lobfit(args, an, ctx):
     b = ctx["b"]
     Lb = lob_setup(b)
@@ -469,21 +488,7 @@ def stage_lobfit(args, an, ctx):
     I = {"S2A": A.idx_from(Rp, Lb["Rs"]["S2A"], pair), "S2B": A.idx_from(Rp, Lb["Rs"]["S2B"], pair)}
     vals = {"I_P": I["S2A"]["I_P"], "I_P2": I["S2A"]["I_P2"], "I_S2": I["S2A"]["I_S2"], "I_S2 (S2B responses)": I["S2B"]["I_S2"]}
     pd.DataFrame({"soil": meta.soil, "smc": meta.smc, **vals}).to_csv(an / "v3_index_values.csv", index=False)
-    v2 = {"I_P": False, "I_P2": False, "I_S2": True}                  # run 20261112_155437_v08_a3_index
-    v3 = []
-    for n, v in vals.items():
-        base = n.split(" ")[0]
-        o = O_SIM[base]
-        per = {int(s): rho(v[d.index], d.smc) for s, d in meta.groupby("soil")}
-        pooled = rho(v, meta.smc)
-        n_ok = sum(1 for r in per.values() if abs(r) >= V3_SOIL and np.sign(r) == o)
-        ok = bool(n_ok >= V3_N and abs(pooled) >= V3_POOL and np.sign(pooled) == o)
-        status = "not validated (V2 failed)" if not v2[base] else ("validated (V2 and V3 hold)" if ok else "not validated (V3 fails)")
-        v3.append({"Index": n, "Sign o (simulation)": f"{o:+.0f}", **{f"ρ soil {s}": r for s, r in per.items()},
-                   "Soils with |ρ| ≥ 0.8 and sign o (need 3)": n_ok, "ρ pooled (need |ρ| ≥ 0.5, sign o)": pooled,
-                   "V3": "holds" if ok else "fails", "V2 (simulated)": "holds" if v2[base] else "fails", "Status (A3.2)": status,
-                   "_ok": ok, "_pooled": pooled, "_per": per})
-    V3 = pd.DataFrame(v3)
+    V3 = v3_table(vals, meta, SV.orientation(), SV.v2_outcomes())
     V3.drop(columns=["_per"]).to_csv(an / "v3_indices.csv", index=False)
     # ---- transfer fit
     Tf = pd.DataFrame([{"Soil": f"{s} {meta.Name[meta.soil == s].iloc[0]}", "Levels": f["n"],
@@ -1473,7 +1478,7 @@ def main():
            "python": sys.version, "platform": platform.platform(),
            "label_permutation_seed": 12345 if args.smoke else None, "repeats": ctx["reps"],
            "lobell_index_sha256": LOB_SHA, "s2_srf_sha256": SRF_SHA, "smc_levels": SMC_LEVELS,
-           "thresholds_V3": [V3_SOIL, V3_N, V3_POOL], "orientation_from_simulation": O_SIM}
+           "thresholds_V3": [V3_SOIL, V3_N, V3_POOL], "orientation_from_simulation": SV.orientation()}
     if args.stage == "lobpred":
         if args.smoke:
             raise SystemExit("lobpred uses no label; run it without --smoke")
