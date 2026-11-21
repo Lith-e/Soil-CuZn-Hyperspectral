@@ -292,7 +292,7 @@ def stage_shift(an):
                 ax.plot(v, np.arange(1, len(v) + 1) / len(v), color=c, ls=ls, lw=lw, label=label.get(k, k))
             allv = np.concatenate([x[np.isfinite(x)] for x in d.values()])
             ax.set_xlim(*np.percentile(allv, [0.2, 99.8]))
-            ax.text(0.02, 0.97, f"({'abcdef'[3 * i + j]}) {G_NAME[grp]}", transform=ax.transAxes, va="top", fontsize=7)
+            ax.text(0.98, 0.04, f"({'abcdef'[3 * i + j]}) {G_NAME[grp]}", transform=ax.transAxes, ha="right", va="bottom", fontsize=7)
             if i == 1:
                 ax.set_xlabel(xl)
             if j == 0:
