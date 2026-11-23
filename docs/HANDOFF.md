@@ -396,6 +396,12 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     are not independent; MARMIT copies are in the A7a/A7b calibration set; A7b on MARMIT test copies is not available (never predicted).
     (c) Under-covered bins: run 20261123_101152_v13_bins, results/v0.13/bins/20261123_101154: 5 bins with CI below 0.90, 31 with point
     coverage below 0.90 and CI including it, 4 with mean n < 20 (4 more have one cell with n < 20), empty bin confirmed.
+    (d) Top-up: run 20261123_101253_v13_backup_topup, 85 files, D:\Backup_Path\hv2bench_20261123_incr2, 9,602 files in the combined
+    manifest, 0 mismatches. Its copies of RUNS.md and this file predate the last records commit; git holds the current versions.
+    Archives: run 20261123_102245_v13_backup_archives_topup, D:\Backup_Path\offsite\hv2bench_20261123b_full_PRIVATE_USB.tar.gz (2.337 GB,
+    SHA-256 91a9c979…f8d6) and hv2bench_20261123b_cloud_safe.tar.gz (1.306 GB, SHA-256 5d80a5bb…dae9). **The cloud-safe archive holds no
+    file of results/v0.13:** the rule excludes all 51 (they use Lobell copies, A7 intervals calibrated on them, or cite such outputs).
+    **v0.13 is not on C: (disk 2) yet;** until the USB copy is made it exists only on the project's physical disk.
 
 ## 7. Where things live
 
