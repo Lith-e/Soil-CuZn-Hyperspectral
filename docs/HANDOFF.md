@@ -402,6 +402,12 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     SHA-256 91a9c979…f8d6) and hv2bench_20261123b_cloud_safe.tar.gz (1.306 GB, SHA-256 5d80a5bb…dae9). **The cloud-safe archive holds no
     file of results/v0.13:** the rule excludes all 51 (they use Lobell copies, A7 intervals calibrated on them, or cite such outputs).
     **v0.13 is not on C: (disk 2) yet;** until the USB copy is made it exists only on the project's physical disk.
+22. **Read-only reference check by moisture level (23 Nov 2026; post hoc, descriptive; no refit, no new prediction).** Code b1a9dbf
+    (hv2bench/scripts/refcheck_v13.py). Run 20261123_105007_v13_refcheck, results/v0.13/refcheck/20261123_105009 (reference_by_level.csv,
+    table_A_bins_20261123_101152.csv, report.md, sentences.md); permuted-label check run 20261123_104948_v13_refcheck_smoke. Checks: inside-range
+    fractions equal the saved v0.13 values (1.1e-16); Lobell and K-M coverage equal the saved A7 cells (2.2e-16). MARMIT reference intervals
+    were not saved as a table and were assembled from saved predictions by flags_v13.interval_table. This run is **not in the 23 Nov backups
+    or archives**.
 
 ## 7. Where things live
 
