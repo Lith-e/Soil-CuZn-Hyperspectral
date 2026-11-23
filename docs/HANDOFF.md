@@ -1,4 +1,4 @@
-# Handoff: hv2bench (state on 2026-11-21)
+# Handoff: hv2bench (state on 2026-11-23: analysis phase closed, writing phase starts)
 
 For a new session or collaborator. Read this, then CLAUDE.md (working rules) and PREREGISTRATION.md
 (registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4, A5, A6 and A7; outcome notes for A2, A5,
@@ -366,6 +366,36 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     The published M-F4 (results/v0.11/paper/mf4) is unchanged; which version goes in the paper is open.
     **Deferred to after submission:** D5 version stamping; S12 git_dirty; S3/S6 path manifest; make-paper rebuild
     script; Docker/CI; Zenodo.
+20. **A8 preparation (21 Nov 2026; no refit, no flag computed, no coverage on a flagged/unflagged split).**
+    (a) Backup: D: run 20261121_154254_backup_incremental_D (205 files, 0.01 GB, D:\Backup_Path\hv2bench_20261121_incr2);
+    C: run 20261121_155251_backup_incremental_C (709 files, 2.22 GB, C:\Backup_hv2bench\hv2bench_20261121_incr2; base is the C:
+    manifest of 18 Nov, so it includes the 21 Nov files first written to D: only); archive run 20261121_160309_backup_archive,
+    D:\Backup_Path\offsite\hv2bench_20261121b_tables_predictions.tar.gz (2.337 GB, SHA-256 2b8cb8c5…8812). All verified, 0
+    mismatches. The .lobell_derived.txt list matches on file names only and omits other outputs of Lobell copies (for example
+    results/v0.10/a7/test_copy_units): treat the whole archive as containing Lobell-derived data.
+    (b) Code hv2bench/scripts/a8_prep_v13.py, scripts/v13_a8prep.sh: **NOT committed** (commit blocked by the permission check;
+    SHA-256 80aab00e…d087 and 4e9c33ec…0572). Runs from this uncommitted code: v13_condcov_detail (160541), v13_feasibility
+    (160550), v13_drift_smoke (permuted labels). **The real drift run (step 3) has NOT been run**: it reads labels and needs
+    the commit first (`bash scripts/v13_a8prep.sh drift`).
+    (c) Feasibility: CASE B (75 inner models must predict the 1,888 test plots). docs/A8_DRAFT.md written, **not committed**,
+    with seven [DECISION] items for the user.
+21. **v0.13 block (23 Nov 2026; no refit, no new prediction, no new registered method). Analysis phase closed; writing phase
+    starts.** Code de68736 (hv2bench/scripts/flags_v13.py, scripts/v13_descriptive.sh, scripts/backup_archive_v13.py), committed
+    before the permuted-label check and the real runs. The A8 draft and its code (item 20) are still **not committed** and were
+    not used.
+    (a) Backup: run 20261123_094641_v13_backup_incremental, 264 files, 0.007 GB, D:\Backup_Path\hv2bench_20261123_incr
+    (MANIFEST.sha256, MANIFEST_combined.sha256), 0 mismatches. Same physical disk as the project. Archives: run
+    20261123_100101_v13_backup_archives, D:\Backup_Path\offsite\hv2bench_20261123_full_PRIVATE_USB.tar.gz (2.337 GB, SHA-256
+    69f24c73…e894; private USB only) and hv2bench_20261123_cloud_safe.tar.gz (1.306 GB, SHA-256 c9bb50a9…b4a0), excluded paths in
+    its .excluded.txt (1,869 files). The classifier is deliberately over-inclusive (names, contents, shared output folder, citations);
+    PREREGISTRATION.md, HANDOFF and RUNS.md are excluded from the cloud-safe archive. Dry runs: 20261123_095907, 20261123_100026.
+    (b) Warning flags (post hoc, descriptive): run 20261123_101122_v13_flags, results/v0.13/flags/20261123_101123 (permuted-label
+    check: run 20261123_101052_v13_flags_smoke). Rule: I_S2 > P99 OR sigma-hat(element) > P99, real as-observed plots, train + test
+    pooled. **P99:** full-mask I_S2 0.0858, sigma-hat Cu 0.2278, Zn 0.5040; one-pixel I_S2 -0.0891, sigma-hat Cu 0.2207, Zn 0.3596.
+    Limits: test plots are about half of the P99 pool, so the test false-flag rate (1.9-2.2%) is not out of sample; copies of one plot
+    are not independent; MARMIT copies are in the A7a/A7b calibration set; A7b on MARMIT test copies is not available (never predicted).
+    (c) Under-covered bins: run 20261123_101152_v13_bins, results/v0.13/bins/20261123_101154: 5 bins with CI below 0.90, 31 with point
+    coverage below 0.90 and CI including it, 4 with mean n < 20 (4 more have one cell with n < 20), empty bin confirmed.
 
 ## 7. Where things live
 

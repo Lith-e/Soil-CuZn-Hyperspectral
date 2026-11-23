@@ -2415,3 +2415,20 @@ test plots were only passed through B's 15 saved outer models. Code: `hv2bench/s
 - Conditional coverage, as-observed plots, 90%: runs/20261121_140944_v12_condcov.
 - Trade-off effect sizes and M-F4 data: runs/20261121_141451_v12_tradeoff (same numbers as
   runs/20261121_141355_v12_tradeoff; figure range changed). The 0.90 and 1.25 lines in that figure are reference lines only.
+
+## Note of 23 Nov 2026: post-hoc descriptive analyses v0.13 (addition only)
+
+The warning-flag analysis and the list of under-covered bins below are POST-HOC, DESCRIPTIVE analyses. They are not registered
+and support no pass/fail or success claim. No model was refitted, no new prediction was made, and no registered method, rule or
+threshold was changed.
+
+- Flag rule: flag a plot if I_S2 > P99 OR sigma-hat(element) > P99, where P99 is the 99th percentile of the real as-observed plots
+  (train + test pooled), per S2 group and, for sigma-hat, per element. The rule was chosen after seeing the v0.12 results. Only this
+  one rule was evaluated, and no threshold was tuned.
+- Test plots are about half of the pool that defines P99, so the false-flag rate on test plots is not an out-of-sample estimate.
+- Plain CV+, reference and A7a on MARMIT test copies were assembled from saved predictions with the A7 functions. A7b on MARMIT test
+  copies is not available, because those predictions were never made. MARMIT copies are part of the A7a and A7b calibration set.
+- Code: commit de68736 (hv2bench/scripts/flags_v13.py), committed before the permuted-label check and the real runs.
+- Run folders: runs/20261123_101052_v13_flags_smoke (permuted labels, code check only); runs/20261123_101122_v13_flags
+  (results/v0.13/flags/20261123_101123); runs/20261123_101152_v13_bins (results/v0.13/bins/20261123_101154; read from the saved
+  tables of run 20261121_140944_v12_condcov).
