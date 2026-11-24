@@ -1,4 +1,4 @@
-# Handoff: hv2bench (state on 2026-11-23: analysis phase closed, writing phase starts)
+# Handoff: hv2bench (state on 2026-11-24: analysis phase closed; paper report built)
 
 For a new session or collaborator. Read this, then CLAUDE.md (working rules) and PREREGISTRATION.md
 (registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4, A5, A6 and A7; outcome notes for A2, A5,
@@ -408,6 +408,18 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     fractions equal the saved v0.13 values (1.1e-16); Lobell and K-M coverage equal the saved A7 cells (2.2e-16). MARMIT reference intervals
     were not saved as a table and were assembled from saved predictions by flags_v13.interval_table. This run is **not in the 23 Nov backups
     or archives**.
+23. **Paper report built (v0.14-report, 24 Nov 2026; read-only, no refit, no new analysis).** docs/paper_report/: 00_inventory.md
+    (records, version map, planned item → source map, table index, generated indices of 345 run folders and 135 figure files with
+    current/superseded and Lobell-derived marks), 01_verified_numbers.md (122 checks), PAPER_REPORT.md (manuscript material by section,
+    abstract 243 words), 02_claims_matrix.md (29 claims with allowed wording strength), 03_gaps.md, code/ (copies of the run scripts).
+    Run folder results/v0.14/report/20261124_163607 (git-ignored): runs 20261124_164035_v14_report_inventory (v2; 163811 superseded),
+    20261124_163828_v14_report_verify, 20261124_163919_v14_report_mf6 (v2; 163902 superseded), 20261124_164214_v14_report_tables.
+    **Verification: 1 MISMATCH**, not a headline: full-mask wet copies outside the real I_S2 range, minimum 59.47% (expected 60%);
+    the paper uses "59–98%". All accuracy and coverage headline numbers match. M-F6 re-rendered from budget.csv
+    (figures/fig_mf6_budget_v2.pdf, 600 dpi PNG). Nothing planned is missing. Open (03_gaps.md): [ASK] the seven base papers (repo
+    records six), author order/roles, title-change note; [UNTRACED] the organisers' 10 Nov refusal of dates/coordinates and the 21 Nov
+    "when to trust" idea; [CHECK] JSTARS page limit (not on the author page; APC US$1,800, figures ≥ 600 dpi, PDF/EPS/TIFF), M-F2
+    panel (a) permission, HYPERVIEW2 licence for sharing derived data. The A8 draft and its code were not read and are still uncommitted.
 
 ## 7. Where things live
 
