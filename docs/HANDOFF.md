@@ -420,6 +420,11 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     records six), author order/roles, title-change note; [UNTRACED] the organisers' 10 Nov refusal of dates/coordinates and the 21 Nov
     "when to trust" idea; [CHECK] JSTARS page limit (not on the author page; APC US$1,800, figures ≥ 600 dpi, PDF/EPS/TIFF), M-F2
     panel (a) permission, HYPERVIEW2 licence for sharing derived data. The A8 draft and its code were not read and are still uncommitted.
+    Report committed in 6474f62. Backup: run 20261124_164810_v14_backup_incremental, 87 files (85 new, 2 changed, 0 models) to
+    D:\Backup_Path\hv2bench_20261124_incr (MANIFEST.sha256, MANIFEST_combined.sha256: 9,687 files), 0 read-back mismatches; it includes
+    results/v0.13/refcheck and results/v0.14/report. docs/paper_report (outside that script's scope): run
+    20261124_165838_v14_backup_paper_report, 9 files to D:\Backup_Path\hv2bench_20261124_paper_report (MANIFEST.sha256), 0 mismatches.
+    Same physical disk as the project; not yet on C: or USB.
 
 ## 7. Where things live
 
