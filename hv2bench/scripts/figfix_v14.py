@@ -70,7 +70,7 @@ S2_NAME = {"s2_full": "S2 full-mask", "s2_1px": "S2 one-pixel"}
 # ---- method styles (fixed across all figures)
 STYLE = {  # colour, marker, legend name
     "cvplus": ("#2C7BD0", "o", "Plain CV+"),
-    "ref": ("#E69F00", "s", "Reference ($\hat{\sigma}$-scaled)"),
+    "ref": ("#E69F00", "s", r"Reference ($\hat{\sigma}$-scaled)"),
     "M1_IS2_W": ("#00807F", "^", "M1 (moisture-index bins)"),
     "M1_IP_reg": ("#00807F", "^", "Registered M1 ($I_P$ bins)"),   # open triangle (not plotted here)
     "A7a": ("#E58FC0", "D", "A7a"),
@@ -250,8 +250,8 @@ def caption_numbers(out, L: Ledger):
     return worst
 
 
-def target_line(ax):
-    return ax.axhline(NOM, color=GUIDE, lw=0.8, ls="--", zorder=1)
+def target_line(ax, ls="--", lw=0.8):
+    return ax.axhline(NOM, color=GUIDE, lw=lw, ls=ls, zorder=1)
 
 
 def marker_kw(m, filled=True, ms=4.5):
@@ -344,6 +344,7 @@ def fig_mf3(out):
     dodge = dict(zip(HERO, np.linspace(-0.9, 0.9, len(HERO))))
     dodge_obs = dict(zip(HERO, np.linspace(-0.6, 0.6, len(HERO))))
     letters = iter("abcd")
+    bar_rows = []
     for a, t in enumerate(EL):
         for c, g in enumerate(S2_ORDER):
             x0 = left + c * (pw + colgap)
@@ -365,6 +366,12 @@ def fig_mf3(out):
                 xo = dodge_obs[m]
                 if obs[1] is not None:
                     ax0.vlines(xo, obs[1], obs[2], color=c_, lw=0.7, zorder=2)
+                    # v0.14-figfix touch-up: is the drawn range bar longer than the marker that sits on it?
+                    pt_per_unit = ph * 72 / (yl[1] - yl[0])
+                    ms_pt = marker_kw(m)["ms"]
+                    bar_rows.append({"element": t, "g_s2": g, "method": m, "range_lo": obs[1], "range_hi": obs[2],
+                                     "bar_length_pt": (obs[2] - obs[1]) * pt_per_unit, "marker_height_pt": ms_pt,
+                                     "drawn": True, "visible_beyond_marker": (obs[2] - obs[1]) * pt_per_unit > ms_pt})
                 ax0.plot([xo], [obs[0]], ls="none", zorder=3, **marker_kw(m))
             ax0.set_xlim(-1.0, 1.0)
             ax0.set_xticks([0])
@@ -379,7 +386,7 @@ def fig_mf3(out):
                         [-0.025, 0.025], transform=ax.transAxes, color=INK, lw=0.7, clip_on=False)
             ax0.set_title(f"({next(letters)}) {t}, {S2_NAME[g]}", loc="left", x=0.0, pad=4)
             if c == 0:
-                ax0.set_ylabel("90% coverage, held-out soil")
+                ax0.set_ylabel("90% coverage")
             else:
                 ax0.tick_params(axis="y", labelleft=True)
             if a == 1:
@@ -390,8 +397,12 @@ def fig_mf3(out):
     lab.append("0.90 target")
     fig.legend(h, lab, ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.0), handlelength=2.2,
                columnspacing=1.6, handletextpad=0.5)
+    B = pd.DataFrame(bar_rows)
+    B.to_csv(out / "obs_bar_visibility.csv", index=False)
+    print(f"as-observed range bars drawn: {len(B)}; longer than the marker: {int(B.visible_beyond_marker.sum())}", flush=True)
     chk = save_and_check(fig, out, "fig_mf3_hero", COL2, L, {"cross_check_max_abs_diff": cross_max,
-                                                            "ylim": list(yl)})
+                                                            "ylim": list(yl), "obs_bars_drawn": len(B),
+                                                            "obs_bars_longer_than_marker": int(B.visible_beyond_marker.sum())})
     plt.close(fig)
     cap = caption_numbers(out, LC)
     return {"checks": chk, "caption_check": cap,
@@ -400,6 +411,9 @@ def fig_mf3(out):
 
 
 # ============================================================================ M-F4 trade-off
+MF4_DODGE = {("km", "Cu", "s2_full", "M1_IS2_W"): -0.03}   # touch-up: panel (c), M1 full-mask overlapped the reference
+
+
 def fig_mf4(out):
     plt = mpl()
     L, LC = Ledger(), Ledger()
@@ -472,7 +486,8 @@ def fig_mf4(out):
                 for g in S2_ORDER:
                     v = vals[(st, t, g, m)]
                     kw = marker_kw(m, filled=(g == "s2_full"), ms=5)
-                    eb = ax.errorbar(v["width_ratio"], v["coverage"],
+                    dx = MF4_DODGE.get((st, t, g, m), 0.0)   # display shift only; plotted_values.csv keeps the value
+                    eb = ax.errorbar(v["width_ratio"] + dx, v["coverage"],
                                      xerr=[[v["width_ratio"] - v["width_ratio_lo"]], [v["width_ratio_hi"] - v["width_ratio"]]],
                                      yerr=[[v["coverage"] - v["coverage_lo"]], [v["coverage_hi"] - v["coverage"]]],
                                      ls="none", elinewidth=0.9, capsize=2.5 if m == "M1_IS2_W" else 0, capthick=0.9,
@@ -503,7 +518,8 @@ def fig_mf4(out):
                handletextpad=0.4, handlelength=1.8)
     fig.tight_layout(rect=(0, 0, 1, 0.895 if add_m1 else 0.91), h_pad=1.0, w_pad=1.0)
     chk = save_and_check(fig, out, "fig_mf4_tradeoff", COL2, L, {"ref_consistency_max_abs_diff": ref_max,
-                                                                "ref_consistency_tolerance": TOL_REF, "m1_added": add_m1})
+                                                                "ref_consistency_tolerance": TOL_REF, "m1_added": add_m1,
+                                                                "display_dodge": {str(k): v for k, v in MF4_DODGE.items()}})
     plt.close(fig)
     cap = caption_numbers(out, LC)
     return {"checks": chk, "caption_check": cap, "ref_consistency_max_abs_diff": ref_max, "m1_added": add_m1,
@@ -527,7 +543,7 @@ def fig_mf5(out):
         nlab[g] = LC.add("both", g, None, "mean n per bin", float(Q.n.iloc[gi].mean()), MF5_SRC, gi, "n", "mean")
     for a, t in enumerate(EL):
         ax = axes[a]
-        target_line(ax)
+        target_line(ax, ls=":", lw=0.7)
         for k, g in enumerate(S2_ORDER):
             ii = [int(rows_of(Q, element=t, g_s2=g, quintile=q)[0]) for q in range(1, 6)]
             cov = np.array([L.add(t, g, q, "coverage", float(Q.coverage.iloc[i]), MF5_SRC, [i], "coverage") for q, i in zip(range(1, 6), ii)])
@@ -541,14 +557,26 @@ def fig_mf5(out):
         ax.set_xlim(0.6, 5.4)
         ax.set_title(f"({'ab'[a]}) {t}", loc="left", pad=3)
     axes[0].set_ylabel("90% coverage (reference)")
-    fig.supxlabel("$I_{S2}$ quintile within S2 group (1 = lowest, 5 = highest)", fontsize=8, y=0.02)
+    fig.supxlabel("$I_{S2}$ quintile within S2 group (1 = lowest, 5 = highest)", fontsize=8, y=0.01, va="bottom")
     h = [plt.Line2D([], [], **{k: v for k, v in sty[g].items()}, ms=4, mew=0.9, lw=0.9) for g in S2_ORDER]
     lab = [f"{S2_NAME[g]} (n ≈ {int(round(nlab[g]))} per bin)" for g in S2_ORDER]
-    h.append(plt.Line2D([], [], color=GUIDE, lw=0.8, ls="--"))
+    h.append(plt.Line2D([], [], color=GUIDE, lw=0.7, ls=":"))
     lab.append("0.90 target")
     fig.legend(h, lab, ncol=1, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.0), handlelength=2.2)
     fig.tight_layout(rect=(0, 0.075, 1, 0.80), w_pad=0.8, pad=0.4)
-    chk = save_and_check(fig, out, "fig_mf5_is2_quintiles", COL1, L)
+    # touch-up: close the gap between the tick labels and the x label (measured, in points)
+    fig.canvas.draw()
+    r_ = fig.canvas.get_renderer()
+    tick_bottom = min(t.get_window_extent(r_).y0 for ax in axes for t in ax.get_xticklabels() if t.get_text())
+    lab_top = fig._supxlabel.get_window_extent(r_).y1
+    shift = (tick_bottom - lab_top) / fig.dpi / fig.get_size_inches()[1] - 3 / 72 / fig.get_size_inches()[1]
+    for ax in axes:
+        b = ax.get_position()
+        ax.set_position([b.x0, b.y0 - shift, b.width, b.height + shift])
+    fig.canvas.draw()
+    tick_bottom = min(t.get_window_extent(r_).y0 for ax in axes for t in ax.get_xticklabels() if t.get_text())
+    gap_pt = (tick_bottom - fig._supxlabel.get_window_extent(r_).y1) * 72 / fig.dpi
+    chk = save_and_check(fig, out, "fig_mf5_is2_quintiles", COL1, L, {"gap_ticklabels_to_xlabel_pt": gap_pt})
     plt.close(fig)
     cap = caption_numbers(out, LC)
     return {"checks": chk, "caption_check": cap,
@@ -562,7 +590,7 @@ def fig_mf6(out):
     L, LC = Ledger(), Ledger()
     d = load(BUDGET)
     series = [  # ranking, alpha, label, colour, marker, linestyle (no method colour except the reference's own width)
-        ("sigma", None, "$\hat{\sigma}$ (per-tree SD)", "black", "v", "-"),
+        ("sigma", None, r"$\hat{\sigma}$ (per-tree SD)", "black", "v", "-"),
         ("width_mondrian_cvplus_norm_G_S2", 0.1, "Reference width (90%)", STYLE["ref"][0], "s", "--"),
         ("random", None, "Random (mean of 200 orders)", "#8c8c8c", "x", "-."),
         ("oracle", None, "Oracle (true error)", "#4d4d4d", "*", ":"),
@@ -577,7 +605,7 @@ def fig_mf6(out):
             k = np.array([L.add(el, rk, None, "k", float(d.k.iloc[i]), BUDGET, [i], "k") for i in ii])
             mu = np.array([L.add(el, rk, float(d.k.iloc[i]), "remaining_mean", float(d.remaining_mean.iloc[i]), BUDGET, [i], "remaining_mean") for i in ii])
             sd = np.array([L.add(el, rk, float(d.k.iloc[i]), "remaining_sd", float(d.remaining_sd.iloc[i]), BUDGET, [i], "remaining_sd") for i in ii])
-            if rk == "sigma":
+            if rk in ("sigma", "width_mondrian_cvplus_norm_G_S2"):
                 j = int(np.argmin(np.abs(k - 0.2)))
                 LC.add(el, rk, 0.2, "remaining_mean at k = 0.2", mu[j], BUDGET, [ii[j]], "remaining_mean")
             ax.plot(k * 100, mu, color=c, marker=mk, ls=ls, lw=1.1, ms=4, mfc=c if mk != "s" else c, label=lab)
