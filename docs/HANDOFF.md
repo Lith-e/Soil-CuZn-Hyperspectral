@@ -450,6 +450,14 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     C:\Backup_hv2bench\hv2bench_20261125_figfix (disk 2; run 20261125_104557_v14_figfix_backup_C). Each has MANIFEST.sha256 and an
     updated MANIFEST_combined.sha256 (D: 9,781 entries on base hv2bench_20261124_incr; C: 9,562 on base hv2bench_20261121_incr2; base
     files untouched). Read-back mismatches 0 on both. C: still lacks results/v0.13 and the v0.14 report (item 21, 23).
+    **Touch-ups (same day, code b4b6064):** block results/v0.14/figfix/20261125_110234/{mf3, mf4, mf5, mf6}, runs 20261125_110234,
+    110238, 110242, 110245 (v14_figfix_<fig>); they supersede the first figfix runs of those four figures (104306, 104310, 104314,
+    104316). **Current figure files:** M-F1, M-F2 in block 20261125_104258; M-F3 to M-F6 in block 20261125_110234. Changes: M-F3 y label
+    "90% coverage"; as-observed range bars (M1, A7a, A7b) are drawn, but 11 of 12 are shorter than the marker (only M1, Cu one-pixel
+    shows), table mf3/obs_bar_visibility.csv, stated in the caption. M-F4 (c): M1 full-mask drawn 0.03 left of its value (display only,
+    recorded in checks.json). M-F5: dotted target line, gap to the x label 3 pt. M-F6: same figure; caption number for the
+    reference-width ranking added. Value checks 0 in all four; M-F4 reference check 1.1e-16. Captions updated in
+    docs/paper_report/figure_captions.md.
 
 ## 7. Where things live
 
