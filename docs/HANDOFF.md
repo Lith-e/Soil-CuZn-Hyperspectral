@@ -425,6 +425,26 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     results/v0.13/refcheck and results/v0.14/report. docs/paper_report (outside that script's scope): run
     20261124_165838_v14_backup_paper_report, 9 files to D:\Backup_Path\hv2bench_20261124_paper_report (MANIFEST.sha256), 0 mismatches.
     Same physical disk as the project; not yet on C: or USB.
+24. **Figure fixes v0.14-figfix (25 Nov 2026; plotting only, no refit, no new analysis, no bootstrap, no new prediction).** Code
+    366fb18 (hv2bench/scripts/figfix_v14.py, launcher scripts/v14_figfix.sh), committed before the runs. Block folder
+    results/v0.14/figfix/20261125_104258/<fig>/ (git-ignored): PDF, 600 dpi PNG, greyscale preview, plotted_values.csv, checks.json,
+    caption_numbers.csv, meta.json and a copy of the script (also copied into each run folder). Every plotted value is re-read from its
+    source: max |diff| 0 in all six figures. Fonts ≥ 8 pt, no text outside the figure, PNG edges white, IEEE widths: all checked.
+    | Figure | Run | New file | Supersedes |
+    |---|---|---|---|
+    | M-F1 | 20261125_104259_v14_figfix_mf1 | mf1/fig_mf1_overview.pdf (+ prereg_tags.md) | run 20261119_231409_v11_paper_mf1 |
+    | M-F2 | 20261125_104303_v14_figfix_mf2 | mf2/fig_mf2_spectra.pdf | figure of run 20261119_231305_v11_paper_mf2 (its npz and CSVs stay as sources) |
+    | M-F3 | 20261125_104306_v14_figfix_mf3 | mf3/fig_mf3_hero.pdf | figure of run 20261119_231412_v11_paper_mf3 |
+    | M-F4 | 20261125_104310_v14_figfix_mf4 | mf4/fig_mf4_tradeoff.pdf | fig_mf4_effect_sizes of run 20261121_141451_v12_tradeoff (data stay as sources) and the v0.11 M-F4 (run 20261119_230302) |
+    | M-F5 | 20261125_104314_v14_figfix_mf5 | mf5/fig_mf5_is2_quintiles.pdf | run 20261119_231341_v11_paper_mf5 |
+    | M-F6 | 20261125_104316_v14_figfix_mf6 | mf6/fig_mf6_budget.pdf | fig_mf6_budget_v2 of run 20261124_163919_v14_report_mf6 |
+    Notes: M-F4 reference consistency check (fold_table.csv mean over 4 folds vs the saved M-F4 reference) max |diff| 1.1e-16 ≤ 1e-9,
+    so M1 was added (point = fold mean on both axes, dashed bar = fold range). M-F2 copies were read from the saved npz of run
+    20261119_231305 (re-prediction check 1.8e-15 there), not regenerated, so no new re-prediction. Soil 3 (Ustic Mollisol) is the widest
+    measured range, **2–70 vol%** in a_fit_per_spectrum.csv (the brief said 0–70). M-F5: the 0.90 line had been drawn twice because a grid
+    line sat under it; y-grids are now off. Method colours (blue #2C7BD0, orange #E69F00, teal #00807F, pink #E58FC0, green #2F6B1F) have
+    OKLab ΔE×100 ≥ 12 for every pair under simulated protan/deutan; teal vs green is 12.6 for normal vision, so marker shape carries
+    identity. Captions: docs/paper_report/figure_captions.md; tag table: docs/paper_report/prereg_tags.md.
 
 ## 7. Where things live
 
