@@ -445,6 +445,11 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     line sat under it; y-grids are now off. Method colours (blue #2C7BD0, orange #E69F00, teal #00807F, pink #E58FC0, green #2F6B1F) have
     OKLab ΔE×100 ≥ 12 for every pair under simulated protan/deutan; teal vs green is 12.6 for normal vision, so marker shape carries
     identity. Captions: docs/paper_report/figure_captions.md; tag table: docs/paper_report/prereg_tags.md.
+    Backup (scripts/backup_figfix_v14.py, committed 4033224 before the runs): 94 files (the block folder, the six run folders, the two
+    new docs files), 7.0 MB, to new folders D:\Backup_Path\hv2bench_20261125_figfix (run 20261125_104556_v14_figfix_backup_D) and
+    C:\Backup_hv2bench\hv2bench_20261125_figfix (disk 2; run 20261125_104557_v14_figfix_backup_C). Each has MANIFEST.sha256 and an
+    updated MANIFEST_combined.sha256 (D: 9,781 entries on base hv2bench_20261124_incr; C: 9,562 on base hv2bench_20261121_incr2; base
+    files untouched). Read-back mismatches 0 on both. C: still lacks results/v0.13 and the v0.14 report (item 21, 23).
 
 ## 7. Where things live
 
