@@ -457,7 +457,10 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     shows), table mf3/obs_bar_visibility.csv, stated in the caption. M-F4 (c): M1 full-mask drawn 0.03 left of its value (display only,
     recorded in checks.json). M-F5: dotted target line, gap to the x label 3 pt. M-F6: same figure; caption number for the
     reference-width ranking added. Value checks 0 in all four; M-F4 reference check 1.1e-16. Captions updated in
-    docs/paper_report/figure_captions.md.
+    docs/paper_report/figure_captions.md. Backup: D:\Backup_Path\hv2bench_20261125_figfix2 (run *_v14_figfix_backup2_D) and
+    C:\Backup_hv2bench\hv2bench_20261125_figfix2 (run *_v14_figfix_backup2_C): 100 files, 3.7 MB each (touch-up block, all ten
+    v14_figfix run folders, the two docs files); MANIFEST_combined D: 9,843, C: 9,624 entries (62 new paths; 38 already listed in the
+    base, the earlier run folders); read-back mismatches 0 on both.
 
 ## 7. Where things live
 
