@@ -1,0 +1,42 @@
+% Table I (M-T1): accuracy. IEEE style; needs \usepackage{booktabs}.
+\begin{table*}[!t]
+\caption{Accuracy of model B and 15 benchmark configurations for soil Cu and Zn (grouped 5-fold $\times$ 3-repeat cross-validation, 1,876 training plots)}
+\label{tab:T-I}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{3.6cm}p{2.4cm}lllcc}
+\toprule
+Model & Tuning & Cu nMSE & Zn nMSE & \begin{tabular}[b]{@{}l@{}}Six-element \\ score\end{tabular} & \begin{tabular}[b]{@{}l@{}}Mean rank \\ Cu (post hoc)\end{tabular} & \begin{tabular}[b]{@{}l@{}}Mean rank \\ Zn (post hoc)\end{tabular} \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{(a) Benchmark}} \\
+Model B (used in all moisture analyses) & in-fold search; 30 audit bands removed & 0.534 $\pm$ 0.032 & 0.372 $\pm$ 0.029 & --- & --- & --- \\
+Best benchmark configuration (v0.2 in-fold run) & in-fold search & 0.536 $\pm$ 0.034 & 0.375 $\pm$ 0.031 & 0.422 $\pm$ 0.014 & 1.0 & 1.0 \\
+ExtraTrees & tuned (RS-20) & 0.624 $\pm$ 0.032*$^{\dagger}$ & 0.482 $\pm$ 0.020*$^{\dagger}$ & 0.489 $\pm$ 0.022*$^{\dagger}$ & 4.0 & 4.1 \\
+XGBoost & tuned (RS-20) & 0.618 $\pm$ 0.026*$^{\dagger}$ & 0.475 $\pm$ 0.027*$^{\dagger}$ & 0.489 $\pm$ 0.019*$^{\dagger}$ & 3.3 & 3.3 \\
+LightGBM & tuned (RS-20) & 0.621 $\pm$ 0.029*$^{\dagger}$ & 0.471 $\pm$ 0.021*$^{\dagger}$ & 0.491 $\pm$ 0.022*$^{\dagger}$ & 3.4 & 2.9 \\
+Random forest & tuned (RS-20) & 0.631 $\pm$ 0.027*$^{\dagger}$ & 0.500 $\pm$ 0.022*$^{\dagger}$ & 0.500 $\pm$ 0.019*$^{\dagger}$ & 4.7 & 6.3 \\
+SVR & tuned (RS-20) & 0.681 $\pm$ 0.031*$^{\dagger}$ & 0.501 $\pm$ 0.038*$^{\dagger}$ & 0.520 $\pm$ 0.023*$^{\dagger}$ & 9.3 & 5.9 \\
+HistGB & tuned (RS-20) & 0.650 $\pm$ 0.031*$^{\dagger}$ & 0.519 $\pm$ 0.036*$^{\dagger}$ & 0.521 $\pm$ 0.024*$^{\dagger}$ & 6.3 & 7.2 \\
+Grouped Mamba & tuned (RS-12) & 0.707 $\pm$ 0.046*$^{\dagger}$ & 0.537 $\pm$ 0.050*$^{\dagger}$ & 0.547 $\pm$ 0.031*$^{\dagger}$ & 11.5 & 8.7 \\
+BiGRU & tuned (RS-12) & 0.684 $\pm$ 0.042*$^{\dagger}$ & 0.550 $\pm$ 0.038*$^{\dagger}$ & 0.548 $\pm$ 0.018*$^{\dagger}$ & 9.4 & 9.6 \\
+EDL & tuned (RS-12) & 0.689 $\pm$ 0.040*$^{\dagger}$ & 0.593 $\pm$ 0.061*$^{\dagger}$ & 0.556 $\pm$ 0.033*$^{\dagger}$ & 10.5 & 11.5 \\
+SpectralFormer & tuned (RS-12) & 0.697 $\pm$ 0.047*$^{\dagger}$ & 0.555 $\pm$ 0.058*$^{\dagger}$ & 0.557 $\pm$ 0.032*$^{\dagger}$ & 10.3 & 9.5 \\
+S$^{2}$Mamba & tuned (RS-12) & 0.704 $\pm$ 0.060*$^{\dagger}$ & 0.566 $\pm$ 0.052*$^{\dagger}$ & 0.562 $\pm$ 0.028*$^{\dagger}$ & 11.2 & 10.7 \\
+1D-CNN & tuned (RS-12) & 0.723 $\pm$ 0.060*$^{\dagger}$ & 0.559 $\pm$ 0.041*$^{\dagger}$ & 0.564 $\pm$ 0.026*$^{\dagger}$ & 11.9 & 10.5 \\
+Ridge & untuned & 0.698 $\pm$ 0.035*$^{\dagger}$ & 0.651 $\pm$ 0.035*$^{\dagger}$ & 0.590 $\pm$ 0.020*$^{\dagger}$ & 11.1 & 13.9 \\
+PLSR & untuned & 0.708 $\pm$ 0.040*$^{\dagger}$ & 0.674 $\pm$ 0.039*$^{\dagger}$ & 0.607 $\pm$ 0.019*$^{\dagger}$ & 12.1 & 14.9 \\
+\midrule
+(b) Model B (post hoc) & Metric (post hoc) & Pooled & Full-mask & One-pixel &  &  \\
+\midrule
+Cu & R$^{2}$ & 0.466 & 0.505 & 0.235 &  &  \\
+Cu & RMSE (mg/kg) & 0.332 & 0.329 & 0.343 &  &  \\
+Cu & RPIQ & 1.51 & 1.52 & 1.16 &  &  \\
+Zn & R$^{2}$ & 0.629 & 0.608 & 0.545 &  &  \\
+Zn & RMSE (mg/kg) & 1.238 & 1.232 & 1.259 &  &  \\
+Zn & RPIQ & 2.02 & 1.70 & 2.22 &  &  \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\parbox{\textwidth}{\raggedright (a) nMSE = MSE / MSE of the training-fold mean; each nMSE column gives the mean $\pm$ SD of the 15 per-fold nMSEs (5 folds $\times$ 3 repeats); lower is better. Model B = the in-fold configuration with 30 low-signal PRISMA bands removed; it is the model of every moisture analysis (Cu and Zn only, so no six-element score and no rank). The best benchmark configuration is the reference for the marks: * Wilcoxon, $^{\dagger}$ Nadeau--Bengio, p < 0.05 after Holm correction over 14 comparisons. Mean rank = Friedman mean rank over the 15 folds (post hoc; 15 configurations, model B not included). A re-run of the in-fold configuration (Cu 0.538 $\pm$ 0.032, Zn 0.374 $\pm$ 0.031) is in the supplement. (b) Post hoc metrics of model B: computed per repeat on the pooled out-of-fold predictions of its 5 folds, mean of the 3 repeats; RMSE in mg/kg; RPIQ = interquartile range of the observed values / RMSE. Pooled = all 1,876 plots; full-mask = plots with more than two S2 soil pixels (n = 1,502); one-pixel = at most two (n = 374). nMSE computed this way (pooled per repeat, mean of 3 repeats) is 0.534 for Cu and 0.371 for Zn; the nMSE columns of (a) use the mean of the 15 per-fold values instead.}
+\end{table*}

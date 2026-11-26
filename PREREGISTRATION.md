@@ -2432,3 +2432,7 @@ threshold was changed.
 - Run folders: runs/20261123_101052_v13_flags_smoke (permuted labels, code check only); runs/20261123_101122_v13_flags
   (results/v0.13/flags/20261123_101123); runs/20261123_101152_v13_bins (results/v0.13/bins/20261123_101154; read from the saved
   tables of run 20261121_140944_v12_condcov).
+
+## Note of 26 Nov 2026: manuscript title (addition only)
+
+Title (26 Nov 2026): the manuscript title is 'Estimating Soil Copper and Zinc from PRISMA and Sentinel-2 under Varying Soil Moisture', replacing the A2 working title 'Physically Guided, Coverage-Calibrated Estimation of Soil Copper and Zinc from PRISMA and Sentinel-2'. Writing decision after the A7 outcome; no registered method, rule or result changes.

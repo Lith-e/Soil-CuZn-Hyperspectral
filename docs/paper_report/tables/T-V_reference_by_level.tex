@@ -1,0 +1,34 @@
+% Table V: reference coverage by moisture level, full-mask plots. IEEE style; needs \usepackage{booktabs}.
+\begin{table}[!t]
+\caption{Coverage of $\hat{\sigma}$-scaled CV+ (reference) 90\% intervals on full-mask plots by moisture level}
+\label{tab:T-V}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}
+\toprule
+Level & Cu & Zn & Inside (\%) \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{MARMIT}} \\
+m1 & \textbf{0.879 [0.861, 0.895]} & \textbf{0.863 [0.845, 0.880]} & 92.9 \\
+m2 & \textbf{0.883 [0.865, 0.899]} & \textbf{0.851 [0.832, 0.869]} & 68.6 \\
+m3 & 0.896 [0.879, 0.911] & \textbf{0.866 [0.847, 0.883]} & 35.0 \\
+m4 & 0.901 [0.884, 0.915] & \textbf{0.872 [0.854, 0.888]} & 7.9 \\
+m5 & 0.909 [0.894, 0.923] & \textbf{0.883 [0.866, 0.899]} & 0.0 \\
+m6 & 0.911 [0.895, 0.925] & 0.887 [0.870, 0.902] & 0.0 \\
+m7 & 0.913 [0.897, 0.926] & 0.890 [0.873, 0.906] & 0.0 \\
+\multicolumn{4}{@{}l}{\textit{Kubelka--Munk}} \\
+k1 & \textbf{0.881 [0.864, 0.897]} & \textbf{0.855 [0.836, 0.872]} & 8.0 \\
+k2 & 0.888 [0.871, 0.903] & \textbf{0.859 [0.840, 0.876]} & 0.0 \\
+k3 & \textbf{0.882 [0.865, 0.898]} & \textbf{0.875 [0.857, 0.891]} & 0.0 \\
+k4 & \textbf{0.878 [0.861, 0.894]} & 0.885 [0.867, 0.900] & 0.0 \\
+\multicolumn{4}{@{}l}{\textit{Lobell transfer (4 soils)}} \\
+5 vol\% & 0.806--0.901 (3/4) & 0.802--0.861 (4/4) & 47.9--97.1 \\
+9 vol\% & 0.829--0.914 (2/4) & 0.792--0.861 (4/4) & 6.9--97.5 \\
+16 vol\% & 0.871--0.915 (1/4) & 0.792--0.881 (4/4) & 0.0--93.3 \\
+23 vol\% & 0.892--0.919 (0/4) & 0.803--0.884 (4/4) & 0.0--70.4 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\parbox{\columnwidth}{\raggedright MARMIT m1--m7 and Kubelka--Munk k1--k4: coverage with Clopper--Pearson 95\% interval (mean of the per-repeat bounds over 3 repeats; n = 1,502 plots per repeat); bold: interval entirely below 0.90. Lobell: transfer copies for each of the 4 laboratory soils at the stated moisture; range (min--max) over the 4 soils and, in brackets, the number of soils whose interval lies entirely below 0.90. Inside = share of copies whose $I_{S2}$ lies inside the 1--99\% range of the real plots (the same copies for Cu and Zn; Lobell: range over the 4 soils). One-pixel coverage is 0.939--0.989 at every level (Table S-ref). Post hoc, descriptive.}
+\end{table}

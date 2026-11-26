@@ -1,4 +1,4 @@
-# Handoff: hv2bench (state on 2026-11-24: analysis phase closed; paper report built)
+# Handoff: hv2bench (state on 2026-11-26: analysis phase closed; figures, tables and paper report v2 final)
 
 For a new session or collaborator. Read this, then CLAUDE.md (working rules) and PREREGISTRATION.md
 (registered analysis; amendments A1, A2, A3, the E_Lob layout amendment, A4, A5, A6 and A7; outcome notes for A2, A5,
@@ -461,6 +461,28 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     C:\Backup_hv2bench\hv2bench_20261125_figfix2 (run *_v14_figfix_backup2_C): 100 files, 3.7 MB each (touch-up block, all ten
     v14_figfix run folders, the two docs files); MANIFEST_combined D: 9,843, C: 9,624 entries (62 new paths; 38 already listed in the
     base, the earlier run folders); read-back mismatches 0 on both.
+
+25. **Organiser reply, 10 Nov 2026 (recorded 26 Nov 2026).** J. Nalepa to A. K. Sangaiah, e-mail; copy kept by the user:
+    test labels refused (challenge permanently open); coordinates, acquisition dates and metadata refused, 'removed during
+    anonymisation. Final.'; sampling: 5 cm depth, 12 points in a zig-zag per field, composite >= 200 g, Mehlich-3. Cite as
+    personal communication until the challenge summary paper appears. (Closes gap G-U1 in docs/paper_report/03_gaps_v2.md.)
+
+26. **v0.14-close: figures and tables final, report v2 (26 Nov 2026; plotting and formatting only, no refit, no new analysis,
+    no bootstrap, no new prediction).** Code 77fad12 (hv2bench/scripts/close_v14.py, launcher scripts/v14_close.sh), committed
+    before the runs. Block results/v0.14/close/20261126_111053/{mf4, captions, tables, report}/ (git-ignored); runs
+    20261126_111053_v14_close_mf4, 111057_v14_close_captions, 111059_v14_close_tables, 111102_v14_close_report. Every number is
+    re-read from its saved source (max |diff| 0 in all four items; shown strings equal the re-read values rounded the same way).
+    | Item | Output | Check |
+    |---|---|---|
+    | Fig. 4 (M-F4) | close/…/mf4/fig_mf4_tradeoff.{pdf,png} (600 dpi) | no display shift (drawn = value, 0); M1 on top (z-order 4, white edge on filled markers, 80% size); same data as run 20261125_110238 (1.1e-16); reference consistency 1.1e-16; legend with reader-facing names, "rule c" removed. **Supersedes** mf4 of run 20261125_110238 |
+    | Captions | docs/paper_report/figure_captions_v2.md (checks under each caption) | 82 checks, 36 numeric, 0; Fig. 3 and 4 text as given, names applied |
+    | Tables | docs/paper_report/tables/{T-I_accuracy, T-II_coverage_moisture, T-V_reference_by_level, T-VI_most_uncertain, S-ref_reference_by_level_full, S-cond_conditional_coverage}.tex; .md twins and checks_*.csv in close/…/tables/ | 22/24/15/4/108/156 rows, max |diff| 0; widths estimated (STIX 8 pt; no LaTeX installed) |
+    | Report v2 | docs/paper_report/PAPER_REPORT_v2.md, 02_claims_matrix_v2.md, 03_gaps_v2.md | abstract 248 words (v1 243); 76 checks, 0; v1 files unchanged (= git HEAD); diff in close/…/report/v1_to_v2.diff |
+    After the report check the four "<TS>" placeholders in PAPER_REPORT_v2.md were replaced by 20261126_111053 (path text only;
+    all 73 checked numbers still present, abstract still 248 words). Gaps closed: G-U1, G-U2, G-A3, G-W1, G-W2. New open items
+    G-N1–G-N5 (03_gaps_v2.md): the Table VI footnote gives the saved one-pixel n (Cu 53, Zn 5), not "53–75"; Fig. 1 and Fig. 3
+    still carry the figfix labels; "full-mask group" used before its definition in the abstract; tables not compiled.
+    PREREGISTRATION.md: dated title note added (26 Nov 2026). Organiser reply recorded as item 25.
 
 ## 7. Where things live
 
