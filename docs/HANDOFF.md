@@ -506,6 +506,12 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     Not done: copy of the figures to "the same docs location as the other final figures"; no docs folder holds final figures
     (they are in results/ only; figure/ in the repo root is untracked). figure_captions_v2.md still names the figfix files
     for Fig. 1 and 3 (not edited; earlier output).
+    Commits 608a805 (code), a0a3ae1 (docs, records), pushed. Backup (scripts/backup_touchup_v14.py): touch-up block, the
+    v14_touchup run folders, docs/paper_report/, PREREGISTRATION.md, HANDOFF.md, RUNS.md to new folders
+    D:\Backup_Path\hv2bench_20261126_touchup (run *_v14_touchup_backup_D, 92 files, 3.6 MB; MANIFEST_combined 10,003 entries on
+    base hv2bench_20261126_close) and C:\Backup_hv2bench\hv2bench_20261126_touchup (disk 2; run *_v14_touchup_backup_C, 98 files;
+    MANIFEST_combined 9,796 entries). Read-back mismatches 0; independent re-hash of both MANIFEST.sha256: OK; base folders
+    re-hashed unchanged. **Not yet on USB** (user to copy). These lines and the two backup RUNS.md rows postdate the copy.
 
 ## 7. Where things live
 
