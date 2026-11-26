@@ -483,6 +483,13 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     G-N1–G-N5 (03_gaps_v2.md): the Table VI footnote gives the saved one-pixel n (Cu 53, Zn 5), not "53–75"; Fig. 1 and Fig. 3
     still carry the figfix labels; "full-mask group" used before its definition in the abstract; tables not compiled.
     PREREGISTRATION.md: dated title note added (26 Nov 2026). Organiser reply recorded as item 25.
+    Commits 77fad12 (code), c9cd76d (docs, records). Backup (scripts/backup_close_v14.py, committed before the runs): close
+    block, the v14_close run folders, docs/paper_report/, PREREGISTRATION.md, HANDOFF.md, RUNS.md to new folders
+    D:\Backup_Path\hv2bench_20261126_close (run 20261126_111203_v14_close_backup_D, 97 files, 3.0 MB; MANIFEST_combined 9,935
+    entries on base hv2bench_20261125_figfix2) and C:\Backup_hv2bench\hv2bench_20261126_close (disk 2; run
+    20261126_111205_v14_close_backup_C, 103 files incl. the D: backup run folder; MANIFEST_combined 9,722 entries). Read-back
+    mismatches 0 on both; independent re-hash of both MANIFEST.sha256 files: 0 mismatches. Base folders untouched. **Not yet on
+    USB** (user to copy). This item's final lines and the two backup RUNS.md rows postdate the backup copy.
 
 ## 7. Where things live
 
