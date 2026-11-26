@@ -491,6 +491,22 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     mismatches 0 on both; independent re-hash of both MANIFEST.sha256 files: 0 mismatches. Base folders untouched. **Not yet on
     USB** (user to copy). This item's final lines and the two backup RUNS.md rows postdate the backup copy.
 
+27. **v0.14-touchup: T-VI Zn one-pixel row dropped, abstract without group labels (PAPER_REPORT_v3), Fig. 1/3 method names
+    (26 Nov 2026; formatting and plotting only, no refit, no new analysis, no new prediction).** Code 608a805
+    (hv2bench/scripts/touchup_v14.py, launcher scripts/v14_touchup.sh, scripts/backup_touchup_v14.py), committed before the
+    runs. Block results/v0.14/touchup/20261126_151557/{tvi, abstract, mf1, mf3}/ (git-ignored), each with checks.csv; runs
+    20261126_151557_v14_touchup_tvi, 151559_v14_touchup_abstract, 151602_v14_touchup_mf1, 151607_v14_touchup_mf3. Max |diff| 0
+    in all four. Earlier outputs, PAPER_REPORT_v2.md and the v0.14-close tables and figures are unchanged.
+    | Item | Output | Check |
+    |---|---|---|
+    | T-VI | docs/paper_report/tables/T-VI_v2.tex; .tex/.md twin in touchup/…/tvi/ | 3 rows (Zn one-pixel dropped); footnote "Zn, one-pixel: about 5 plots in this bin; omitted (see Table S-cond)." added after the v0.14-close note (kept verbatim); 50 checks vs condcov_summary.csv; kept rows = v0.14-close rows string for string |
+    | Abstract | docs/paper_report/PAPER_REPORT_v3.md (Changes from v2, old and new abstract at the top) | 245 words (v2 248); no "full-mask"/"one-pixel" in the abstract; the 13 numbers identical v2 vs v3 and re-read; rest of the file = v2 except the abstract lines and heading. **[DECISION] open:** the literal replacement gives 251 words (> 250), so the second mention reads "these plots" |
+    | Fig. 1 (M-F1) | touchup/…/mf1/fig_mf1_overview.{pdf,png} (600 dpi) | Intervals box: σ̂-scaled CV+ (reference), index-binned calibration (M1), worst-state calibration (A7a), spread-scaled calibration (A7b); same data (8 values), axes, artists and all other texts as an old-label render, which equals the saved v0.14 PNG byte for byte. **Supersedes** mf1 of run 20261125_104259 |
+    | Fig. 3 (M-F3) | touchup/…/mf3/fig_mf3_hero.{pdf,png} (600 dpi) | legend names as Fig. 4; 284 values, caption numbers and bar table equal the saved render; layout, colours, markers identical. **Supersedes** mf3 of run 20261125_110234 |
+    Not done: copy of the figures to "the same docs location as the other final figures"; no docs folder holds final figures
+    (they are in results/ only; figure/ in the repo root is untracked). figure_captions_v2.md still names the figfix files
+    for Fig. 1 and 3 (not edited; earlier output).
+
 ## 7. Where things live
 
 | What | Location |

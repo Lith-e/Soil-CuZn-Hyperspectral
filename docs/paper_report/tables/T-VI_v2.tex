@@ -1,0 +1,19 @@
+% Table VI: most uncertain real plots. IEEE style; needs \usepackage{booktabs}.
+\begin{table*}[!t]
+\caption{Coverage of 90\% intervals on the most uncertain fifth of the unwetted plots (highest $\hat{\sigma}$ quintile): plain CV+, $\hat{\sigma}$-scaled CV+ (reference), worst-state calibration (A7a) and spread-scaled calibration (A7b)}
+\label{tab:T-VI}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrcccc}
+\toprule
+Element, S2 group & n & Plain CV+ & Reference & A7a & A7b \\
+\midrule
+Cu, full-mask & 322 & 0.796 [0.748, 0.839] & 0.900 [0.862, 0.930] & 0.965 [0.939, 0.982] & 0.880 [0.840, 0.914] \\
+Cu, one-pixel & 53 & 0.770 [0.633, 0.875] & 0.835 [0.707, 0.923] & 0.911 [0.799, 0.972] & 0.816 [0.685, 0.910] \\
+Zn, full-mask & 370 & 0.734 [0.686, 0.779] & 0.894 [0.858, 0.924] & 0.985 [0.967, 0.995] & 0.864 [0.824, 0.897] \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\parbox{\textwidth}{\raggedright Coverage with Clopper--Pearson 95\% interval, computed per repeat and held-out-soil calibration set and then averaged (3 repeats $\times$ 4 sets); n = mean number of plots in the bin per repeat and set. Quintile edges of $\hat{\sigma}$ are global per element ($\hat{\sigma}$ above 0.164 for Cu and 0.336 for Zn), so bin sizes differ between S2 groups: the one-pixel bins hold about 53 (Cu) and 5 (Zn) plots, and the Zn one-pixel bin is too small to interpret. Post hoc, descriptive. All 156 bins ($\hat{\sigma}$ and predicted-value quintiles) and the lists of bins below 0.90 are in Table S-cond. Zn, one-pixel: about 5 plots in this bin; omitted (see Table S-cond).}
+\end{table*}
