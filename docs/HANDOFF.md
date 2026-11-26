@@ -518,6 +518,8 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     20261126_151557; Fig. 4 close block 20261126_111053; Fig. 2 figfix 20261125_104258; Figs. 5, 6 figfix 20261125_110234.
     Copy only, no re-render. Backup to new folders D:\Backup_Path\hv2bench_20261126_figures and
     C:\Backup_hv2bench\hv2bench_20261126_figures (scripts/backup_touchup_v14.py, base = the touchup combined manifests).
+    **Decision (user, 26 Nov 2026):** abstract [DECISION] closed: the 245-word v3 abstract with "these plots" is accepted;
+    no further change. PAPER_REPORT_v3.md is left as written (its top-block [DECISION] note records the choice offered).
 
 ## 7. Where things live
 
