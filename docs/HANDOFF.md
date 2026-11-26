@@ -512,6 +512,12 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     base hv2bench_20261126_close) and C:\Backup_hv2bench\hv2bench_20261126_touchup (disk 2; run *_v14_touchup_backup_C, 98 files;
     MANIFEST_combined 9,796 entries). Read-back mismatches 0; independent re-hash of both MANIFEST.sha256: OK; base folders
     re-hashed unchanged. **Not yet on USB** (user to copy). These lines and the two backup RUNS.md rows postdate the copy.
+    **Follow-up (26 Nov 2026): final figures in docs.** docs/paper_report/figures/fig1–fig6.{pdf,png} + FIGURES.md (source,
+    sha256, caption reference), copied by scripts/figures_copy_v14.py (commit 8e205d3; run 20261126_152456_v14_touchup_figures,
+    checks in results/v0.14/touchup/20261126_152456/figures/checks.csv): sha256 match 12/12. Sources: Fig. 1, 3 touch-up block
+    20261126_151557; Fig. 4 close block 20261126_111053; Fig. 2 figfix 20261125_104258; Figs. 5, 6 figfix 20261125_110234.
+    Copy only, no re-render. Backup to new folders D:\Backup_Path\hv2bench_20261126_figures and
+    C:\Backup_hv2bench\hv2bench_20261126_figures (scripts/backup_touchup_v14.py, base = the touchup combined manifests).
 
 ## 7. Where things live
 
