@@ -535,8 +535,11 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     | Number checks | verify/verify_v2_numbers.md | 26 numbers: 25 match; **"Holm-adjusted Wilcoxon p = 0.0013" [UNTRACED]** (saved value 0.00085 for all 42 comparisons; use 0.00085). NB "p ≤ 0.005" holds (max 0.0016); 0.00085 / 2.9e-06 = score, winner vs tuned ExtraTrees |
     | Cross-sensor | xsensor/xsensor.md, hits.csv | NOT RUN (A3.8 b, user decision 12 Nov 2026); only run mentioning it: 20261111_115553_v07_EST (estimate) |
     Commits 27ecb9f (code) and the records commit; pushed. Backup (scripts/backup_tablei_v14.py) to new folders
-    D:\Backup_Path\hv2bench_20261128_tableI and C:\Backup_hv2bench\hv2bench_20261128_tableI (base = the 20261126_figures
-    combined manifests). **Not yet on USB** (user to copy).
+    D:\Backup_Path\hv2bench_20261128_tableI (run 20261128_154303_v14_tableI_backup_D, 124 files, 5.3 MB; MANIFEST_combined
+    10,120 entries on base hv2bench_20261126_figures) and C:\Backup_hv2bench\hv2bench_20261128_tableI (disk 2; run
+    *_v14_tableI_backup_C, 130 files; MANIFEST_combined 9,919 entries). Read-back mismatches 0; independent re-hash of both
+    MANIFEST.sha256: OK; base folders re-hashed unchanged. **Not yet on USB** (user to copy). These lines and the two backup
+    RUNS.md rows postdate the copy.
 
 ## 7. Where things live
 
