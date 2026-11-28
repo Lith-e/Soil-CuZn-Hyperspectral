@@ -1,0 +1,53 @@
+% Table I, panels (a) and (b) in one table*. IEEE style; needs \usepackage{booktabs}.
+\begin{table*}[!t]
+\caption{Accuracy of soil Cu and Zn prediction on the 1,876 HYPERVIEW2 training plots: (a) benchmark of 15 fully in-fold configurations, the original Hype-Spectral protocol and the analysis model (model B); (b) accuracy of model B by Sentinel-2 soil-pixel group}
+\label{tab:T-I}
+\centering
+\footnotesize
+\textit{(a) Benchmark}\par\smallskip
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{p{2.75cm}lllllllc}
+\toprule
+Model & Family & Tuning & Cu nMSE & Zn nMSE & \begin{tabular}[b]{@{}l@{}}Cu MAE \\ (mg/kg)\end{tabular} & \begin{tabular}[b]{@{}l@{}}Zn MAE \\ (mg/kg)\end{tabular} & Score & \begin{tabular}[b]{@{}l@{}}Friedman \\ mean rank\end{tabular} \\
+\midrule
+\multicolumn{9}{@{}l}{\textit{Benchmark: 15 configurations, fully in-fold, sorted by score}} \\
+Hype-Spectral, fully in-fold & tree ensemble & in-fold search & 0.536 $\pm$ 0.034 & 0.375 $\pm$ 0.031 & \textbf{0.242 $\pm$ 0.009} & 0.852 $\pm$ 0.045 & \textbf{0.422 $\pm$ 0.014} & \textbf{1.0} \\
+ExtraTrees & tree ensemble & RS-20 & 0.624 $\pm$ 0.032$^{*\dagger }$ & 0.482 $\pm$ 0.020$^{*\dagger }$ & 0.261 $\pm$ 0.011 & 0.977 $\pm$ 0.046 & 0.489 $\pm$ 0.022$^{*\dagger }$ & 3.1 \\
+XGBoost & boosting & RS-20 & 0.618 $\pm$ 0.026$^{*\dagger }$ & 0.475 $\pm$ 0.027$^{*\dagger }$ & 0.259 $\pm$ 0.011 & 0.976 $\pm$ 0.045 & 0.489 $\pm$ 0.019$^{*\dagger }$ & 2.8 \\
+LightGBM & boosting & RS-20 & 0.621 $\pm$ 0.029$^{*\dagger }$ & 0.471 $\pm$ 0.021$^{*\dagger }$ & 0.260 $\pm$ 0.011 & 0.980 $\pm$ 0.043 & 0.491 $\pm$ 0.022$^{*\dagger }$ & 3.4 \\
+Random forest & tree ensemble & RS-20 & 0.631 $\pm$ 0.027$^{*\dagger }$ & 0.500 $\pm$ 0.022$^{*\dagger }$ & 0.263 $\pm$ 0.010 & 1.007 $\pm$ 0.047 & 0.500 $\pm$ 0.019$^{*\dagger }$ & 4.9 \\
+SVR & kernel & RS-20 & 0.681 $\pm$ 0.031$^{*\dagger }$ & 0.501 $\pm$ 0.038$^{*\dagger }$ & 0.270 $\pm$ 0.012 & 0.962 $\pm$ 0.053 & 0.520 $\pm$ 0.023$^{*\dagger }$ & 6.5 \\
+HistGB & boosting & RS-20 & 0.650 $\pm$ 0.031$^{*\dagger }$ & 0.519 $\pm$ 0.036$^{*\dagger }$ & 0.268 $\pm$ 0.013 & 1.026 $\pm$ 0.048 & 0.521 $\pm$ 0.024$^{*\dagger }$ & 6.9 \\
+Grouped Mamba & state-space & RS-12 & 0.707 $\pm$ 0.046$^{*\dagger }$ & 0.537 $\pm$ 0.050$^{*\dagger }$ & 0.278 $\pm$ 0.013 & 1.008 $\pm$ 0.048 & 0.547 $\pm$ 0.031$^{*\dagger }$ & 9.7 \\
+BiGRU & RNN & RS-12 & 0.684 $\pm$ 0.042$^{*\dagger }$ & 0.550 $\pm$ 0.038$^{*\dagger }$ & 0.276 $\pm$ 0.010 & 1.019 $\pm$ 0.052 & 0.548 $\pm$ 0.018$^{*\dagger }$ & 9.7 \\
+EDL & evidential & RS-12 & 0.689 $\pm$ 0.040$^{*\dagger }$ & 0.593 $\pm$ 0.061$^{*\dagger }$ & 0.275 $\pm$ 0.010 & 1.029 $\pm$ 0.064 & 0.556 $\pm$ 0.033$^{*\dagger }$ & 10.5 \\
+SpectralFormer & Transformer & RS-12 & 0.697 $\pm$ 0.047$^{*\dagger }$ & 0.555 $\pm$ 0.058$^{*\dagger }$ & 0.276 $\pm$ 0.011 & 1.004 $\pm$ 0.053 & 0.557 $\pm$ 0.032$^{*\dagger }$ & 10.9 \\
+S$^{2}$Mamba & state-space & RS-12 & 0.704 $\pm$ 0.060$^{*\dagger }$ & 0.566 $\pm$ 0.052$^{*\dagger }$ & 0.278 $\pm$ 0.013 & 1.021 $\pm$ 0.046 & 0.562 $\pm$ 0.028$^{*\dagger }$ & 10.9 \\
+1D-CNN & CNN & RS-12 & 0.723 $\pm$ 0.060$^{*\dagger }$ & 0.559 $\pm$ 0.041$^{*\dagger }$ & 0.283 $\pm$ 0.010 & 1.039 $\pm$ 0.061 & 0.564 $\pm$ 0.026$^{*\dagger }$ & 11.3 \\
+Ridge & linear & untuned & 0.698 $\pm$ 0.035$^{*\dagger }$ & 0.651 $\pm$ 0.035$^{*\dagger }$ & 0.281 $\pm$ 0.011 & 1.106 $\pm$ 0.048 & 0.590 $\pm$ 0.020$^{*\dagger }$ & 13.6 \\
+PLSR & linear & untuned & 0.708 $\pm$ 0.040$^{*\dagger }$ & 0.674 $\pm$ 0.039$^{*\dagger }$ & 0.284 $\pm$ 0.012 & 1.142 $\pm$ 0.050 & 0.607 $\pm$ 0.019$^{*\dagger }$ & 14.9 \\
+\multicolumn{9}{@{}l}{\textit{Not ranked}} \\
+Hype-Spectral, original protocol$^{a}$ & tree ensemble & winner's settings & 0.505 & 0.344 & -- & -- & 0.396 & -- \\
+Analysis model (model B)$^{b}$ & tree ensemble & in-fold search & \textbf{0.534 $\pm$ 0.032} & \textbf{0.372 $\pm$ 0.029} & \textbf{0.242 $\pm$ 0.010} & \textbf{0.851 $\pm$ 0.046} & -- & -- \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\parbox{\textwidth}{\raggedright Grouped 5-fold $\times$ 3-repeat cross-validation (15 folds; plots that share a PRISMA pixel or an identical label vector stay in one fold); every cell is the mean $\pm$ SD (ddof = 1) over the 15 folds. nMSE = MSE / MSE of predicting the training-fold mean; score = mean nMSE over the six elements (B, Cu, Zn, Fe, S, Mn), the challenge score; both are ratios computed on mg/kg values, lower is better. MAE in mg/kg. Deep models are fitted on log-transformed targets; their predictions are back-transformed and scored in mg/kg like all other rows. Tuning: in-fold search = raw bands, number of RFE features and ExtraTrees settings chosen by inner grouped 3-fold cross-validation; RS-20 = random search over 20 configurations (tree ensembles, boosting, SVR), scored the same way; RS-12 = random search over 12 configurations per outer fold on an inner grouped 15\% split (deep models); untuned = default settings. Friedman mean rank of the score over the 15 folds (post hoc; 15 configurations): $\chi^{2}$ = 189.5, df = 14, p < 10$^{-24}$ (Cu $\chi^{2}$ = 150.3, Zn $\chi^{2}$ = 175.9, same df, both p < 10$^{-24}$); the 15 folds are not independent (3 repeats of the same plots). * Holm-adjusted Wilcoxon signed-rank test, $^{\dagger}$ Holm-adjusted Nadeau--Bengio corrected t-test, both p < 0.05 against the fully in-fold Hype-Spectral configuration (14 comparisons per column; MAE not tested). Bold = lowest value per column among the fully in-fold rows. $^{a}$ The published winning method reproduced exactly (PCA and RFE fitted on all plots, the winner's fixed choices, ungrouped 20-fold cross-validation with 95\% of the plots for training): not fully in-fold; one cross-validation estimate, so no SD; its predictions were not saved, so no MAE. $^{b}$ The fully in-fold Hype-Spectral configuration fitted for Cu and Zn only, with 6 further low-signal PRISMA bands removed (50 removed, 180 kept); it is the model of every later analysis. Cu and Zn only, so no score; not ranked and not tested.}
+\par\medskip
+\textit{(b) Accuracy of model B}\par\smallskip
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{llrccccc}
+\toprule
+Element & Plots & n & R$^{2}$ & RMSE (mg/kg) & MAE (mg/kg) & RPIQ & nMSE \\
+\midrule
+Cu & all (pooled) & 1,876 & 0.466 & 0.332$^{c}$ & 0.242$^{c}$ & 1.51 & 0.534 \\
+Cu & full-mask & 1,502 & 0.505 & 0.329 & 0.240 & 1.52 & 0.494 \\
+Cu & one-pixel & 374 & 0.235 & 0.343 & 0.249 & 1.16 & 0.759 \\
+Zn & all (pooled) & 1,876 & 0.629 & 1.238 & 0.851 & 2.02 & 0.371 \\
+Zn & full-mask & 1,502 & 0.608 & 1.232 & 0.852 & 1.70 & 0.383 \\
+Zn & one-pixel & 374 & 0.545 & 1.259 & 0.846 & 2.22 & 0.328 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\parbox{\textwidth}{\raggedright Out-of-fold predictions of model B (grouped 5-fold $\times$ 3 repeats), in mg/kg. Each metric is computed per repeat on the pooled predictions of its 5 folds (every plot predicted once per repeat), then averaged over the 3 repeats. R$^{2}$, RMSE, MAE and RPIQ in mg/kg space; RPIQ = interquartile range of the observed values / RMSE. nMSE = sum of squared errors / sum of squared differences from each plot's training-fold mean, pooled per repeat, mean of 3 repeats; Table I (a) instead gives the mean of the 15 per-fold nMSEs (Cu 0.534, Zn 0.372). Full-mask = plots with more than two Sentinel-2 (S2) soil pixels; one-pixel = at most two. $^{c}$ Cu labels are reported in 0.1 mg/kg steps (100.0\% of the labels). Uniform rounding alone gives an RMSE of 0.1/$\sqrt{12}$ = 0.029 mg/kg (8.7\% of the pooled Cu RMSE) and an MAE of 0.1/4 = 0.025 mg/kg (10.3\% of the pooled Cu MAE).}
+\end{table*}

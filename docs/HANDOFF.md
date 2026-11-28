@@ -520,6 +520,23 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     C:\Backup_hv2bench\hv2bench_20261126_figures (scripts/backup_touchup_v14.py, base = the touchup combined manifests).
     **Decision (user, 26 Nov 2026):** abstract [DECISION] closed: the 245-word v3 abstract with "these plots" is accepted;
     no further change. PAPER_REPORT_v3.md is left as written (its top-block [DECISION] note records the choice offered).
+28. **v0.14-tableI: Table I v2, MAE, rounding floor, number checks (28 Nov 2026; saved files only: no refit, no new
+    prediction, no tuning, no bootstrap).** Code 27ecb9f (hv2bench/scripts/tablei_v14.py, launcher scripts/v14_tableI.sh,
+    scripts/backup_tablei_v14.py), committed before the runs. Block results/v0.14/tableI/20261128_154208/{mae, floor, bench,
+    acc, verify, xsensor}/ (git-ignored), each with checks.csv; runs 20261128_154208_v14_tableI_mae, 154211_…_floor,
+    154213_…_bench, 154215_…_acc, 154217_…_verify, 154220_…_xsensor. Earlier tables (incl. T-I_accuracy.tex) and
+    PAPER_REPORT_v3.md unchanged; PREREGISTRATION.md unchanged.
+    | Item | Output | Check |
+    |---|---|---|
+    | MAE | mae/mae.csv (+ mae_folds_modelB.csv, mae_per_repeat_modelB.csv) | Phase 0 MAE from each run's fold_metrics.csv; per-fold MAE recomputed from the saved predictions.csv = fold_metrics; nMSE/RMSE mean and SD (ddof 1) = Table 1. Model B from results/v0.8/a3/units: fold nMSE = accuracy_folds.csv; pooled (per repeat, mean of 3) nMSE/R²/RMSE/RPIQ = v0.12 metrics_summary.csv. 794 checks, max \|diff\| 4.4e-16 |
+    | Rounding floor | floor/rounding_floor.csv | Cu and Zn step 0.1 mg/kg (100% of labels); Cu floor 0.1/√12 = 0.029 mg/kg = 8.7% of B's Cu RMSE (MAE 0.025 = 10.3%); Zn 2.3% |
+    | Table I (a) | docs/paper_report/tables/T-I_benchmark_v2.{tex,md} | 17 rows; 327 checks, max \|diff\| 0; width 508.7 / 517.5 pt (estimate, no LaTeX here) |
+    | Table I (b) + combined | docs/paper_report/tables/T-I_accuracy_v2.{tex,md}, T-I_combined.{tex,md} | 404 checks, max \|diff\| 0; panel (a) in the combined table = T-I_benchmark_v2 string for string |
+    | Number checks | verify/verify_v2_numbers.md | 26 numbers: 25 match; **"Holm-adjusted Wilcoxon p = 0.0013" [UNTRACED]** (saved value 0.00085 for all 42 comparisons; use 0.00085). NB "p ≤ 0.005" holds (max 0.0016); 0.00085 / 2.9e-06 = score, winner vs tuned ExtraTrees |
+    | Cross-sensor | xsensor/xsensor.md, hits.csv | NOT RUN (A3.8 b, user decision 12 Nov 2026); only run mentioning it: 20261111_115553_v07_EST (estimate) |
+    Commits 27ecb9f (code) and the records commit; pushed. Backup (scripts/backup_tablei_v14.py) to new folders
+    D:\Backup_Path\hv2bench_20261128_tableI and C:\Backup_hv2bench\hv2bench_20261128_tableI (base = the 20261126_figures
+    combined manifests). **Not yet on USB** (user to copy).
 
 ## 7. Where things live
 
