@@ -564,6 +564,12 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     width 0.567 (556), random 0.801 (600), oracle 0.271 (589).
     docs/paper_report/figures/: fig1_v2-fig4_v2 added, fig1-fig6 unchanged, FIGURES.md old rows of Figs. 1-4 marked
     superseded. Captions (figure_captions_v2.md) not changed: check the Fig. 1 / 2 / 3 caption wording against the new labels.
+    PDFs are git-ignored (.gitignore:19 `*.pdf`, as for fig1-fig6): only the v2 PNGs are committed (7757903; pushed).
+    Backup (scripts/backup_figfix2_v14.py) to new folders D:\Backup_Path\hv2bench_20261130_figfix2 (run
+    *_v14_figfix2_backup_D, 149 files, 12.2 MB; MANIFEST_combined 10,224 entries on base hv2bench_20261128_tableI) and
+    C:\Backup_hv2bench\hv2bench_20261130_figfix2 (disk 2; run *_v14_figfix2_backup_C, 155 files; MANIFEST_combined 10,029
+    entries). Read-back mismatches 0; independent `sha256sum -c` of both MANIFEST.sha256: 0 failures; base folders
+    re-hashed unchanged. **Not yet on USB** (user to copy). These lines and the two backup RUNS.md rows postdate the copy.
 
 ## 7. Where things live
 
