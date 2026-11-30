@@ -540,6 +540,30 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     *_v14_tableI_backup_C, 130 files; MANIFEST_combined 9,919 entries). Read-back mismatches 0; independent re-hash of both
     MANIFEST.sha256: OK; base folders re-hashed unchanged. **Not yet on USB** (user to copy). These lines and the two backup
     RUNS.md rows postdate the copy.
+29. **v0.14-figfix2: label fixes Figs. 1, 2, 4 (3); Fig. 6 band identified (30 Nov 2026; plotting only: no refit, no new
+    analysis, no bootstrap, no new prediction, no new moisture copy).** Code hv2bench/scripts/figfix2_v14.py (applies the
+    listed edits as exact source-text replacements to the code of the current renders: figfix_v14 + touchup_v14 for
+    Figs. 1-3, close_v14.item_mf4 for Fig. 4), launcher scripts/v14_figfix2.sh, copy scripts/figures_copy_figfix2_v14.py,
+    backup scripts/backup_figfix2_v14.py. Block results/v0.14/figfix2/20261130_160155/{mf1, mf2, mf3, mf4}/ (git-ignored;
+    PDF + 600-dpi PNG, plotted_values.csv, checks.csv, labels_changed.csv, artist_changes.csv, search_terms.csv,
+    source_diff.txt); runs 20261130_160156_v14_figfix2_mf1, 160201_…_mf2, 160207_…_mf3, 160212_…_mf4, 160256_…_figures.
+    Every figure: value check vs sources max |diff| 0; plotted values = replaced figure (max |diff| 0); a reference render
+    of the current code reproduces the saved PNG byte for byte; size, axes, artists, texts identical except the listed
+    change; fonts >= 8 pt, nothing outside, white PNG edge.
+    | Fig. | Change | Docs file |
+    |---|---|---|
+    | 1 | box "Model B" -> "Analysis model"; "15-configuration benchmark"; "in-fold Hype-Spectral, 180 PRISMA bands; fixed for all moisture analyses" (sources HANDOFF.md:59, PAPER_REPORT_v3.md:85); timeline "12 Nov: analysis model, coverage under moisture" (now 3 lines). The ledger row "30 low-signal bands on the audit" was replaced by the two new text rows. Left in place (not drawn): ledger labels "Model B"/"Data/Model B" in plotted_values.csv, TAG_TOPIC "model B, coverage under moisture" in prereg_tags.csv/.md (supplement table) | fig1_v2 |
+    | 2 | panel (d) x label "Volumetric moisture of the measured wet spectrum (vol%)" | fig2_v2 |
+    | 3 | y label "Coverage of 90% intervals" in panels (a), (c) | fig3_v2 |
+    | 4 | M1 markers 4.0 -> 5.0 pt (= other methods), full-mask M1 edge teal 1.0 pt instead of white 0.8 pt (the white edge made the filled triangles look smaller); range bars and caps unchanged (caps kept at 0.8 pt); legend handle 5.0 pt. Fig. 4 y label is still "90% coverage" (not in the brief) | fig4_v2 |
+    Fig. 6 (read only): the shaded bands are mean ± 1 SD (pandas std, ddof 1) over the 3 CV repeats (figfix_v14.py:612,
+    `fill_between(mu - sd, mu + sd)`; sd = budget.csv remaining_sd, analysis_v08_a3b.py:151-154); not a CI, not a range;
+    for "random" each repeat is already the mean of 200 random orders (run_budget.py:38), so its SD is over 3 repeat
+    means. Share of squared log error left at 20% (budget.csv rows repeat = mean, k = 0.2; file lines in parentheses):
+    Cu σ̂ 0.628 (534), reference width 0.630 (479), random 0.800 (523), oracle 0.276 (512); Zn σ̂ 0.560 (611), reference
+    width 0.567 (556), random 0.801 (600), oracle 0.271 (589).
+    docs/paper_report/figures/: fig1_v2-fig4_v2 added, fig1-fig6 unchanged, FIGURES.md old rows of Figs. 1-4 marked
+    superseded. Captions (figure_captions_v2.md) not changed: check the Fig. 1 / 2 / 3 caption wording against the new labels.
 
 ## 7. Where things live
 
