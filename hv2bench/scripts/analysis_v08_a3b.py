@@ -279,9 +279,11 @@ def s2_response(sheet):
     return grid, W
 
 
-def lob_setup(b):
-    """Everything derived from the spectra, the band responses and the transfer fit (inputs only)."""
-    meta, wl, R = lob_data()
+def lob_setup(b, data=None):
+    """Everything derived from the spectra, the band responses and the transfer fit (inputs only).
+    data: (meta, wl, R) as lob_data returns them; default None = the Lobell database (behaviour as before v0.15).
+    v0.15 (A9): Hick et al. 2026 spectra are passed in here (hick_v15.hick_data); the mathematics is unchanged."""
+    meta, wl, R = lob_data() if data is None else data
     wp, ws = b.wl["prisma"], b.wl["s2"]
     Wp = O.gaussian_srf(wl, wp, O.local_spacing(wp))                     # (230, n_wl), rows sum to 1 on the file grid
     Ws, outside = {}, {}
@@ -496,7 +498,8 @@ def stage_lobfit(args, an, ctx):
                         "Wavelengths with c at a grid end": f["c_at_bound"], "Wavelengths with a < 0": f["a_negative"]}
                        for s, f in Lb["fit"].items()])
     Tf.to_csv(an / "transfer_fit.csv", index=False)
-    Fx = pd.DataFrame([{"Level": k, "Soil": int(k[1]), "SMC (vol%)": int(k.split("v")[1]),
+    from analysis_v10_a7 import soil_of   # v0.15: two-digit-safe (was int(k[1])); same result for soils 1-4
+    Fx = pd.DataFrame([{"Level": k, "Soil": soil_of(k), "SMC (vol%)": int(k.split("v")[1]),
                         "PRISMA factor, median over B's 180 bands": float(np.median(Fp[keep])),
                         "min": float(Fp[keep].min()), "max": float(Fp[keep].max()),
                         "at 2199 nm": float(Fp[int(np.argmin(np.abs(wp - 2198.9)))]),
@@ -923,7 +926,9 @@ def model_preds(ctx, LU, m, f, key):
 
 
 def lv(level):
-    return int(level[1]), int(level.split("v")[1])          # "s4v23" -> (soil 4, 23 vol%)
+    """"s4v23" -> (soil 4, 23 vol%). v0.15: soil via analysis_v10_a7.soil_of (was int(level[1]), one digit only)."""
+    from analysis_v10_a7 import soil_of   # imported here: analysis_v10_a7 imports this module
+    return soil_of(level), int(level.split("v")[1])
 
 
 def check_obs(args, frames):
