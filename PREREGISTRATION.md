@@ -2500,3 +2500,12 @@ lob_setup with Lobell arrays passed in reproduces the saved Lobell factors
 and the 16 Lobell copies (<= 1e-12); the soil/level parser (soil_of)
 reproduces every saved Lobell soil/level label; as-observed predictions
 reproduce the saved ones (<= 1e-12).
+
+A9 clarification (7 Dec 2026, before any A9 model output): in A9.4,
+'the Hick c-factor' of a soil is the mean of samples_cfactor.csv over
+1000-2500 nm for that soil (the file gives one value per wavelength; it
+varies about 26% within a soil). Smoke run 20261207_144007: 107 of 107
+fits converged; soils 8, 13, 20, 27, 28 have a < 0 at some wavelengths
+and no factor <= 0, so no pair is dropped (A9.1). The soil-14 spike
+touches PRISMA bands 153 and 154, neither used by the analysis model,
+and no Sentinel-2 band.
