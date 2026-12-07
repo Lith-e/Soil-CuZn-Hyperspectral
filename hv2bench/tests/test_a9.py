@@ -104,7 +104,7 @@ def test_c(ctx):
     for name, Lb in (("Lobell", ctx["Lob"]), ("Hick", Lh)):
         F0 = {s: f["a"] + (1 - f["a"]) * np.exp(-f["c"] * 0.0) for s, f in Lb["fit"].items()}
         rec("c", f"{name}: factor at theta = 0 at every file wavelength, max |F - 1| ({len(F0)} soils)",
-            max(maxdiff(F, 1.0) for F in F0.values()), 0)
+            max(maxdiff(F, 1.0) for F in F0.values()))     # a + (1 - a) * 1 may be 1 ulp off 1: tolerance 1e-12
         wp = b.wl["prisma"]
         Wp = O.gaussian_srf(Lb["wl"], wp, O.local_spacing(wp))
         g, W = AB.s2_response("S2A")
@@ -152,7 +152,7 @@ def test_e(ctx):
     v = np.linspace(0.7, 1.0, 28)
     ok &= X.boot_median(v) == X.boot_median(v) and X.boot_median(np.full(5, 0.8)) == (0.8, 0.8, 0.8)
     rho, lo, hi, dropped = X.boot_spearman(np.arange(28.0), np.arange(28.0) ** 2)
-    ok &= rho == 1.0 and lo == 1.0 and hi == 1.0
+    ok &= abs(rho - 1) <= TOL and abs(lo - 1) <= TOL and abs(hi - 1) <= TOL and dropped == 0   # scipy: 1 - 2e-16
     rec("e", "analysis_v15_a9 pure functions (labels, summary rule, theta bins, bootstraps) on synthetic input",
         0.0 if ok else 1.0, 0)
 
