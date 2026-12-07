@@ -27,6 +27,17 @@ themselves are kept by the user, outside the repository. One section per dataset
   *unsourced* until the ESDAC page or documentation is checked. Candidates named in A3.6: Tóth et al. 2016
   (https://doi.org/10.1016/j.envint.2015.12.017; listed in PREREGISTRATION.md, references of A3).
 
+## Hick et al. (2026) laboratory moisture spectra (MIT licence; added 7 Dec 2026, v0.15-a9prep)
+
+| Item | Record |
+|---|---|
+| Source | https://github.com/DeniseHck/soil-moisture-reflectance-spectroscopy, commit `5297661042708e1a484870d14a3988a722420945` (2026-04-08T00:42:18+02:00), cloned 2026-12-07 into `data/Hick_2026/raw/` (git-ignored) |
+| Licence | MIT, "Copyright (c) 2026 Denise Hick" (LICENSE, sha256 `8b748e2bd7eb69d252f4e5444ce3ef2fe7f9532ddf68147a2d777ab8b5135ba6`; *verified (file)*). MIT allows reuse and redistribution if the copyright and permission notice are kept |
+| Cite | Hick, D., Chapman, P. J., Breure, T. S., & Ziv, G. (2026). Organic Carbon and Texture control Moisture Dependence of Soil Shortwave Infrared Reflectance. *European Journal of Soil Science*. Data/code: Zenodo, https://doi.org/10.5281/zenodo.19461911 |
+| Open | **The README's article DOI is a placeholder** (`https://doi.org/[insert DOI here]`): check the journal DOI later (search: the title + "European Journal of Soil Science" 2026, or the Zenodo record's related identifiers) |
+| Handling | CSV files read only. The notebook is not run, SM_environment.yml / requirements.txt are not installed, nothing is imported from the repository (treated as untrusted). samples_LUCASID_lookuptable.csv holds LUCAS POINT IDs and coordinates: not reproduced in committed outputs |
+| File hashes | runs/RUNS.md row `v15_a9prep_hashes`; results/v0.15/a9prep/20261207_115209/hashes/hashes.csv |
+
 ## Other datasets
 
 See docs/HANDOFF.md, section 9 (HYPERVIEW2, Lobell & Asner 2002 database, Sentinel-2 response functions,

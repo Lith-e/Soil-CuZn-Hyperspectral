@@ -570,6 +570,29 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     C:\Backup_hv2bench\hv2bench_20261130_figfix2 (disk 2; run *_v14_figfix2_backup_C, 155 files; MANIFEST_combined 10,029
     entries). Read-back mismatches 0; independent `sha256sum -c` of both MANIFEST.sha256: 0 failures; base folders
     re-hashed unchanged. **Not yet on USB** (user to copy). These lines and the two backup RUNS.md rows postdate the copy.
+30. **v0.15-a9prep: Hick 2026 inventory, no model output (7 Dec 2026; inputs only: no model run, no prediction, no refit,
+    no moisture copy, no transfer fit, no coverage number; PREREGISTRATION.md not edited).** Analysis phase still closed
+    except for the A9 supporting test, to be registered after this block and before any A9 model output.
+    Data: https://github.com/DeniseHck/soil-moisture-reflectance-spectroscopy cloned 2026-12-07 (hooks off, no
+    submodules) into data/Hick_2026/raw/ (git-ignored), commit 5297661042708e1a484870d14a3988a722420945 (2026-04-08).
+    Untrusted: CSVs read only; notebook not run, environment not installed, nothing imported. MIT licence; citation and the
+    placeholder README DOI in docs/DATA_LICENCES.md. Code f98bb23 (committed before the runs): hv2bench/scripts/
+    hick_inventory_v15.py, launcher scripts/v15_a9prep.sh. Runs 20261207_115209_v15_a9prep_hashes and
+    20261207_115212_v15_a9prep_inventory; outputs results/v0.15/a9prep/20261207_115209/{hashes, inventory}/ (inventory.md,
+    moisture_per_sample.csv, prisma_coverage.csv, s2_coverage.csv, noise.csv, soil_properties.csv, code_reuse.csv);
+    committed copy docs/a9prep/Hick_2026_inventory.md (sha256 = the run's inventory.md).
+    Findings: 28 samples, 214 spectra (4-11 per sample), long layout, 350-2500 nm in 1-nm steps, no gaps, reflectance
+    0.017-0.579 (0-1), no NaN / negative / > 1. Coverage: all 180 PRISMA bands of the analysis model and S2 B1-B12 (B10
+    excluded; S2A and S2B) lie inside the file grid (none uncovered; Lobell ended at 2490 nm). theta (column SM, read as
+    vol%; unit not stated) 0-66.6 vol%; every sample has a theta = 0 spectrum (oven- vs air-dry not stated); max theta per
+    sample 14.3-66.6 (Lobell 0-70). Lobell levels 5/9/16/23 in range for 107 of 112 sample-levels (23 out of range for
+    samples 2, 14, 19; 16 also for 2, 19). Soil properties: no missing values; units not stated except BD (g cm-3).
+    LUCAS lookup: 27 POINT IDs (sample 22, UK, none); survey year not stated; not joined.
+    Code reuse: s2_response, ossl.gaussian_srf / local_spacing, transfer_bundle reusable as is; lob_data, lob_setup
+    (calls lob_data internally), stage_lobell (needs new prediction units) and the A7 Lobell-copy path need an adapter;
+    **level names are parsed with `int(k[1])` (analysis_v08_a3b.py:499) and `lv()` (925-926), wrong for two-digit sample
+    IDs**: use soil_of (analysis_v10_a7.py:81-83) or new keys. Adapter not written. Which samples / levels form A9's wet
+    sets is a registration matter.
 
 ## 7. Where things live
 
@@ -630,6 +653,8 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
   permission** (S. Jacquemoud, 10 Nov 2026; the email is kept by the user): non-commercial research, cite,
   do not commit or redistribute.
 - Sentinel-2 response functions (SentiWiki terms read 2026-11-11): non-commercial, no redistribution.
+- Hick et al. (2026) moisture spectra (data/Hick_2026/raw): MIT; cite the EJSS paper and Zenodo
+  10.5281/zenodo.19461911; article DOI still a placeholder in the README (docs/DATA_LICENCES.md; item 30).
 - USGS DS 801 and splib07: public domain (USGS). Water tables: OMLC compilation (licence not checked).
 
 ## 10. Standing rules (from the user; full list in CLAUDE.md)
