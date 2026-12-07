@@ -599,6 +599,35 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     75 files; MANIFEST_combined 10,102 entries). Read-back mismatches 0; independent `sha256sum -c` of both MANIFEST.sha256:
     0 failures; base folders re-checked unchanged; the six Hick file hashes in both backups = step-1 hashes.csv.
     **Not yet on USB** (user to copy). These lines and the two backup RUNS.md rows postdate the copy.
+31. **v0.15-a9reg: A9 registered, code + tests + timing, no A9 output (7 Dec 2026; no coverage, drift or width computed;
+    no refit).** (a) PREREGISTRATION.md "Amendment A9" appended word for word as given by the user (64 lines added, 0
+    removed): commit 770d0fb "Register Amendment A9", annotated tag `prereg-v1-a9` (tag object 2a8f4c3), both pushed
+    before any A9 code. (b) Code c3a871f (pushed before any run): hv2bench/scripts/hick_v15.py (hick_data with the six
+    inventory SHA-256 checks; hick_setup = lob_setup(b, data=hick_data()); fit convergence; spike bands; soil
+    properties, LUCAS lookup file hashed only, never parsed); analysis_v08_a3b.lob_setup(b, data=None) (default =
+    Lobell; mathematics unchanged); the one-digit level parser (analysis_v08_a3b.py:499 and lv()) replaced by
+    analysis_v10_a7.soil_of; run_v15_a9.py (fits + predictions: 75 inner units with the Hick copies of their test plots
+    and the 214 lab spectra, 5 repeat-0 full units with the lab spectra; as-observed check <= 1e-12 inside each unit);
+    analysis_v15_a9.py (A9.2-A9.5; **not run**); a9_timing_v15.py; hv2bench/tests/test_a9.py; launcher scripts/v15_a9.sh.
+    Test fix 7aae019. Readings are in the module docstrings. **[DECISION] for the user before the A9 run:** A9.4's
+    "Hick c-factor" is one value per wavelength in samples_cfactor.csv; the code uses the mean over 1000-2500 nm.
+    (c) Unit tests: run 20261207_143242_v15_a9_unit_test, 19/19 checks pass (results/v0.15/a9reg/20261207_143242/
+    unit_test/unit_tests.csv): (a) Lobell factors and the 16 copies = saved (max |diff| 0), signature = saved, copy
+    predictions of B__r0f0__inner0 = saved lob_units (3.6e-15); (b) all 16 saved labels parse the same, s12v5 -> 12,
+    s28v23 -> 28; (c) F(theta = 0) - 1 <= 1.1e-16 (Lobell 0, Hick 1 ulp), the theta = 0 copy = inputs (3.3e-16); (d)
+    as-observed predictions inner0 1.8e-15, full 1.8e-15; (e, extra) Hick loader and analysis pure functions. Run
+    20261207_142440_v15_a9_unit_test FAILED on two test-side exact-equality checks (17/19), kept and marked superseded.
+    (d) Smoke: run 20261207_144007_v15_a9_smoke (outer fold r0f0: 5 inner + full model; Hick soils 1 and 2, levels
+    s1v5, s1v9, s1v16, s1v23, s2v5, s2v9; 4 workers) -> results/v0.15/a9_smoke/20261207_144007/{fits, hick_units};
+    report run 20261207_144058_v15_a9_timing -> results/v0.15/a9reg/20261207_144007/timing/smoke_report.md. Shapes:
+    te@lob arrays (375,) x 6 levels x 6 keys per inner unit, lab arrays (214,) x 6 keys. Fits: 107 of 107 pairs
+    converged (no c at a grid end, all finite; no factor <= 0; a < 0 at some wavelengths for soils 8, 13, 20, 27, 28,
+    reported only). Spike (soil 14, theta 0, jump -0.0188 between 1899 and 1900 nm): touches PRISMA bands 153 (1896 nm,
+    weight 0.132) and 154 (1905 nm, 0.086), neither among the analysis model's 180 bands (both removed by the winner's
+    band rule); no S2 band. Timing: 1.13 s per copy (375 plots), load 4.8 s, lab 1.0 s; projected full prediction run
+    0.69 h with 4 workers (75 x 128 s + 5 x 8 s, / 4). As-observed check worst 3.6e-15. No prediction value was
+    summarised. Next: the user's answer on the c-factor reading, then the full run_v15_a9.py, the permuted-label
+    analysis_v15_a9.py --smoke, then the real analysis.
 
 ## 7. Where things live
 
