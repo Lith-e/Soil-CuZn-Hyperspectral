@@ -48,6 +48,11 @@ a = ap.parse_args()
 an, pred, out = Path(a.an), Path(a.pred), Path(a.out)
 out.mkdir(parents=True, exist_ok=True)
 CH = []
+TIE = 1e-12
+
+
+def rcsv(p):
+    return pd.read_csv(p, float_precision="round_trip")    # exact float round trip (pandas' default parser is not)
 
 
 def rec(name, diff, n):
@@ -64,7 +69,7 @@ def mdiff(x, y):
 
 # ---- 1. per-soil coverage and width from the intervals
 iv = pd.read_parquet(an / "intervals.parquet")
-ps = pd.read_csv(an / "per_soil_level.csv")
+ps = rcsv(an / "per_soil_level.csv")
 lob = iv[iv.family == "lob"]
 cov = (lob.groupby(["element", "method", "g_s2", "soil", "smc", "repeat"])["cov"].mean()
        .groupby(["element", "method", "g_s2", "soil", "smc"]).mean().rename("cov_re").reset_index())
@@ -79,15 +84,15 @@ rec("1 per-soil coverage from intervals.parquet", mdiff(chkdf.coverage, chkdf.co
 rec("1 per-soil relative width from intervals.parquet", mdiff(chkdf.width_rel, chkdf.wrel_re), len(chkdf))
 
 # ---- 2. A9.3 cells and the summary word
-T = pd.read_csv(an / "a93_cells.csv")
-mf3 = pd.read_csv(MF3)
+T = rcsv(an / "a93_cells.csv")
+mf3 = rcsv(MF3)
 re_rows = []
 for r in T.itertuples():
     q = ps[(ps.method == r.method) & (ps.element == r.element) & (ps.group == r.group) & (ps.smc == r.smc)]
     v = q.coverage.values
     idx = np.random.default_rng(190000).integers(0, len(v), size=(NB, len(v)))
     lo, hi = np.percentile(np.median(v[idx], axis=1), [2.5, 97.5])
-    lab = "below" if hi < NOM else ("above" if lo > NOM else "contains 0.90")
+    lab = "below" if hi < NOM - TIE else ("above" if lo > NOM + TIE else "contains 0.90")
     lm = mf3[(mf3.element == r.element) & (mf3.g_s2 == r.group) & (mf3.smc == r.smc)
              & (mf3.method == ("ref" if r.method == REF else "cvplus"))].coverage_mean_4_soils
     re_rows.append(dict(n=len(v), med=np.median(v), lo=lo, hi=hi, lab=lab, lm=float(lm.iloc[0]),
@@ -107,7 +112,7 @@ meta = json.loads((an / "meta.json").read_text(encoding="utf-8"))
 rec("2 summary word (mismatch)", float(word != meta["summary"]), 1)
 
 # ---- 3. table (c)
-PS = pd.read_csv(an / "a9_per_soil.csv")
+PS = rcsv(an / "a9_per_soil.csv")
 q = ps[ps.method == REF]
 d3 = 0.0
 for t in EL:
@@ -117,12 +122,13 @@ for t in EL:
 rec("3 table (c) per-soil means", d3, len(PS) * 4)
 
 # ---- 4. A9.4
-S = pd.read_csv(an / "a94_spearman.csv")
+S = rcsv(an / "a94_spearman.csv")
 props = H.soil_properties()
 d4, n4 = 0.0, 0
 for r in S.itertuples():
     qq = q[(q.element == r.element) & (q.group == "s2_full")]
     gap = (NOM - qq.groupby("soil").coverage.mean()).rename("gap").reset_index().merge(props, on="soil")
+    gap["gap"] = gap.gap.round(12)
     x, y = gap[r.property].values, gap.gap.values
     rho = stats.spearmanr(x, y).statistic
     idx = np.random.default_rng(190001).integers(0, len(x), size=(NB, len(x)))
@@ -134,7 +140,7 @@ for r in S.itertuples():
 rec("4 A9.4 rho, bootstrap bounds, n, dropped resamples", d4, n4)
 
 # ---- 5. A9.5
-per = pd.read_csv(an / "a95_per_spectrum.csv")
+per = rcsv(an / "a95_per_spectrum.csv")
 meta_h, wl, Rh = H.hick_data()
 dry = {s: int(d.smc.idxmin()) for s, d in meta_h.groupby("soil")}
 dry_of = np.array([dry[s] for s in meta_h.soil])
@@ -147,7 +153,7 @@ for t in EL:
     assert np.array_equal(pl.soil.values, meta_h.soil.values) and np.array_equal(pl.smc.values, meta_h.smc.values)
     d5 = max(d5, mdiff(pl.value, D), mdiff(pp.value, 100 * np.expm1(D)))
 rec("5 A9.5 drift per spectrum (log, percent) from the saved full-model predictions", d5, 4 * len(meta_h))
-B5 = pd.read_csv(an / "a95_bins.csv")
+B5 = rcsv(an / "a95_bins.csv")
 sb = per.groupby(["quantity", "element", "assumed_group", "bin", "soil"])["value"].mean()
 ag = sb.groupby(["quantity", "element", "assumed_group", "bin"]).agg(["size", "median", "min", "max"]).reset_index()
 mm = B5.merge(ag, on=["quantity", "element", "assumed_group", "bin"])

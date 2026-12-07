@@ -41,7 +41,11 @@ Readings of details A9 leaves open (fixed here before any A9 analysis has been r
                   the soils with a spectrum in the bin. Bins: 0 (reference), (0,10], (10,20], (20,30], (30,45], >45.
                   Drift is reported in log space (A9.5) and, for reading, as percent.
   outputs         --out (empty): every table as .csv + .md; intervals.parquet.
-  (v0.15-a9run, before any A9 output: smoke skips the saved-interval check; drift_log added; table (c); file layout.)
+  ties            values within 1e-12 count as equal: a bound within 1e-12 of 0.90 is "contains 0.90"; the A9.4 gap is
+                  rounded to 12 decimals before ranking, so soils whose mean coverage is mathematically equal tie
+                  (found on the permuted-label smoke: 1-ulp differences from the summation order changed ranks).
+  (v0.15-a9run, before any A9 output: smoke skips the saved-interval check; drift_log added; table (c); file layout;
+   ties.)
 """
 from __future__ import annotations
 
@@ -81,8 +85,11 @@ MF3_SHA = "86a848b9da388224ee387e6af7d5467fee60bcf5b238af6dda3267c4b93cdd32"
 
 
 # ============================================================================ pure functions (unit-tested)
+TIE = 1e-12      # values within 1e-12 are equal (float summation order must not decide a label or a rank)
+
+
 def cell_label(lo, hi, nom=NOM):
-    return "below" if hi < nom else ("above" if lo > nom else "contains 0.90")
+    return "below" if hi < nom - TIE else ("above" if lo > nom + TIE else "contains 0.90")
 
 
 def summary_rule(lab):
@@ -246,6 +253,7 @@ def secondary(ps):
     for t in EL:
         q = ps[(ps.method == A.REF) & (ps.element == t) & (ps.group == "s2_full")]
         gap = (NOM - q.groupby("soil").coverage.mean()).rename("gap").reset_index().merge(props, on="soil")
+        gap["gap"] = gap.gap.round(12)          # ties within 1e-12 are ties (reading "ties")
         for p in ("OC", "clay", "c_factor"):
             rho, lo, hi, dropped = boot_spearman(gap[p], gap.gap)
             rows.append(dict(element=t, property=p, n=len(gap), rho=rho, boot_lo=lo, boot_hi=hi, resamples_dropped=dropped,
