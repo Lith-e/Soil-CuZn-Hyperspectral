@@ -2436,3 +2436,67 @@ threshold was changed.
 ## Note of 26 Nov 2026: manuscript title (addition only)
 
 Title (26 Nov 2026): the manuscript title is 'Estimating Soil Copper and Zinc from PRISMA and Sentinel-2 under Varying Soil Moisture', replacing the A2 working title 'Physically Guided, Coverage-Calibrated Estimation of Soil Copper and Zinc from PRISMA and Sentinel-2'. Writing decision after the A7 outcome; no registered method, rule or result changes.
+
+## Amendment A9: supporting test on 28 laboratory soils (registered 7 Dec 2026, before any A9 model output)
+
+A9.0 Scope. The laboratory-derived moisture results of A3.1/A7 rest on four
+soils (Lobell & Asner 2002). A9 repeats the same procedure with the measured
+moisture response of 28 European soils (Hick et al. 2026, Eur. J. Soil Sci.;
+MIT licence; clone commit 5297661042708e1a484870d14a3988a722420945;
+inventory results/v0.15/a9prep/20261207_115209: 214 spectra, 350-2500 nm,
+theta 0-66.6 vol%, one theta = 0 spectrum per soil). A9 is supporting and
+descriptive. It does not change the title, objectives, the analysis model,
+the interval methods, or any A1-A7 result or verdict. No model output on
+Hick data existed when A9 was registered.
+
+A9.1 Wet copies. For each Hick soil s and each level v in {5, 9, 16, 23}
+vol% inside the soil's measured theta range (107 pairs; soils 2 and 19: 5
+and 9 only; soil 14: 5, 9, 16), the transfer factor is made exactly as for
+the Lobell copies: dry reference = the theta = 0 spectrum; per-wavelength
+fit R/R_d = a + (1 - a) exp(-c theta) with the lob_setup mathematics
+unchanged; factor evaluated at v; applied to the as-observed PRISMA and
+Sentinel-2 inputs of every test plot with transfer_bundle; Sentinel-2 bands
+via s2_response, PRISMA bands via gaussian_srf. No smoothing, despiking or
+exclusion by fit error. A pair whose fit does not converge is dropped and
+reported. The spike in soil 14 (theta = 0, 1899-1900 nm) is kept; the bands
+it touches are reported.
+
+A9.2 Methods and metrics. Plain CV+ and sigma-hat-scaled CV+ (reference),
+calibrated on as-observed plots exactly as in A3.1/A7; test predictions from
+the saved inner models exactly as for the Lobell copies. No wet calibration,
+so no leave-one-soil-out. M1, A7a and A7b are not run in A9. Metrics:
+coverage of 90% intervals and median width relative to the as-observed
+reference, per element (Cu, Zn) x S2 group (full-mask, one-pixel) x soil x
+level, pooled over test plots as in A3.1.
+
+A9.3 Primary read-out. For each element x group x level (16 cells): median
+over soils of reference coverage, with a 95% percentile bootstrap interval
+over soils (2,000 resamples, seed 190000). Label each cell "below" (upper
+bound < 0.90), "above" (lower bound > 0.90) or "contains 0.90". Report next
+to the Lobell mean of the same cell (fig_mf3_data.csv). Pre-specified
+summary: the full-mask under-coverage is "replicated" if full-mask Zn is
+"below" at all four levels and full-mask Cu is "below" at 5 and 9 vol%;
+"partly replicated" if at least one of these six cells is "below";
+otherwise "not replicated". Plain CV+ is reported the same way,
+descriptively. No pass/fail rule.
+
+A9.4 Secondary (exploratory). Per soil, the reference coverage gap
+(0.90 minus coverage, full-mask, mean over the soil's levels), Cu and Zn
+separately, against organic carbon, clay and the Hick c-factor: Spearman rho
+with a 95% bootstrap interval over soils (seed 190001), n = 28. Expected
+direction: larger gap for higher organic carbon and clay. Property units are
+not verified; ranks do not depend on them. No multiplicity correction;
+labelled exploratory.
+
+A9.5 Real wet spectra (as A3.5 b, c). The 214 Hick spectra, resampled to
+the PRISMA and Sentinel-2 inputs, are predicted with the analysis model.
+Drift = log-space prediction minus that of the soil's theta = 0 spectrum;
+reference width relative to the theta = 0 spectrum. Reported as median and
+range over soils in fixed theta bins 0 (reference), (0,10], (10,20],
+(20,30], (30,45], >45 vol%. Descriptive; no coverage (no Cu/Zn labels).
+
+A9.6 Checks. Hick loader verifies the six SHA-256 hashes of the inventory;
+lob_setup with Lobell arrays passed in reproduces the saved Lobell factors
+and the 16 Lobell copies (<= 1e-12); the soil/level parser (soil_of)
+reproduces every saved Lobell soil/level label; as-observed predictions
+reproduce the saved ones (<= 1e-12).
