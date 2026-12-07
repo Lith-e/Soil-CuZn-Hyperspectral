@@ -654,6 +654,11 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     below, 1 contains. A9.4 exploratory (Zn: rho 0.40 for OC and clay, 95% bootstrap intervals above 0; Cu: intervals
     include 0). A9.5 descriptive (bins in a95_bins.md). Tables (.md) and the figure (PNG committed; PDF git-ignored)
     copied to docs/a9/ (sha256 = sources, 8/8). PREREGISTRATION.md "A9 outcome" appended (17 lines, 0 removed).
+    (e) Backup (scripts/backup_a9run_v15.py, commit 1ca275f) to new folders D:\Backup_Path\hv2bench_20261207_a9run
+    (run *_154940_v15_a9_backup_D, 320 files, 267.3 MB; MANIFEST_combined 10,667 entries on base
+    hv2bench_20261207_a9reg) and C:\Backup_hv2bench\hv2bench_20261207_a9run (disk 2; run *_154943_v15_a9_backup_C,
+    326 files; MANIFEST_combined 10,490 entries); read-back mismatches 0; sha256sum -c 0 failures on both; a9reg base
+    folders unchanged (sha256sum -c 0 failures). USB copy of the a9prep, a9reg and a9run folders: by the user.
 
 ## 7. Where things live
 
