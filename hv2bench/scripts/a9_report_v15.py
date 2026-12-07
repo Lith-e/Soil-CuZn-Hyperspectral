@@ -168,7 +168,9 @@ if not C.passed.all():
 # ---- figure
 plt = mpl()
 fig, axes = plt.subplots(2, 2, figsize=(W_IN, 4.6), sharey=True)
-ymin = min(ps[ps.method == REF].coverage.min(), T[T.method == REF].boot_lo.min(), 0.9) - 0.03
+ymin = min(ps[ps.method == REF].coverage.min(), T[T.method == REF].boot_lo.min(), T[T.method == REF].lobell_mean.min(),
+           0.9) - 0.02
+YTOP = 1.012                                  # headroom: soils at coverage 1.000 are not cut by the frame
 ART, PV = [], []
 soils = sorted(ps.soil.unique())
 for i, t in enumerate(EL):
@@ -189,7 +191,7 @@ for i, t in enumerate(EL):
             ART.append(("lobell", t, g, v, ln, np.array([c.lobell_mean]), "a93_cells.csv (= fig_mf3_data.csv)", "lobell_mean"))
         ax.set_xticks(range(4), [str(v) for v in LEVELS])
         ax.set_xlim(-0.5, 3.5)
-        ax.set_ylim(ymin, 1.0)
+        ax.set_ylim(ymin, YTOP)
         ax.set_title(f"({'abcd'[2 * i + j]}) {t}, {GNAME[g]}")
         if i == 1:
             ax.set_xlabel("Volumetric moisture of the wet copy (vol%)")
@@ -200,9 +202,9 @@ h = [plt.Line2D([], [], ls="", marker="o", ms=3, color="0.62"),
      plt.Line2D([], [], ls="", marker="D", ms=4.5, mfc="white", mec="black", mew=1.0),
      plt.Line2D([], [], ls=(0, (4, 3)), color="0.35", lw=0.8)]
 fig.legend(h, ["Hick soil (28 laboratory soils)", "Median over Hick soils, 95% bootstrap interval",
-               "Lobell & Asner mean (4 soils)", "Target 0.90"], loc="lower center", ncol=4, frameon=False,
+               "Lobell & Asner mean (4 soils)", "Target 0.90"], loc="lower center", ncol=2, frameon=False,
            bbox_to_anchor=(0.5, 0.0), handlelength=1.8, columnspacing=1.2)
-fig.tight_layout(rect=(0, 0.06, 1, 1))
+fig.tight_layout(rect=(0, 0.10, 1, 1))
 # read the plotted values back from the artists
 for kind, t, g, v, art, src, sfile, scol in ART:
     if kind == "soil":
@@ -232,7 +234,7 @@ lum = img @ np.array([0.2126, 0.7152, 0.0722])
 edge = np.concatenate([lum[:3].ravel(), lum[-3:].ravel(), lum[:, :3].ravel(), lum[:, -3:].ravel()])
 fc = dict(width_in=float(fig.get_size_inches()[0]), png_px=list(img.shape[:2]), plotted_values=len(PVd),
           plotted_max_abs_diff=worst, fonts_below_8pt=small, text_outside=outside, png_edge_nonwhite=int((edge < 0.97).sum()),
-          y_range=[float(ymin), 1.0], passed=bool(not small and not outside and int((edge < 0.97).sum()) == 0
+          y_range=[float(ymin), YTOP], passed=bool(not small and not outside and int((edge < 0.97).sum()) == 0
                                                     and abs(fig.get_size_inches()[0] - W_IN) < 1e-9))
 (out / "figure_checks.json").write_text(json.dumps(fc, indent=1), encoding="utf-8")
 s = (f"A9 report: {int(C.passed.sum())}/{len(C)} re-checks passed (max |diff| {C.max_abs_diff.max():.1e}); figure "
