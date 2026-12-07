@@ -66,7 +66,7 @@ def mdiff(x, y):
 iv = pd.read_parquet(an / "intervals.parquet")
 ps = pd.read_csv(an / "per_soil_level.csv")
 lob = iv[iv.family == "lob"]
-cov = (lob.groupby(["element", "method", "g_s2", "soil", "smc", "repeat"]).cov.mean()
+cov = (lob.groupby(["element", "method", "g_s2", "soil", "smc", "repeat"])["cov"].mean()
        .groupby(["element", "method", "g_s2", "soil", "smc"]).mean().rename("cov_re").reset_index())
 ro = iv[(iv.family == "obs") & (iv.method == REF)][["repeat", "sample_index", "element", "w"]].rename(columns={"w": "w0"})
 lw = lob.merge(ro, on=["repeat", "sample_index", "element"])
@@ -148,7 +148,7 @@ for t in EL:
     d5 = max(d5, mdiff(pl.value, D), mdiff(pp.value, 100 * np.expm1(D)))
 rec("5 A9.5 drift per spectrum (log, percent) from the saved full-model predictions", d5, 4 * len(meta_h))
 B5 = pd.read_csv(an / "a95_bins.csv")
-sb = per.groupby(["quantity", "element", "assumed_group", "bin", "soil"]).value.mean()
+sb = per.groupby(["quantity", "element", "assumed_group", "bin", "soil"])["value"].mean()
 ag = sb.groupby(["quantity", "element", "assumed_group", "bin"]).agg(["size", "median", "min", "max"]).reset_index()
 mm = B5.merge(ag, on=["quantity", "element", "assumed_group", "bin"])
 assert len(mm) == len(B5) == len(ag)
