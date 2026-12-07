@@ -628,6 +628,12 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     0.69 h with 4 workers (75 x 128 s + 5 x 8 s, / 4). As-observed check worst 3.6e-15. No prediction value was
     summarised. Next: the user's answer on the c-factor reading, then the full run_v15_a9.py, the permuted-label
     analysis_v15_a9.py --smoke, then the real analysis.
+    Backup (scripts/backup_a9reg_v15.py, commit 9ca6f7c) to new folders D:\Backup_Path\hv2bench_20261207_a9reg (run
+    *_v15_a9_backup_D, 62 files, 1.2 MB; MANIFEST_combined 10,350 entries on base hv2bench_20261207_a9prep) and
+    C:\Backup_hv2bench\hv2bench_20261207_a9reg (disk 2; run *_v15_a9_backup_C, 68 files; MANIFEST_combined 10,167
+    entries). Read-back mismatches 0; independent `sha256sum -c` of both MANIFEST.sha256: 0 failures; base folders
+    re-checked unchanged; PREREGISTRATION.md in the backup = the tagged file. **Not yet on USB** (user to copy). These
+    lines and the two backup RUNS.md rows postdate the copy.
 
 ## 7. Where things live
 
