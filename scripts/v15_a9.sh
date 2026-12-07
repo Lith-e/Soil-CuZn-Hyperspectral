@@ -26,5 +26,9 @@ case "$1" in
     $PY scripts/run_hv2bench.py --name v15_a9_timing --purpose "A9 smoke report: array shapes, fit convergence (107 pairs), soil-14 spike bands, seconds per prediction, projected wall time of the full A9 run with 4 workers; no prediction value, no coverage, drift or width" \
       --results $OUT/timing -- hv2bench/scripts/a9_timing_v15.py --smoke $SMOKE --out {out} --workers 4 && \
       keep v15_a9_timing hv2bench/scripts/a9_timing_v15.py;;
-  *) echo "usage: $0 <TS> test|smoke|timing"; exit 2;;
+  full)   # v0.15-a9run: the full A9 prediction run (75 inner + 5 full units, 107 pairs, 214 lab spectra, 4 workers)
+    $PY scripts/run_hv2bench.py --name v15_a9_pred --purpose "A9 full prediction run (run_v15_a9.py): 75 inner units x 107 Hick wet copies of their test plots + 214 lab spectra, 5 repeat-0 full units x 214 lab spectra, as-observed check <= 1e-12 per unit, 4 workers; no coverage, drift or width" \
+      --results results/v0.15/a9 -- hv2bench/scripts/run_v15_a9.py --out {out} --workers 4 && \
+      keep v15_a9_pred hv2bench/scripts/run_v15_a9.py hv2bench/scripts/hick_v15.py;;
+  *) echo "usage: $0 <TS> test|smoke|timing|full"; exit 2;;
 esac
