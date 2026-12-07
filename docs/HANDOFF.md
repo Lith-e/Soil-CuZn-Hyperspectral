@@ -616,7 +616,7 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     predictions of B__r0f0__inner0 = saved lob_units (3.6e-15); (b) all 16 saved labels parse the same, s12v5 -> 12,
     s28v23 -> 28; (c) F(theta = 0) - 1 <= 1.1e-16 (Lobell 0, Hick 1 ulp), the theta = 0 copy = inputs (3.3e-16); (d)
     as-observed predictions inner0 1.8e-15, full 1.8e-15; (e, extra) Hick loader and analysis pure functions. Run
-    20261207_142440_v15_a9_unit_test FAILED on two test-side exact-equality checks (17/19), kept and marked superseded.
+    20261207_142441_v15_a9_unit_test FAILED on two test-side exact-equality checks (17/19), kept and marked superseded.
     (d) Smoke: run 20261207_144007_v15_a9_smoke (outer fold r0f0: 5 inner + full model; Hick soils 1 and 2, levels
     s1v5, s1v9, s1v16, s1v23, s2v5, s2v9; 4 workers) -> results/v0.15/a9_smoke/20261207_144007/{fits, hick_units};
     report run 20261207_144058_v15_a9_timing -> results/v0.15/a9reg/20261207_144007/timing/smoke_report.md. Shapes:
