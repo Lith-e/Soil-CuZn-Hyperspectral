@@ -593,6 +593,12 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     **level names are parsed with `int(k[1])` (analysis_v08_a3b.py:499) and `lv()` (925-926), wrong for two-digit sample
     IDs**: use soil_of (analysis_v10_a7.py:81-83) or new keys. Adapter not written. Which samples / levels form A9's wet
     sets is a registration matter.
+    Backup (scripts/backup_a9prep_v15.py, commit 351cc0c) to new folders D:\Backup_Path\hv2bench_20261207_a9prep (run
+    *_v15_a9prep_backup_D, 69 files, 42.0 MB incl. data/Hick_2026 with the clone's .git; MANIFEST_combined 10,291 entries
+    on base hv2bench_20261130_figfix2) and C:\Backup_hv2bench\hv2bench_20261207_a9prep (disk 2; run *_v15_a9prep_backup_C,
+    75 files; MANIFEST_combined 10,102 entries). Read-back mismatches 0; independent `sha256sum -c` of both MANIFEST.sha256:
+    0 failures; base folders re-checked unchanged; the six Hick file hashes in both backups = step-1 hashes.csv.
+    **Not yet on USB** (user to copy). These lines and the two backup RUNS.md rows postdate the copy.
 
 ## 7. Where things live
 
