@@ -30,5 +30,24 @@ case "$1" in
     $PY scripts/run_hv2bench.py --name v15_a9_pred --purpose "A9 full prediction run (run_v15_a9.py): 75 inner units x 107 Hick wet copies of their test plots + 214 lab spectra, 5 repeat-0 full units x 214 lab spectra, as-observed check <= 1e-12 per unit, 4 workers; no coverage, drift or width" \
       --results results/v0.15/a9 -- hv2bench/scripts/run_v15_a9.py --out {out} --workers 4 && \
       keep v15_a9_pred hv2bench/scripts/run_v15_a9.py hv2bench/scripts/hick_v15.py;;
-  *) echo "usage: $0 <TS> test|smoke|timing|full"; exit 2;;
+  predcheck)   # checks of the full prediction run (files, as-observed worst, finiteness, logs, wall time)
+    $PY scripts/run_hv2bench.py --name v15_a9_predcheck --purpose "A9 prediction-run checks: 80 unit files, no STOP/locks/errors, as-observed worst <= 1e-12, keys/shapes, no non-finite value, wall time; no prediction value summarised" \
+      --results results/v0.15/a9run/$TS/predcheck -- hv2bench/scripts/a9_predcheck_v15.py --pred results/v0.15/a9 --out {out} && \
+      keep v15_a9_predcheck hv2bench/scripts/a9_predcheck_v15.py;;
+  asmoke)      # permuted-label code check of analysis_v15_a9.py (repeat 0) + the report code on its output
+    $PY scripts/run_hv2bench.py --name v15_a9_analysis_smoke --purpose "A9 analysis permuted-label smoke (labels permuted, default_rng(12345), repeat 0): code check only, numbers mean nothing" \
+      --results results/v0.15/a9/smoke/$TS -- hv2bench/scripts/analysis_v15_a9.py --out {out} --smoke && \
+      keep v15_a9_analysis_smoke hv2bench/scripts/analysis_v15_a9.py && \
+    $PY scripts/run_hv2bench.py --name v15_a9_report_smoke --purpose "A9 report code on the permuted-label smoke output (re-checks + figure code); numbers mean nothing" \
+      --results results/v0.15/a9/smoke/${TS}_report -- hv2bench/scripts/a9_report_v15.py --an results/v0.15/a9/smoke/$TS --pred results/v0.15/a9 --out {out} && \
+      keep v15_a9_report_smoke hv2bench/scripts/a9_report_v15.py;;
+  analysis)    # the real A9 analysis (A9.2-A9.5 as registered)
+    $PY scripts/run_hv2bench.py --name v15_a9_analysis --purpose "A9 real analysis (analysis_v15_a9.py, A9.2-A9.5 as registered): A9.3 cells + summary word, plain CV+, per-soil table, A9.4 exploratory, A9.5 real wet spectra" \
+      --results results/v0.15/a9/$TS -- hv2bench/scripts/analysis_v15_a9.py --out {out} && \
+      keep v15_a9_analysis hv2bench/scripts/analysis_v15_a9.py;;
+  report)      # independent re-checks (<= 1e-12) + the supplementary figure, on the real analysis folder <TS>
+    $PY scripts/run_hv2bench.py --name v15_a9_report --purpose "A9 independent re-checks of every number (<= 1e-12) and supplementary figure fig_a9_coverage (IEEE 7.16 in, PDF + 600-dpi PNG, plotted_values.csv)" \
+      --results results/v0.15/a9/${TS}_report -- hv2bench/scripts/a9_report_v15.py --an results/v0.15/a9/$TS --pred results/v0.15/a9 --out {out} && \
+      keep v15_a9_report hv2bench/scripts/a9_report_v15.py;;
+  *) echo "usage: $0 <TS> test|smoke|timing|full|predcheck|asmoke|analysis|report"; exit 2;;
 esac

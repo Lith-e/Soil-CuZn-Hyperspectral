@@ -5,11 +5,11 @@ Inputs (all saved): B units results/v0.8/a3/units; the A9 prediction files of ru
 (<units>/hick_units/*.npz, <units>/fits/fits.json); the Lobell means of results/v0.11/paper/mf3/20261119_231413/
 fig_mf3_data.csv (A9.3); Hick soil properties (hick_v15.soil_properties; the LUCAS lookup file is never read).
 
-    python analysis_v15_a9.py --out results/v0.15/a9 [--smoke]
+    python analysis_v15_a9.py --out results/v0.15/a9/<ts> [--smoke]     (smoke: --out results/v0.15/a9/smoke/<ts>)
 
 --smoke permutes the labels (default_rng(12345), as analysis_v08_a3) and uses repeat 0 only: the permuted-label
 check, which must run before the real run (no real result). Every run writes a NEW folder
-<out>/analysis/<a9|smoke>/<timestamp>/. NOT RUN in v0.15-a9reg (code and tests only).
+<out> (an empty folder; never overwritten). Not run in v0.15-a9reg (code and tests only).
 
 Readings of details A9 leaves open (fixed here before any A9 analysis has been run):
   methods (A9.2)  "cvplus" = plain CV+; "reference" = analysis_v08_a3.REF (Mondrian sigma-hat-normalised CV+ by S2 group,
@@ -39,6 +39,9 @@ Readings of details A9 leaves open (fixed here before any A9 analysis has been r
                   stage_lobell hook), width in target space / width of the soil's theta = 0 spectrum, mean over the
                   15 folds. Per soil and theta bin the mean over its spectra in the bin; then median, min, max over
                   the soils with a spectrum in the bin. Bins: 0 (reference), (0,10], (10,20], (20,30], (30,45], >45.
+                  Drift is reported in log space (A9.5) and, for reading, as percent.
+  outputs         --out (empty): every table as .csv + .md; intervals.parquet.
+  (v0.15-a9run, before any A9 output: smoke skips the saved-interval check; drift_log added; table (c); file layout.)
 """
 from __future__ import annotations
 
@@ -177,11 +180,11 @@ def frames(ctx, HU, levels):
 
 
 def check_obs(args, iv):
+    if args.smoke:      # labels permuted: residuals and so the intervals differ from the saved A3.1 run by design
+        return {"skipped": "smoke (labels permuted)"}
     last = sorted((Path(args.a3_dir) / "analysis" / "coverage").iterdir())[-1]
     sv = pd.read_parquet(last / "intervals.parquet")
     sv = sv[(sv.family == "obs") & sv.method.isin(list(METH)) & np.isclose(sv.alpha, ALPHA)]
-    if args.smoke:
-        sv = sv[sv.repeat == 0]
     key = ["repeat", "fold", "sample_index", "element", "method"]
     d = iv[iv.family == "obs"]
     mm = d.merge(sv, on=key, suffixes=("", "_saved"))
@@ -204,6 +207,16 @@ def per_soil(iv):
          .agg(median_width=("w", "median"), median_width_ref_obs=("w_ref_obs", "median")).reset_index())
     w["width_rel"] = w.median_width / w.median_width_ref_obs
     return m.merge(w, on=["element", "method", "group", "soil", "smc"])
+
+
+def per_soil_table(ps):
+    """(c) reference coverage per soil, mean over the soil's levels, Cu / Zn x full-mask / one-pixel; levels used."""
+    q = ps[ps.method == A.REF]
+    T = q.pivot_table(index="soil", columns=["element", "group"], values="coverage", aggfunc="mean")
+    T.columns = [f"{t} {g}" for t, g in T.columns]
+    T = T[[f"{t} {g}" for t in EL for g in GROUPS]].reset_index()
+    lv_used = q.groupby("soil").smc.apply(lambda s: ", ".join(str(int(v)) for v in sorted(s.unique())))
+    return T.assign(levels_used=T.soil.map(lv_used))
 
 
 def cells(ps):
@@ -251,6 +264,8 @@ def real_spectra(ctx, HU, fits):
     for t in EL:
         D = np.stack([lg(HU[f"B__r0f{f}__full"][f"{t}__raw_lab"]) - lg(HU[f"B__r0f{f}__full"][f"{t}__raw_lab"])[dry_of]
                       for f in range(5)]).mean(0)
+        rows.append(pd.DataFrame(dict(quantity="drift_log", element=t, assumed_group="-", soil=meta.soil, smc=meta.smc,
+                                      value=D)))
         rows.append(pd.DataFrame(dict(quantity="drift_pct", element=t, assumed_group="-", soil=meta.soil, smc=meta.smc,
                                       value=100 * np.expm1(D))))
     # reference width of each lab spectrum under each S2 group's calibration (stage_lobell hook), 15 folds
@@ -300,37 +315,50 @@ def main():
     if AB.sha256(MF3) != MF3_SHA:
         raise SystemExit("fig_mf3_data.csv changed")
     t0 = time.time()
-    an = Path(args.out) / "analysis" / ("smoke" if args.smoke else "a9") / time.strftime("%Y%m%d_%H%M%S")
-    an.mkdir(parents=True, exist_ok=False)
+    an = Path(args.out)                  # the run's own folder, e.g. results/v0.15/a9/<ts> (smoke: .../a9/smoke/<ts>)
+    an.mkdir(parents=True, exist_ok=True)
+    if any(an.iterdir()):
+        raise SystemExit(f"STOP: {an} is not empty; never overwritten")
     ctx = A.setup(argparse.Namespace(data_dir=args.data_dir, cache_dir=args.cache_dir, smoke=args.smoke,
                                      units_dir=args.a3_dir))
     HU, levels, fits = load_hick(args, ctx)
     iv = frames(ctx, HU, levels)
     chk = check_obs(args, iv)
+    iv.to_parquet(an / "intervals.parquet", index=False)
     ps = per_soil(iv)
     ps.to_csv(an / "per_soil_level.csv", index=False)
     T, summ = cells(ps)
     T.to_csv(an / "a93_cells.csv", index=False)
+    six = [("Zn", v) for v in (5, 9, 16, 23)] + [("Cu", 5), ("Cu", 9)]
+    ref = T[T.method == A.REF].drop(columns="method")
+    six_T = pd.concat([ref[(ref.element == t) & (ref.group == "s2_full") & (ref.smc == v)] for t, v in six])
+    PS = per_soil_table(ps)
     S = secondary(ps)
-    S.to_csv(an / "a94_spearman.csv", index=False)
     per, R5 = real_spectra(ctx, HU, fits)
     per.to_csv(an / "a95_per_spectrum.csv", index=False)
-    R5.to_csv(an / "a95_bins.csv", index=False)
     smoke = " **SMOKE RUN: labels permuted, repeat 0 only; the numbers mean nothing.**" if args.smoke else ""
+    tables = {"a93_reference": ("A9.3 primary read-out, reference (sigma-hat-scaled CV+), 90% intervals", ref),
+              "a93_cvplus": ("A9.3 the same for plain CV+ (descriptive)", T[T.method == "cvplus"].drop(columns="method")),
+              "a93_summary_cells": (f"A9.3 pre-specified summary: **{summ}** (the six full-mask reference cells)", six_T),
+              "a9_per_soil": ("Reference coverage per soil, mean over the soil's levels", PS),
+              "a94_spearman": ("A9.4 secondary, exploratory (no multiplicity correction): Spearman rho of the full-mask "
+                               "reference coverage gap", S),
+              "a95_bins": ("A9.5 real wet spectra (descriptive; no coverage): drift (log and percent) and reference "
+                           "width relative to theta = 0, median and range over soils", R5)}
     L = ["# Amendment A9: supporting test on 28 laboratory soils (Hick et al. 2026)" + smoke, "",
          f"hv2bench {__version__}, git {git_info(ROOT)['git_hash']}, tag prereg-v1-a9. Levels used: {len(levels)} of "
-         f"{fits['n_pairs']} (dropped: {fits['dropped'] or 'none'}). As-observed interval check: {chk}.", "",
-         "## A9.3 primary read-out (90% intervals; median over soils, 95% bootstrap over soils)", "",
-         md_table(T), "", f"**Pre-specified summary (reference, full-mask): {summ}.**", "",
-         "## A9.4 secondary (exploratory; no multiplicity correction)", "", md_table(S), "",
-         "## A9.5 real wet spectra (descriptive; no coverage)", "", md_table(R5), ""]
-    (an / "table.md").write_text("\n".join(L), encoding="utf-8")
+         f"{fits['n_pairs']} (dropped: {fits['dropped'] or 'none'}). As-observed interval check: {chk}.", ""]
+    for name, (title, df) in tables.items():
+        df.to_csv(an / f"{name}.csv", index=False)
+        md = f"# {title}{smoke}\n\n{md_table(df)}\n"
+        (an / f"{name}.md").write_text(md, encoding="utf-8")
+        L += [f"## {title}", "", md_table(df), ""]
     meta = dict(version=__version__, git=git_info(ROOT), args=vars(args), smoke=args.smoke, reps=ctx["reps"],
                 levels=levels, fits_signature=fits["signature"], check_obs=chk, summary=summ,
                 python=sys.version, platform=platform.platform(), seconds=round(time.time() - t0, 1))
     (an / "meta.json").write_text(json.dumps(meta, indent=1, default=str), encoding="utf-8")
     s = ("SMOKE (labels permuted): " if args.smoke else "") + f"A9 summary: {summ} | {A.rel(an)}"
-    (Path(args.out) / "run_summary.txt").write_text(s, encoding="utf-8")
+    (an / "run_summary.txt").write_text(s, encoding="utf-8")
     print("\n".join(L))
     print(s)
 
