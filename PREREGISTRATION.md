@@ -2509,3 +2509,20 @@ fits converged; soils 8, 13, 20, 27, 28 have a < 0 at some wavelengths
 and no factor <= 0, so no pair is dropped (A9.1). The soil-14 spike
 touches PRISMA bands 153 and 154, neither used by the analysis model,
 and no Sentinel-2 band.
+
+A9 outcome (7 Dec 2026). Run folders: predictions results/v0.15/a9/hick_units (run
+runs/20261207_145806_v15_a9_pred; 80 unit files, 107 of 107 pairs, as-observed
+check worst 3.6e-15, no non-finite value); permuted-label smoke
+results/v0.15/a9/smoke/20261207_154238 (code check only); analysis
+results/v0.15/a9/20261207_154407 (run runs/20261207_154408_v15_a9_analysis;
+as-observed intervals equal the saved A3.1 run, max |difference| 0);
+independent re-checks and the supplementary figure
+results/v0.15/a9/20261207_154407_report (13 of 13 re-checks <= 1e-12).
+Pre-specified summary (A9.3, reference, full-mask): "partly replicated"
+(full-mask Zn "below" at 5, 9, 16 and 23 vol%; full-mask Cu "contains 0.90"
+at 5 and 9 vol%). Labels of the 16 reference cells: 4 below, 2 contains 0.90,
+10 above. Plain CV+ (descriptive): 15 below, 1 contains 0.90, 0 above.
+A9.4 exploratory. Two readings were fixed before the real analysis and after
+the permuted-label smoke (commit 7785a8f): values within 1e-12 count as equal
+when a bound is compared with 0.90 and when the A9.4 gap is ranked. No
+registered rule, threshold or design element of A9 was changed.

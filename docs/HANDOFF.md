@@ -634,6 +634,26 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     entries). Read-back mismatches 0; independent `sha256sum -c` of both MANIFEST.sha256: 0 failures; base folders
     re-checked unchanged; PREREGISTRATION.md in the backup = the tagged file. **Not yet on USB** (user to copy). These
     lines and the two backup RUNS.md rows postdate the copy.
+32. **v0.15-a9run: A9 outcome (7 Dec 2026; A9 as registered, tag prereg-v1-a9; no change to the registered design).**
+    (a) PREREGISTRATION.md "A9 clarification" (c-factor = mean over 1000-2500 nm; 107/107 fits; spike bands unused),
+    commit cd3b17d, before any A9 output. (b) Prediction run runs/20261207_145806_v15_a9_pred -> results/v0.15/a9/
+    {fits, hick_units, logs}: 80 unit files (75 inner x 107 copies + 214 lab spectra; 5 full x 214 lab spectra), wall
+    0.70 h with 4 workers; check run 20261207_153958_v15_a9_predcheck: 10/10 (no STOP / lock / error, as-observed worst
+    3.6e-15, no non-finite value, keys and shapes). The launcher shell exited 2 after the run because scripts/v15_a9.sh
+    was edited while it ran (bash reads scripts as it goes); the run itself is ok and its scripts were copied; do not
+    edit a launcher while it runs. (c) Code fixes before any real A9 number, all found by the permuted-label smoke and
+    committed before the real run: 228517e (smoke skips the saved-interval check; drift_log; table (c); output
+    layout), 10903ac (report: column 'cov'), 7785a8f (ties within 1e-12: label vs 0.90 and A9.4 ranks; report reads
+    CSVs round-trip), 3d8d702 (figure layout). Smoke runs 20261207_154238_v15_a9_analysis_smoke (ok) and
+    20261207_154353_v15_a9_report_smoke (13/13); the failed / superseded smoke rows are marked in RUNS.md.
+    (d) Real analysis runs/20261207_154408_v15_a9_analysis -> results/v0.15/a9/20261207_154407/ (as-observed intervals
+    = saved A3.1 run, max |diff| 0); independent re-checks + figure runs/20261207_154605_v15_a9_report ->
+    results/v0.15/a9/20261207_154407_report/ (13/13 re-checks, max |diff| 1.1e-16; 492 plotted values, max |diff| 0;
+    figure checks passed). **Summary word (A9.3): "partly replicated"**: full-mask Zn reference "below" at 5, 9, 16, 23
+    vol%; full-mask Cu "contains 0.90" at 5 and 9 vol%. Reference cells: 4 below, 2 contains, 10 above; plain CV+: 15
+    below, 1 contains. A9.4 exploratory (Zn: rho 0.40 for OC and clay, 95% bootstrap intervals above 0; Cu: intervals
+    include 0). A9.5 descriptive (bins in a95_bins.md). Tables (.md) and the figure (PNG committed; PDF git-ignored)
+    copied to docs/a9/ (sha256 = sources, 8/8). PREREGISTRATION.md "A9 outcome" appended (17 lines, 0 removed).
 
 ## 7. Where things live
 
