@@ -1,0 +1,1 @@
+T-IV report: compile ok, tabular 451.7586 pt, overfull 0; 1/10 manuscript statements MISMATCH | results/v0.15/paper/t4tex/20261212_164609

@@ -1,0 +1,11 @@
+statement,saved,result
+"SWIR-1 share 66% (Cu, MARMIT m4)",66.45% -> 66%,MATCH
+"SWIR-1 share 72% (Cu, lab. transfer 23 vol%)",72.07% -> 72%,MATCH
+"SWIR-1 share 48% (Zn, MARMIT m4)",47.85% -> 48%,MATCH
+"SWIR-1 share 50% (Zn, lab. transfer 23 vol%)",50.42% -> 50%,MATCH
+S2-VNIR share 26–34%,"Cu MARMIT m4 26.1, Cu lab. transfer 23 vol% 32.4, Zn MARMIT m4 31.4, Zn lab. transfer 23 vol% 33.7 -> 26–34%",MATCH
+visible PRISMA (VIS) share 9–18%,"Cu MARMIT m4 17.0, Cu lab. transfer 23 vol% 9.4, Zn MARMIT m4 18.4, Zn lab. transfer 23 vol% 11.8 -> 9–18%",MATCH
+whole-spectrum change in nMSE 0.473–0.636,"Cu MARMIT m4 +0.473, Cu lab. transfer 23 vol% +0.546, Zn MARMIT m4 +0.609, Zn lab. transfer 23 vol% +0.636",MATCH
+SWIR-1 largest in 14/15 folds (Cu),"MARMIT m4 14, lab. 23 vol% 14 of 15",MATCH
+SWIR-1 largest in 11–12/15 folds (Zn),"MARMIT m4 12, lab. 23 vol% 11 of 15",MATCH
+SWIR-1 share ranges 26–103% over folds,Cu MARMIT m4 26 to 103; Cu lab. transfer 23 vol% 31 to 111; Zn MARMIT m4 24 to 108; Zn lab. transfer 23 vol% 22 to 107; all four columns 22–111%; the stated range is that of Cu MARMIT m4 only,MISMATCH

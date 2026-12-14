@@ -1,0 +1,16 @@
+\documentclass[twocolumn]{article}
+\usepackage{booktabs,multirow,array,makecell,amsmath}
+\setlength{\textwidth}{522pt}
+\setlength{\oddsidemargin}{0pt}\setlength{\evensidemargin}{0pt}\setlength{\hoffset}{-0.5in}
+\setlength{\paperwidth}{8.5in}
+\newsavebox{\tfourbox}
+\begin{document}
+\begin{table*}
+\centering\footnotesize
+\input{T-IV_shapley.tex}
+\end{table*}
+\sbox{\tfourbox}{\footnotesize\input{tabular_only.tex}}
+\typeout{T4TABULARWIDTH=\the\wd\tfourbox}
+\typeout{T4TEXTWIDTH=\the\textwidth}
+Test page for T-IV\_shapley.tex (tabular natural width \the\wd\tfourbox, text width \the\textwidth).
+\end{document}

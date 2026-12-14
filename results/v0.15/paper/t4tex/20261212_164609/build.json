@@ -1,0 +1,128 @@
+{
+  "stage": "build",
+  "seconds": 0.3,
+  "checks": {
+    "n_outer_folds": 15,
+    "coalitions_per_case": [
+      64
+    ],
+    "coalition_masks": [
+      0,
+      63
+    ],
+    "games_in_per_fold": [
+      "lob23",
+      "m4",
+      "s1v23",
+      "s2v23",
+      "s3v23",
+      "s4v23"
+    ],
+    "lob23_vs_mean_of_soils_max_abs": {
+      "phi": 1.1102230246251565e-16,
+      "phi_sse": 1.1368683772161603e-13,
+      "vN": 1.1102230246251565e-16,
+      "vN_sse": 1.1368683772161603e-13
+    },
+    "perfold_additivity_max_abs_all_cases": 2.220446049250313e-16,
+    "shares_within_1e-6_of_x.5": [],
+    "phi_within_1e-9_of_rounding_edge": []
+  },
+  "code_same_as_a4_commit": {
+    "hv2bench/scripts/analysis_v08_a4.py": true,
+    "hv2bench/scripts/analysis_v08_a37.py": true,
+    "hv2bench/scripts/analysis_v07.py": true,
+    "hv2bench/hv2bench/data.py": false
+  },
+  "a4_meta": {
+    "git_hash": "bef71d8db574099937e43b559d35f32b1f8687c1",
+    "prereg_tag": "prereg-v1-a4",
+    "git_dirty": false
+  },
+  "a4_run_status": {
+    "status": "ok",
+    "started": "2026-11-13T11:56:05",
+    "ended": "2026-11-13T11:56:08",
+    "seconds": 2.4,
+    "error": null
+  },
+  "s2_band_centres": {
+    "S2-VNIR": [
+      443.0,
+      490.0,
+      560.0,
+      665.0,
+      705.0,
+      740.0,
+      783.0,
+      842.0,
+      865.0,
+      945.0
+    ],
+    "S2-SWIR": [
+      1610.0,
+      2190.0
+    ]
+  },
+  "best_share_region": {
+    "Cu|m4": "SWIR-1",
+    "Cu|lob23": "SWIR-1",
+    "Zn|m4": "SWIR-1",
+    "Zn|lob23": "SWIR-1"
+  },
+  "mt4_shares_same": true,
+  "n_sources": 44,
+  "crosscheck": [
+    {
+      "statement": "SWIR-1 share 66% (Cu, MARMIT m4)",
+      "saved": "66.45% -> 66%",
+      "result": "MATCH"
+    },
+    {
+      "statement": "SWIR-1 share 72% (Cu, lab. transfer 23 vol%)",
+      "saved": "72.07% -> 72%",
+      "result": "MATCH"
+    },
+    {
+      "statement": "SWIR-1 share 48% (Zn, MARMIT m4)",
+      "saved": "47.85% -> 48%",
+      "result": "MATCH"
+    },
+    {
+      "statement": "SWIR-1 share 50% (Zn, lab. transfer 23 vol%)",
+      "saved": "50.42% -> 50%",
+      "result": "MATCH"
+    },
+    {
+      "statement": "S2-VNIR share 26–34%",
+      "saved": "Cu MARMIT m4 26.1, Cu lab. transfer 23 vol% 32.4, Zn MARMIT m4 31.4, Zn lab. transfer 23 vol% 33.7 -> 26–34%",
+      "result": "MATCH"
+    },
+    {
+      "statement": "visible PRISMA (VIS) share 9–18%",
+      "saved": "Cu MARMIT m4 17.0, Cu lab. transfer 23 vol% 9.4, Zn MARMIT m4 18.4, Zn lab. transfer 23 vol% 11.8 -> 9–18%",
+      "result": "MATCH"
+    },
+    {
+      "statement": "whole-spectrum change in nMSE 0.473–0.636",
+      "saved": "Cu MARMIT m4 +0.473, Cu lab. transfer 23 vol% +0.546, Zn MARMIT m4 +0.609, Zn lab. transfer 23 vol% +0.636",
+      "result": "MATCH"
+    },
+    {
+      "statement": "SWIR-1 largest in 14/15 folds (Cu)",
+      "saved": "MARMIT m4 14, lab. 23 vol% 14 of 15",
+      "result": "MATCH"
+    },
+    {
+      "statement": "SWIR-1 largest in 11–12/15 folds (Zn)",
+      "saved": "MARMIT m4 12, lab. 23 vol% 11 of 15",
+      "result": "MATCH"
+    },
+    {
+      "statement": "SWIR-1 share ranges 26–103% over folds",
+      "saved": "Cu MARMIT m4 26 to 103; Cu lab. transfer 23 vol% 31 to 111; Zn MARMIT m4 24 to 108; Zn lab. transfer 23 vol% 22 to 107; all four columns 22–111%; the stated range is that of Cu MARMIT m4 only",
+      "result": "MISMATCH"
+    }
+  ],
+  "git_head": "0ca946203b299c4537f5f75f34084453a9cbe34b"
+}

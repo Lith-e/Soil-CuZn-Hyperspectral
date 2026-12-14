@@ -1,0 +1,15 @@
+{
+  "compiled": true,
+  "pdflatex": "C:/Users/PC_09/AppData/Roaming/TinyTeX/bin/windows/pdflatex.exe",
+  "version": "pdfTeX 3.141592653-2.6-1.40.29 (TeX Live 2026)",
+  "returncodes": [
+    0,
+    0
+  ],
+  "errors": [],
+  "overfull": [],
+  "underfull": [],
+  "warnings": [],
+  "tabular_width_pt": 451.7586,
+  "pdf": "results/v0.15/paper/t4tex/20261212_164609/test/test_T-IV.pdf"
+}

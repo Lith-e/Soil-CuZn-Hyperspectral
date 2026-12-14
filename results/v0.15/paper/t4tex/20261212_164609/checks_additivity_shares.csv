@@ -1,0 +1,5 @@
+element,game,column,whole_vN_mean,sum_phi_mean,additivity_abs,additivity_ok,share_sum_exact,share_sum_printed,max_abs_phi_reaggregated,max_abs_share_reaggregated,abs_vN_reaggregated,perfold_additivity_max_abs
+Cu,m4,"Cu, MARMIT m4",0.47277359156722903,0.47277359156722903,0.0,True,99.99999999999999,100,0.0,0.0,0.0,1.1102230246251565e-16
+Cu,lob23,"Cu, lab. transfer 23 vol%",0.5455756603561307,0.5455756603561308,1.1102230246251565e-16,True,100.0,99,0.0,0.0,0.0,1.1102230246251565e-16
+Zn,m4,"Zn, MARMIT m4",0.609436286283645,0.609436286283645,0.0,True,100.0,100,0.0,0.0,0.0,1.1102230246251565e-16
+Zn,lob23,"Zn, lab. transfer 23 vol%",0.6357876583944583,0.6357876583944583,0.0,True,100.0,100,0.0,7.105427357601002e-15,0.0,1.1102230246251565e-16
