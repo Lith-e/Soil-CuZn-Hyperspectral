@@ -996,6 +996,7 @@ def main():
          f" R2 stand-in: {ctx['r2_standin']}.", "", "## Checks", "", md(CK, 3) if len(CK) else "(none)", ""]
     for name, df in tables.items():
         df.to_csv(an / f"{name}.csv", index=False)
+        (an / f"{name}.md").write_text(f"## {name}{smoke}\n\n{md(df)}\n", encoding="utf-8")   # v0.16-a10run: one .md per table
         L += [f"## {name}{smoke}", "", md(df), ""]
     (an / "table.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     meta = dict(version=__version__, git=git_info(ROOT), args=vars(args), smoke=args.smoke, reps=ctx["reps"],

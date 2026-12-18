@@ -29,5 +29,13 @@ case "$1" in
     $PY scripts/run_hv2bench.py --name v16_fold_export --purpose "fold_indices.csv (sample_index, repeat, fold) from cv.repeated_folds, checked against the saved B units (15 folds, full + 5 inner); copied to docs/fold_indices.csv" \
       --results $OUT/folds -- hv2bench/scripts/export_folds_v16.py --out {out} --docs docs/fold_indices.csv && \
       keep v16_fold_export hv2bench/scripts/export_folds_v16.py;;
-  *) echo "usage: $0 <TS> test|timing|asmoke|folds"; exit 2;;
+  r2)   # v0.16-a10run
+    $PY scripts/run_hv2bench.py --name v16_a10_r2 --purpose "A10 R2: SWIR-only K-M (>= 1273 nm) k1-k4 predictions of the 75 saved inner models, 4 workers, as-observed reload check <= 1e-12; resumes (r0f0k0 from the timing run kept)" \
+      --results results/v0.16/a10 -- hv2bench/scripts/run_v16_a10.py --out {out} --workers 4 && \
+      keep v16_a10_r2 hv2bench/scripts/run_v16_a10.py;;
+  analysis)   # v0.16-a10run: parts in the order R1, R3, R4, R2, R5, R6, R7
+    $PY scripts/run_hv2bench.py --name v16_a10_analysis --purpose "A10 analysis R1, R3, R4, R2, R5, R6, R7 (tag prereg-v1-a10), real labels, 3 repeats; every table .csv + .md" \
+      --results results/v0.16/a10/$TS -- hv2bench/scripts/analysis_v16_a10.py --out {out} --parts r1,r3,r4,r2,r5,r6,r7 && \
+      keep v16_a10_analysis hv2bench/scripts/analysis_v16_a10.py;;
+  *) echo "usage: $0 <TS> test|timing|asmoke|folds|r2|analysis"; exit 2;;
 esac
