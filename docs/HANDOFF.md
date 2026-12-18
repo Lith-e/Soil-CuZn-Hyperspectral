@@ -693,6 +693,11 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     0.89952-0.89974); soil 2 (0.90036) is above.
     (e) Next (not run): full R2 run `run_v16_a10.py --out results/v0.16/a10 --workers 4` (74 units left), then the real
     analysis `analysis_v16_a10.py --out results/v0.16/a10/<ts>`.
+    (f) Backup (scripts/backup_a10reg_v16.py, commit eda19c8) to new folders D:\Backup_Path\hv2bench_20261218_a10reg
+    (run *_115621_v16_a10reg_backup_D, 60 files, 1.9 MB; MANIFEST_combined 10,724 entries on base
+    hv2bench_20261207_a9run) and C:\Backup_hv2bench\hv2bench_20261218_a10reg (disk 2; run *_115622_v16_a10reg_backup_C,
+    66 files; MANIFEST_combined 10,553 entries); read-back mismatches 0; sha256sum -c 0 failures on both. USB copy: by
+    the user. These lines and the two backup RUNS.md rows postdate the copy.
 
 ## 7. Where things live
 
