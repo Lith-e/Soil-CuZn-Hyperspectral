@@ -242,8 +242,9 @@ def compare(name, mine, keys):
             fin = ok & ~inf
             if fin.any():
                 worst = max(worst, float(np.abs(x[fin] - y[fin]).max()))
-        else:
-            bad += int((x.astype(str).values != y.astype(str).values).sum())
+        else:   # text / booleans: equal, or missing on both sides (a missing text cell is NaN even after astype(str))
+            both_na = x.isna().values & y.isna().values
+            bad += int(((x.astype(str).values != y.astype(str).values) & ~both_na).sum())
     passed = worst <= TOL and bad == 0 and len(m) == len(saved)
     CH.append(dict(table=name, rows=len(saved), values=nval, max_abs_diff=worst, mismatched=bad, passed=passed))
     print(f"[{'pass' if passed else 'FAIL'}] {name}: {len(saved)} rows, {nval} values, max |diff| {worst:.2e}, "

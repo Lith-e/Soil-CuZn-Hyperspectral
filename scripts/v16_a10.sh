@@ -39,11 +39,11 @@ case "$1" in
       keep v16_a10_analysis hv2bench/scripts/analysis_v16_a10.py;;
   recheck)   # v0.16-a10run step 3: independent re-check of the analysis folder <TS>
     $PY scripts/run_hv2bench.py --name v16_a10_recheck --purpose "A10 independent re-check of every table of results/v0.16/a10/$TS (own CV+, label-only, merge rule, Ledoit-Wolf detector, bootstraps, budget, band rule; <= 1e-12)" \
-      --results results/v0.16/a10/${TS}_recheck -- hv2bench/scripts/recheck_v16_a10.py --an results/v0.16/a10/$TS --out {out} && \
+      --results results/v0.16/a10/${TS}_recheck${RC_SUFFIX} -- hv2bench/scripts/recheck_v16_a10.py --an results/v0.16/a10/$TS --out {out} && \
       keep v16_a10_recheck hv2bench/scripts/recheck_v16_a10.py;;
   report)    # v0.16-a10run step 6: docs/a10 copies + A10_report.md (needs $RUNS_JSON)
     $PY scripts/run_hv2bench.py --name v16_a10_report --purpose "A10 report: .md tables re-rendered from CSV and compared, copies to docs/a10/, docs/a10/A10_report.md" \
-      --results results/v0.16/a10/${TS}_report -- hv2bench/scripts/a10_report_v16.py --an results/v0.16/a10/$TS --rc results/v0.16/a10/${TS}_recheck \
+      --results results/v0.16/a10/${TS}_report -- hv2bench/scripts/a10_report_v16.py --an results/v0.16/a10/$TS --rc results/v0.16/a10/${TS}_recheck${RC_SUFFIX} \
       --docs docs/a10 --runs "$RUNS_JSON" --out {out} && keep v16_a10_report hv2bench/scripts/a10_report_v16.py;;
   *) echo "usage: $0 <TS> test|timing|asmoke|folds|r2|analysis|recheck|report"; exit 2;;
 esac
