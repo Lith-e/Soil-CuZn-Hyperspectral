@@ -2526,3 +2526,86 @@ A9.4 exploratory. Two readings were fixed before the real analysis and after
 the permuted-label smoke (commit 7785a8f): values within 1e-12 count as equal
 when a bound is compared with 0.90 and when the A9.4 gap is ranked. No
 registered rule, threshold or design element of A9 was changed.
+
+## Amendment A10: analyses requested in the supervisor's review (registered 18 Dec 2026, before any A10 output)
+
+A10.0 Scope. Requested after all A1-A9 results were known. A10 changes no
+earlier result or verdict, and has no success rule. All results are reported
+whatever they show. Elements Cu and Zn, 90% intervals, the analysis model B
+and its saved units; cells are element x S2 group. Coverage, width and
+interval score as in A7 (pooled over plots and repeats; plot bootstrap within
+S2 group, 2,000 resamples, seed 200000, 95% percentile intervals).
+
+A10.1 (R1) Widths in mg/kg and a label-only interval. For every method of the
+A7 table: median width and mean interval score in mg/kg on the as-observed
+plots, the held-out-soil copies and the K-M copies. Label-only interval: per
+outer training fold and S2 group, the floor(0.05 (n+1))-th and
+ceil(0.95 (n+1))-th smallest training label; no spectrum is used, so it is
+the same for every copy of a plot. Primary read-out: interval score of each
+method divided by that of the label-only interval, per cell and test set.
+A method is called "no better than label-only" in a cell if the 95% interval
+of this ratio contains or lies above 1. Also reported: the share of the label
+range (minimum to maximum, and 1st to 99th percentile) that the median width
+takes up.
+
+A10.2 (R2) Kubelka-Munk in the SWIR only. Levels k1-k4 with the unchanged w
+values, applied to inputs with a centre wavelength of at least 1273 nm (the
+start of region SWIR-1 of A4: PRISMA bands and S2 B11, B12); all other inputs
+stay as observed. Predictions from the 75 saved inner models. Reference
+coverage and median width per cell and level, next to the full-spectrum K-M
+result.
+
+A10.3 (R3) Known moisture level. For a test copy at level v in {5, 9, 16, 23}
+vol%, the calibration set holds only copies at the same level v, from
+laboratory soils other than the test soil; the scores are those of the
+reference method (|z - mu| / (sigma-hat + beta), each copy with its own
+sigma-hat, beta = 0.1 x the median sigma-hat of the calibration copies,
+Mondrian by S2 group). (a) Leave-one-soil-out over the four Lobell soils.
+(b) Calibration on the four Lobell soils, test on the 28 Hick soils at the
+same level. Primary read-out: coverage per cell and level, and the interval
+score against the reference and the label-only interval. The level is the
+laboratory moisture of the copy; the soil type stays unknown.
+
+A10.4 (R4) Within-level comparison and a stronger detector.
+(a) Reference coverage inside and outside the real 1-99% I_S2 range, and
+unflagged and flagged (rule of v0.13), separately for each copy type, soil
+and level; only strata with at least 100 copies on both sides are compared.
+Primary: number of such strata with lower coverage inside.
+(b) Primary detector: Mahalanobis distance on the 192 standardised inputs of
+the model (180 PRISMA bands, 12 S2 bands), mean and Ledoit-Wolf covariance
+from the real plots of the training fold, separately per S2 group. Threshold:
+95th percentile of the distances of the training plots, each scored by a fit
+without its inner fold. No wet copy and no label is used. Read-out per copy
+type, soil and level: share of copies detected, false-alarm rate on held-out
+real plots, and reference coverage of undetected copies.
+Pre-specified summary, full-mask group, at 5 vol%, median over the 32
+laboratory soils: "detected" if at least 80% of copies are detected, "partly
+detected" from 20% to below 80%, "not detected" below 20%.
+(c) Scene level: 2,000 random scenes of 50 held-out plots of one S2 group and
+one copy condition (seed 200001); a scene is flagged if its number of detected
+plots exceeds the 95th percentile of that number over real scenes. Share of
+flagged scenes per condition.
+(d) Secondary, exploratory: a histogram gradient boosting classifier of real
+training plots against their MARMIT copies, tested on the laboratory copies
+of held-out plots.
+
+A10.5 (R5) Laboratory ranking on wet copies. The analysis of Fig. 6 with the
+prediction and sigma-hat of the 15 outer models on MARMIT m1-m7, K-M k1-k4
+and the 16 Lobell copies. Read-out: share of squared log error removed by the
+20% of plots with the highest sigma-hat, all plots and per S2 group, next to
+random and oracle.
+
+A10.6 (R6) Moisture-aware calibration on the 28 soils. A7a and M1 (I_S2),
+calibrated on the as-observed plots, the 3 MARMIT copies and the 16 Lobell
+copies of all four soils; tested on the 107 Hick soil-level pairs. Read-out
+as A9.3 (median over soils, soil bootstrap, seed 200002), with width and
+interval score against the reference and the label-only interval. A7b is not
+run.
+
+A10.7 (R7) Band rule per fold. The rule of A3.0 (a), threshold 0.05, computed
+on the training plots of each of the 15 outer folds (spectra only). Read-out:
+the bands that differ from the fixed list in each fold. No refit follows.
+
+A10.8 Title. The manuscript title becomes "Estimating Soil Copper and Zinc
+from PRISMA and Sentinel-2 under Simulated Soil Moisture Variation", on the
+supervisor's request. Writing decision; no method or result changes.
