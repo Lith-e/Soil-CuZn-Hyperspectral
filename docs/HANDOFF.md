@@ -698,6 +698,30 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     hv2bench_20261207_a9run) and C:\Backup_hv2bench\hv2bench_20261218_a10reg (disk 2; run *_115622_v16_a10reg_backup_C,
     66 files; MANIFEST_combined 10,553 entries); read-back mismatches 0; sha256sum -c 0 failures on both. USB copy: by
     the user. These lines and the two backup RUNS.md rows postdate the copy.
+34. **v0.16-a10run: A10 run, re-checked, outcome note (18 Dec 2026; no definition changed; no refit; no new Cu/Zn
+    model).**
+    (a) R2: run 20261218_141319_v16_a10_r2 (4 workers, 0.09 h): 75/75 files in results/v0.16/a10/kmswir_units, no STOP
+    file, 0 non-finite values, 24 kmswir arrays per file, as-observed reload worst 4.4e-15; .locks and .tmp empty.
+    (b) Analysis: run 20261218_141907_v16_a10_analysis -> results/v0.16/a10/20261218_141906 (parts R1, R3, R4, R2, R5,
+    R6, R7; 788 s; 16 tables as .csv + .md, table.md, checks.csv 7/7: A7 intervals = saved (0), A7 cell summary
+    2.2e-16, Hick reference = A9 (0, 1,204,392 rows), I_S2 0, v0.12 fractions 1.1e-16, budget curves 2.2e-16, R7
+    rule = PRISMA_DROP_AUDIT). Commit 9622d7c before it: each table also as its own .md (output only). I edited
+    scripts/v16_a10.sh while bash was running it; bash printed a syntax error after the run had ended (the case
+    branch, including the script copy to the run folder, had completed; record status ok).
+    (c) Independent re-check, hv2bench/scripts/recheck_v16_a10.py (commit 74185a0; own CV+, label-only, merge rule,
+    M1 groups, Ledoit-Wolf, detector, scenes, bootstraps, budget, band rule; shares only the input loaders): try 1
+    runs/20261218_143248 failed on a comparison bug (empty text cells on both sides counted as different; all numbers
+    matched); fix b496b80; try 2 runs/20261218_144324 -> results/v0.16/a10/20261218_141906_recheck2: 19/19 checks,
+    16/16 tables, 4,467,108 values, worst 4.4e-13 (detector thresholds; scipy pinvh vs sklearn).
+    (d) Report: hv2bench/scripts/a10_report_v16.py, run 20261218_145417_v16_a10_report (try 1 *_145357 failed: the runs
+    list file did not exist, nothing written): every .md table = its CSV rendered again; docs/a10/ = 16 table .md +
+    table.md + A10_report.md (all tables in full, 749 kB); run/commit list results/v0.16/a10/20261218_141906_runs.json.
+    (e) Results to remember: R4 summary word "detected" (median 0.887 over 32 lab soils, range 0.052-1.000).
+    "No better than label-only" (A10.1): 55/96 rows (held-out-soil: all 32; K-M: 23; as-observed: 0). Outcome note
+    appended to PREREGISTRATION.md ("A10 outcome", +34 lines, 0 removed). Not available: R4 (a) flag split for Hick and
+    SWIR-only K-M copies (444 of 1,104 rows).
+    (f) Backup: see the backup RUNS.md rows of this block (results/v0.16, the new run folders, docs/a10, PREREGISTRATION,
+    HANDOFF, RUNS).
 
 ## 7. Where things live
 

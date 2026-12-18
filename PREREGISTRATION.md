@@ -2609,3 +2609,37 @@ the bands that differ from the fixed list in each fold. No refit follows.
 A10.8 Title. The manuscript title becomes "Estimating Soil Copper and Zinc
 from PRISMA and Sentinel-2 under Simulated Soil Moisture Variation", on the
 supervisor's request. Writing decision; no method or result changes.
+
+A10 outcome (18 Dec 2026). Run folders: R2 predictions results/v0.16/a10/kmswir_units
+(run runs/20261218_141319_v16_a10_r2; 75 of 75 files, no STOP file, no non-finite
+value, as-observed reload check worst 4.4e-15; unit r0f0k0 from the timing run
+runs/20261218_114958_v16_a10_r2_timing); analysis results/v0.16/a10/20261218_141906
+(run runs/20261218_141907_v16_a10_analysis; parts in the order R1, R3, R4, R2, R5,
+R6, R7; 7 of 7 internal checks <= 1e-12, among them the A7 intervals and the Hick
+reference intervals equal to the saved runs, max |difference| 0); independent
+re-check results/v0.16/a10/20261218_141906_recheck2 (run
+runs/20261218_144324_v16_a10_recheck; 19 of 19 checks, 16 of 16 tables, worst
+|difference| 4.4e-13); tables and report docs/a10/ (A10_report.md); permuted-label
+smoke results/v0.16/a10/smoke/20261218_114456 (code check only).
+R4 summary word (A10.4 b, full-mask, 5 vol%, median over the 32 laboratory soils):
+"detected" (median share detected 0.887; range over soils 0.052 to 1.000).
+"No better than label-only" (A10.1), 55 of 96 method x cell x test-set rows:
+held-out-soil copies: all eight A7 methods (cvplus, ref, A7a, A7b, A7a_M, A7b_M,
+M1_IS2_W, M1_IP_reg) in all four cells (Cu and Zn, full-mask and one-pixel);
+K-M copies: all eight methods in Cu full-mask and in Zn full-mask; ref, A7a, A7a_M,
+A7b and A7b_M in Cu one-pixel; A7a and A7a_M in Zn one-pixel; as-observed plots:
+none.
+Deviations: no registered definition, rule, threshold or seed was changed. Readings
+fixed in the code before any A10 output (commit 4a4af25, analysis_v16_a10.py
+docstring): in A10.4 (b) "standardised" is a step of the detector (z-scores from the
+fitted plots); in A10.4 (c) a scene is drawn from the held-out plots of one outer
+fold; in A10.4 (a) the unflagged / flagged split is not available for the Hick and
+the SWIR-only K-M copies (the v0.13 rule needs the outer models' sigma-hat on the
+copy, which the saved units hold only for MARMIT, K-M and Lobell copies; no new
+prediction was made), so 444 of the 1,104 R4 (a) rows carry the note "not
+available". Operational: each table is also written as its own .md (commit 9622d7c,
+output only, before the runs); the first re-check run (runs/20261218_143248) failed
+on a comparison bug (empty text cells counted as different; every number matched)
+and was repeated after the fix (commit b496b80); the first report run
+(runs/20261218_145357) stopped because its input list was missing and wrote
+nothing.
