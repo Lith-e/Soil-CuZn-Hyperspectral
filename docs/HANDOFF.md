@@ -720,8 +720,11 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     "No better than label-only" (A10.1): 55/96 rows (held-out-soil: all 32; K-M: 23; as-observed: 0). Outcome note
     appended to PREREGISTRATION.md ("A10 outcome", +34 lines, 0 removed). Not available: R4 (a) flag split for Hick and
     SWIR-only K-M copies (444 of 1,104 rows).
-    (f) Backup: see the backup RUNS.md rows of this block (results/v0.16, the new run folders, docs/a10, PREREGISTRATION,
-    HANDOFF, RUNS).
+    (f) Backup (scripts/backup_a10run_v16.py, commit e6e7bec): results/v0.16, the v16 run folders from 20261218_141319,
+    docs/a10, PREREGISTRATION, HANDOFF, RUNS to new folders D:\Backup_Path\hv2bench_20261218_a10run (214 files, 12.3 MB;
+    MANIFEST_combined 10,906 entries on base a10reg) and C:\Backup_hv2bench\hv2bench_20261218_a10run (disk 2; 220 files;
+    10,741 entries); read-back mismatches 0; sha256sum -c 0 failures on both. USB copy: by the user. These lines and
+    the two backup RUNS.md rows postdate the copy.
 
 ## 7. Where things live
 
