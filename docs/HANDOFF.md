@@ -659,6 +659,40 @@ Nothing registered is waiting to run. State on 17 Nov 2026 (items 1 to 5 as on 1
     hv2bench_20261207_a9reg) and C:\Backup_hv2bench\hv2bench_20261207_a9run (disk 2; run *_154943_v15_a9_backup_C,
     326 files; MANIFEST_combined 10,490 entries); read-back mismatches 0; sha256sum -c 0 failures on both; a9reg base
     folders unchanged (sha256sum -c 0 failures). USB copy of the a9prep, a9reg and a9run folders: by the user.
+33. **v0.16-a10reg: A10 registered, code + tests + smoke + R2 timing, no A10 output (18 Dec 2026; no A10 coverage,
+    width, score or detection number computed or read; no refit; no new Cu/Zn model).**
+    (a) Inputs confirmed before registering: results/v0.10/a7/lob_cal_units (75), results/v0.8/a3/{units, lob_units}
+    (15 full + 75 inner each), results/v0.15/a9/hick_units (75 inner), results/v0.8/a3/models (75 inner). Every
+    statement of the A10 text was checked against the code first (e.g. band 92 = 1273.3 nm is the first PRISMA band
+    >= 1273; S2 >= 1273 nm = B11, B12; 180 + 12 = 192 inputs; 4 + 28 soils at 5 vol%; Fig. 6 = full-model sigma-hat on
+    log error; A3.0 (a) gives 30 bands on 1,876 plots). Registration: commit 27f774c "Register Amendment A10"
+    (PREREGISTRATION.md +83 lines, 0 removed), annotated tag `prereg-v1-a10` (tag object c7d588a), pushed. GitHub
+    answers that the repository moved to https://github.com/Lith-e/Soil-CuZn-Hyperspectral.git (push still accepted;
+    `origin` not changed).
+    (b) Code, commit 4a4af25 (after the tag, before any logged run): hv2bench/scripts/run_v16_a10.py (R2 predictions
+    only), analysis_v16_a10.py (R1-R7; imports analysis_v10_a7, analysis_v15_a9, flags_v13, report_v10_a7, run_budget,
+    descriptive_v12 unchanged), export_folds_v16.py, tests hv2bench/tests/test_a10.py, launcher scripts/v16_a10.sh.
+    Readings fixed in the analysis docstring before any output; three to note: "standardised" in A10.4 (b) is a step
+    of the detector (z-score with the fitted plots' mean/SD; B itself scales only S2); the v0.13 flag needs outer-model
+    sigma-hat, which exists for MARMIT, K-M and Lobell copies only, so flagged/unflagged is "not available" for Hick
+    and SWIR-only K-M copies (inside/outside is computed for all); R4 (c) scenes = 50 held-out plots of one outer fold.
+    (c) Runs: 20261218_114457_v16_a10_unit_test (21/21 checks; (a) A7 intervals recomputed = saved, max |diff| 0,
+    cell summary 2.2e-16; (d) threshold-0 predictions vs saved K-M 2.7e-15; (e) synthetic false alarms 0.0595
+    (n = 300) and 0.0506 (n = 1,500)); 20261218_114958_v16_a10_r2_timing (one unit, B__r0f0__inner0: load 5 s, check
+    1 s (1.8e-15), R2 5 s; file kept in results/v0.16/a10/kmswir_units, the full run resumes from it; projection 75 x
+    ~12 s = ~15 min on 1 worker); 20261218_115013_v16_fold_export (docs/fold_indices.csv, 5,628 rows, 15/15 folds
+    = saved units); 20261218_115027_v16_a10_analysis_smoke (permuted labels, repeat 0, R2 stand-in = saved
+    full-spectrum K-M; code check only, 3/3 checks; numbers not read).
+    (d) Look-ups (no computation): Phase-0 score, soil-pixel minus patch mean: ExtraTrees 0.489719 - 0.476444 =
+    0.013275, ridge 0.590278 - 0.544081 = 0.046198 (fold_metrics.csv of runs 20261028_170503_hv2_phase0_classical
+    and 20261029_104325_hv2_phase0_patch, prisma+s2, 15 folds). Diagnostic table
+    results/v0.8/a3/analysis/diag/20261113_120445/table.md lines 9, 12, 15, 18 (as observed; 90th percentile /
+    quantile / coverage): Cu full 1.30 / 1.33 / 0.909; Cu one-pixel 1.45 / 1.53 / 0.914; Zn full 1.26 / 1.28 /
+    0.911; Zn one-pixel 1.35 / 1.36 / 0.907. A9 per soil (results/v0.15/a9/20261207_154407/a9_per_soil.csv,
+    unrounded): 11 Hick soils have mean full-mask Cu coverage < 0.90 (8 below 0.8995 + soils 27, 14, 12 at
+    0.89952-0.89974); soil 2 (0.90036) is above.
+    (e) Next (not run): full R2 run `run_v16_a10.py --out results/v0.16/a10 --workers 4` (74 units left), then the real
+    analysis `analysis_v16_a10.py --out results/v0.16/a10/<ts>`.
 
 ## 7. Where things live
 
