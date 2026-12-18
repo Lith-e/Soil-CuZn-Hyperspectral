@@ -5,7 +5,7 @@
 #   bash scripts/v16_a10.sh <TS> timing   R2 predictions of ONE inner model (r0f0k0), timed  -> results/v0.16/a10 (resumable store)
 #   bash scripts/v16_a10.sh <TS> asmoke   analysis_v16_a10 R1-R7, labels permuted, repeat 0 -> results/v0.16/a10/smoke/<TS>
 #   bash scripts/v16_a10.sh <TS> folds    fold_indices.csv (+ copy to docs/)                -> results/v0.16/a10reg/<TS>/folds
-# NOT run in this block: the full R2 prediction run (run_v16_a10.py, 75 units) and the real analysis.
+# NOT run in v0.16-a10reg: the full R2 prediction run and the real analysis (added in v0.16-a10run: modes r2, analysis, recheck, report).
 cd "$(dirname "$0")/.."
 export PYTHONIOENCODING=utf-8
 PY=.venv/Scripts/python.exe
@@ -37,5 +37,13 @@ case "$1" in
     $PY scripts/run_hv2bench.py --name v16_a10_analysis --purpose "A10 analysis R1, R3, R4, R2, R5, R6, R7 (tag prereg-v1-a10), real labels, 3 repeats; every table .csv + .md" \
       --results results/v0.16/a10/$TS -- hv2bench/scripts/analysis_v16_a10.py --out {out} --parts r1,r3,r4,r2,r5,r6,r7 && \
       keep v16_a10_analysis hv2bench/scripts/analysis_v16_a10.py;;
-  *) echo "usage: $0 <TS> test|timing|asmoke|folds|r2|analysis"; exit 2;;
+  recheck)   # v0.16-a10run step 3: independent re-check of the analysis folder <TS>
+    $PY scripts/run_hv2bench.py --name v16_a10_recheck --purpose "A10 independent re-check of every table of results/v0.16/a10/$TS (own CV+, label-only, merge rule, Ledoit-Wolf detector, bootstraps, budget, band rule; <= 1e-12)" \
+      --results results/v0.16/a10/${TS}_recheck -- hv2bench/scripts/recheck_v16_a10.py --an results/v0.16/a10/$TS --out {out} && \
+      keep v16_a10_recheck hv2bench/scripts/recheck_v16_a10.py;;
+  report)    # v0.16-a10run step 6: docs/a10 copies + A10_report.md (needs $RUNS_JSON)
+    $PY scripts/run_hv2bench.py --name v16_a10_report --purpose "A10 report: .md tables re-rendered from CSV and compared, copies to docs/a10/, docs/a10/A10_report.md" \
+      --results results/v0.16/a10/${TS}_report -- hv2bench/scripts/a10_report_v16.py --an results/v0.16/a10/$TS --rc results/v0.16/a10/${TS}_recheck \
+      --docs docs/a10 --runs "$RUNS_JSON" --out {out} && keep v16_a10_report hv2bench/scripts/a10_report_v16.py;;
+  *) echo "usage: $0 <TS> test|timing|asmoke|folds|r2|analysis|recheck|report"; exit 2;;
 esac
